@@ -4,6 +4,8 @@ Everything needed to publish videos from `out/<slug>/` to the **Java coding inte
 
 The hub playlist **“Algorithms by Topic”** is `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ` (formerly the `leetcode` playlist, renamed; public).
 
+Current channel state (published and scheduled videos) is tracked in [`YOUTUBE_CHANNEL_STATE.md`](YOUTUBE_CHANNEL_STATE.md).
+
 ## Connection setup (`.env`)
 
 ```bash
@@ -86,8 +88,8 @@ Applied operations are logged to `logs/youtube-uploads.csv` (`logs/` is gitignor
 Deletes a video from the channel and **cleans playlists of “Deleted video” placeholders** (`videos.delete` does not remove the playlist item — an item with the same `videoId` and title `Deleted video` remains; it must be removed via `playlistItems.delete`; the script walks all channel playlists or a single `--playlist=`).
 
 ```bash
-npm run youtube-delete -- 4DW_Ml9mUls              # dry-run: show video and plan
-npm run youtube-delete -- 4DW_Ml9mUls -- --apply    # delete + clean playlists
+npm run youtube-delete -- <videoId>              # dry-run: show video and plan
+npm run youtube-delete -- <videoId> -- --apply    # delete + clean playlists
 ```
 
 ## YouTube Data API quota
@@ -124,19 +126,3 @@ Strategies:
 - **One video = one upload:** when re-rendering an old video, updating metadata is not enough — the video file cannot be replaced via the API; upload a new video (`youtube-upload --apply`), add it to the playlist, and delete the old one (`youtube-delete --apply`). The old public video can be hidden before creating the new draft (`videos.update` `part=status`, `privacyStatus: private`) and then deleted.
 - **A public link to a private video** does not open for viewers; adding a private video to a public playlist does not show it to viewers until publication.
 - **Playlist order:** there is no separate “reorder” operation — only `playlistItems.update` one item at a time (50 units per item); a full reorder of 194 videos costs 9,700 units.
-
-## Current state (as of 2026-12-22 ~22:00 Minsk)
-
-Uploaded and fully formatted (thumbnail, `standard/ru` subtitles, “Algorithms by Topic”):
-
-| Task | Video ID | Duration | Status | Playlist position |
-|---|---|---|---|---|
-| Merge Two Sorted Lists (`merge-two-sorted-lists`) | `4DW_Ml9mUls` | 07:38 | **public** (published 21.12 13:54 UTC) | 0 |
-| Valid Parentheses (`valid-parentheses`) | `tEtZ4wKUIB0` | 07:49 | private, scheduled for 23.12.2026 06:00 UTC (09:00 Minsk) | 187 |
-| Two Sum (`two-sum`) | `Hve5KOpYvgo` | 06:56 | private, scheduled for 28.12.2026 06:00 UTC (09:00 Minsk) | 188 |
-| Add Two Numbers (`add-two-numbers`) | `2m1RCXuNoBY` | 06:52 | private (uploaded manually 21.12, metadata/thumbnail/subtitles updated via API) | 189 |
-| Palindrome Number (`palindrome-number`) | `O9-V2Dcr8xA` | 07:11 | private (uploaded manually 22.12, metadata/thumbnail/subtitles updated via API) | 190 |
-
-Deleted drafts/old versions: `wtZmWcxdDlc`, `2C8urbiZAUk`, `V2gkcJock-k`, `PAnIAmqQMW0`, `W9UCOpcVSMM`, `p7B4pkhCZ8w`, `CQtmelPlZAQ`, `2CPj3z9gLfY`, `YiP4U9vgygs`.
-
-Video deleted: `longest-substring-without-repeating-characters` (#3) — content is ready. The other 20 tasks do not have videos yet (content is ready).

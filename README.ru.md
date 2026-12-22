@@ -23,21 +23,11 @@
 
 ## Что готово
 
-Сейчас готовы **5 видео** — все они залиты на YouTube:
+Сейчас готовы **5 видео**. Статус их публикации — в [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md).
 
-| Задача | Файл | Длительность | YouTube |
-|---|---|---|---|
-| Two Sum (#1) | `out/two-sum/video.mp4` | 06:56 | залито |
-| Valid Parentheses (#20) | `out/valid-parentheses/video.mp4` | 07:49 | залито |
-| Merge Two Sorted Lists (#21) | `out/merge-two-sorted-lists/video.mp4` | 07:38 | залито |
-| Add Two Numbers (#2) | `out/add-two-numbers/video.mp4` | 06:52 | залито |
-| Palindrome Number (#9) | `out/palindrome-number/video.mp4` | 07:11 | залито |
+**Контент готов для всех 26 задач LeetCode** (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`; 26/26 `validate` RED→GREEN OK). У остальных 21 задачи видео ещё нет.
 
-**Контент готов для всех 26 задач LeetCode** (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`; 26/26 `validate` RED→GREEN OK).
-
-**Видео удалено:** `longest-substring-without-repeating-characters` — контент готов, папка `out/longest-substring-without-repeating-characters/` удалена. У остальных 20 задач видео ещё нет.
-
-**В работе:** `project-overview` — проектное видео «YouTube Video Factory — Как задача превращается в видео». Черновик собран в `out/project-overview/`, требует доработки и на YouTube не загружен.
+**В работе:** `project-overview` — проектное видео «YouTube Video Factory — Как задача превращается в видео». Черновик собран в `out/project-overview/` и требует доработки.
 
 Параметры готовых роликов:
 
@@ -131,7 +121,8 @@ npx tsx src/cli.ts build project-overview
 | [`docs/VOICE.md`](docs/VOICE.md) | движки и голоса, варианты озвучки, словарь произношения, проверка ударений, модели и VRAM |
 | [`docs/RULES.md`](docs/RULES.md) | правила тестов, визуала и тайминга, текста, звука и описаний |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | руководство автора сценария: `script.json`, типы сцен, Java-код и тесты |
-| [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | заливка на YouTube: OAuth, команды, квоты, состояние канала |
+| [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | руководство по заливке на YouTube: OAuth, команды, квоты, грабли |
+| [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) | текущее состояние канала: опубликованные и запланированные видео |
 | [`docs/example-script.json`](docs/example-script.json) | полный пример сценария (русская озвучка) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | архитектурные и продуктовые решения, надёжность TTS и правила публичного репозитория |
 

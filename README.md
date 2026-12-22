@@ -22,21 +22,11 @@ The repository code and documentation are in English. The sample content under `
 
 ## What is ready
 
-There are **5 finished videos**, all uploaded to YouTube:
+There are **5 finished videos**. Their publication status is tracked in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md).
 
-| Task | File | Duration | YouTube |
-|---|---|---|---|
-| Two Sum (#1) | `out/two-sum/video.mp4` | 06:56 | uploaded |
-| Valid Parentheses (#20) | `out/valid-parentheses/video.mp4` | 07:49 | uploaded |
-| Merge Two Sorted Lists (#21) | `out/merge-two-sorted-lists/video.mp4` | 07:38 | uploaded |
-| Add Two Numbers (#2) | `out/add-two-numbers/video.mp4` | 06:52 | uploaded |
-| Palindrome Number (#9) | `out/palindrome-number/video.mp4` | 07:11 | uploaded |
+**Content is ready for all 26 LeetCode tasks** (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`; 26/26 `validate` RED→GREEN OK). The other 21 tasks do not have videos yet.
 
-**Content is ready for all 26 LeetCode tasks** (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`; 26/26 `validate` RED→GREEN OK).
-
-**Deleted video:** `longest-substring-without-repeating-characters` — content is ready, the `out/longest-substring-without-repeating-characters/` directory was removed. The other 20 tasks do not have videos yet.
-
-**In progress:** `project-overview` — the project video “YouTube Video Factory — How a task becomes a video”. A draft is assembled in `out/project-overview/`, but it needs more work and has not been uploaded to YouTube.
+**In progress:** `project-overview` — the project video “YouTube Video Factory — How a task becomes a video”. A draft is assembled in `out/project-overview/` and needs more work.
 
 Parameters of the finished videos:
 
@@ -130,7 +120,8 @@ Voice variants, debugging commands, and details of each step are in [`docs/PIPEL
 | [`docs/VOICE.md`](docs/VOICE.md) | engines and voices, voice variants, pronunciation dictionary, accent checks, models and VRAM |
 | [`docs/RULES.md`](docs/RULES.md) | rules for tests, visuals and timing, text, audio, and descriptions |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | script authoring guide: `script.json`, scene types, Java code and tests |
-| [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | YouTube upload: OAuth, commands, quotas, channel state |
+| [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | YouTube upload guide: OAuth, commands, quotas, pitfalls |
+| [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) | current channel state: published and scheduled videos |
 | [`docs/example-script.json`](docs/example-script.json) | complete example script (Russian narration) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | architecture and product decisions, TTS reliability, and public-repository conventions |
 
