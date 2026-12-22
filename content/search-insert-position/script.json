@@ -1,0 +1,1254 @@
+{
+  "slug": "search-insert-position",
+  "title": "Search Insert Position",
+  "titleRu": "Позиция вставки",
+  "number": 35,
+  "difficulty": "Easy",
+  "tags": [
+    "Array",
+    "Binary Search"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #35",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Binary Search",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Search Insert Position с LeetCode, номер 35. Сложность Easy."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан отсортированный по возрастанию массив различных целых чисел nums и целое число target. Верните индекс target, если оно есть в массиве, иначе — индекс, куда его нужно вставить, чтобы порядок сохранился.",
+        "body": [
+          "Все элементы nums различны и отсортированы по возрастанию.",
+          "Длина массива от 1 до 10⁴, значения nums[i] и target лежат в диапазоне от −10⁴ до 10⁴.",
+          "Требуется алгоритм со сложностью O(log n) по времени."
+        ]
+      },
+      "examples": [
+        {
+          "input": "nums = [1,3,5,6], target = 5",
+          "output": "2",
+          "explanation": "5 есть в массиве, его индекс — 2.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "nums = [1,3,5,6], target = 2",
+          "output": "1",
+          "explanation": "Двойки в массиве нет; её место — перед тройкой, индекс 1.",
+          "atSegment": "st3"
+        },
+        {
+          "input": "nums = [1,3,5,6], target = 7",
+          "output": "4",
+          "explanation": "Семёрки нет и она больше всех — вставка в конец, индекс 4.",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Есть отсортированный массив nums и таргет. Если таргет найден, возвращаем его индекс; если нет — индекс, куда его вставить, чтобы порядок сохранился. Нужно время о от лог эн."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: массив 1, 3, 5, 6, таргет равен 5. Пятёрка есть в массиве, её индекс — 2, его и возвращаем."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: тот же массив, таргет равен 2. Двойки в массиве нет, а её место — между единицей и тройкой, поэтому ответ — 1."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: таргет равен 7. Он больше всех элементов массива, значит вставка идёт в самый конец — ответ 4."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "nums[i] >= target → return i",
+      "footnote": "Линейный проход — O(n), а условие требует O(log n).",
+      "cards": [
+        {
+          "title": "Линейный проход",
+          "text": "Идём по массиву слева направо, пока не встретим элемент больше или равный таргету. Его индекс и есть место вставки.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Почему медленно",
+          "text": "Для n = 10⁴ — до 10⁴ сравнений. Условие прямо требует логарифмическое время, поэтому линейный проход не подходит.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "до 10⁴ шагов"
+        },
+        {
+          "title": "Что использовать",
+          "text": "Массив отсортирован — применяем бинарный поиск: сравниваем таргет с серединой и отбрасываем половину.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(log n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — линейный проход. Идём по массиву слева направо и ищем первый элемент, который больше или равен таргету: его индекс и будет местом вставки."
+        },
+        {
+          "id": "nv2",
+          "text": "При длине массива 10000 такой проход сделает до 10000 сравнений. Это линейное время, а в условии прямо требуется логарифмическая сложность."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, используем отсортированность и бинарный поиск. Сравниваем таргет с серединой и каждым шагом отбрасываем ту половину, где ответа точно нет."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея бинарного поиска",
+      "subtitle": "nums = [1, 3, 5, 6], target = 2",
+      "arrayLabel": "nums",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "accent": "blue"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "blue"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "blue"
+            }
+          ],
+          "caption": "Весь массив — диапазон поиска: left = 0, right = 3."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "blue"
+              },
+              {
+                "index": 1,
+                "label": "mid",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "blue"
+            },
+            {
+              "label": "mid",
+              "value": "1",
+              "accent": "amber"
+            },
+            {
+              "label": "nums[mid]",
+              "value": "3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "mid = 1: nums[1] = 3 > 2 → ответ левее."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "blue"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left, right",
+                "accent": "blue"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            }
+          ],
+          "caption": "right = mid − 1 = 0: остался один элемент."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left, right, mid",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            },
+            {
+              "label": "mid",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "nums[mid]",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "mid = 0: nums[0] = 1 < 2 → нужная позиция правее."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "right",
+                "accent": "blue"
+              },
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            }
+          ],
+          "caption": "left = mid + 1 = 1: left правее right, цикл завершён."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "ответ",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            },
+            {
+              "label": "ответ",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "return left → 1: вставляем перед элементом 3."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Возьмём второй пример: массив 1, 3, 5, 6 и таргет 2. Начинаем с границ left равен 0 и right равен 3 — это весь массив."
+        },
+        {
+          "id": "idea2",
+          "text": "Считаем середину: mid равен 1. Элемент в середине — 3, он больше таргета, поэтому ответ левее."
+        },
+        {
+          "id": "idea3",
+          "text": "Сдвигаем правую границу: right становится равным 0. Диапазон сузился до одного элемента — единицы на позиции 0."
+        },
+        {
+          "id": "idea4",
+          "text": "Снова считаем середину: mid равен 0. Единица меньше таргета, значит нужная позиция правее."
+        },
+        {
+          "id": "idea5",
+          "text": "Сдвигаем левую границу: left становится равным 1. Теперь left правее right, и цикл завершается."
+        },
+        {
+          "id": "idea6",
+          "text": "Возвращаем left — это индекс 1. Двойку нужно вставить перед тройкой, и ответ найден."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "left = первая позиция, где nums[left] ≥ target",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Всё левее left строго меньше target, всё правее right строго больше. После выхода из цикла left — искомая позиция вставки.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "ответ = left"
+        },
+        {
+          "title": "Время: O(log n)",
+          "text": "Каждое сравнение с nums[mid] вдвое сокращает диапазон. Нужно не больше log₂ n шагов.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(log n)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Храним только три индекса: left, right и mid. Дополнительных структур не нужно.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Вставка в начало и в конец, один элемент, отрицательные значения и границы диапазона значений.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Всё левее left строго меньше таргета, а всё правее right строго больше. После выхода из цикла left и есть позиция вставки."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от лог эн. Каждое сравнение с серединой вдвое уменьшает диапазон, поэтому шагов не больше логарифма по основанию два."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от одного: мы храним только индексы left, right и mid и не создаём дополнительных структур."
+        },
+        {
+          "id": "inv4",
+          "text": "Крайние случаи: вставка в начало и в конец, массив из одного элемента, отрицательные значения и границы диапазона. Сейчас проверим их тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_found() {\n        assertEquals(2, solution.searchInsert(new int[] {1, 3, 5, 6}, 5));\n    }\n\n    @Test\n    void example2_insertInMiddle() {\n        assertEquals(1, solution.searchInsert(new int[] {1, 3, 5, 6}, 2));\n    }\n\n    @Test\n    void example3_insertAtEnd() {\n        assertEquals(4, solution.searchInsert(new int[] {1, 3, 5, 6}, 7));\n    }\n\n    @Test\n    void insertAtBeginning() {\n        assertEquals(0, solution.searchInsert(new int[] {1, 3, 5, 6}, 0));\n    }\n\n    @Test\n    void singleElement_found() {\n        assertEquals(0, solution.searchInsert(new int[] {1}, 1));\n    }\n\n    @Test\n    void singleElement_insertAround() {\n        assertEquals(0, solution.searchInsert(new int[] {1}, 0));\n        assertEquals(1, solution.searchInsert(new int[] {1}, 2));\n    }\n\n    @Test\n    void negativeValues() {\n        assertEquals(1, solution.searchInsert(new int[] {-5, -2, 0, 3}, -3));\n    }\n\n    @Test\n    void extremeBounds() {\n        assertEquals(0, solution.searchInsert(new int[] {-10000, 10000}, -10000));\n        assertEquals(1, solution.searchInsert(new int[] {-10000, 10000}, 10000));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Контракт и первый пример: таргет есть в массиве",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Второй пример: таргета нет — вставка в середину",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Третий пример: вставка в самый конец",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Крайний случай: вставка в самое начало",
+          "accent": "blue",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Один элемент в массиве, совпадение",
+          "accent": "green",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Один элемент: вставка до и после",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Отрицательные значения",
+          "accent": "amber",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Границы диапазона значений из ограничений",
+          "accent": "red",
+          "atSegment": "ts8"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Контракт: метод принимает отсортированный массив nums и таргет, возвращает индекс. Первый тест — первый пример, где таргет есть в массиве."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: таргета в массиве нет, и метод должен вернуть индекс, куда его вставить, сохранив порядок."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — третий пример: искомое значение больше всех элементов, поэтому позиция вставки — сразу после последнего."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — крайний случай: таргет меньше самого первого элемента. Вставка должна встать в самое начало, вернуть ноль."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет минимальную длину из ограничений: массив из одного элемента, и таргет совпадает с ним. Ожидаем индекс ноль."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — тот же массив из одного элемента, но таргета в нём нет: проверяем вставку и перед ним, и после него."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — отрицательные значения: таргет отсутствует, но должен встать между двумя соседними элементами."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест проверяет границы диапазона из ограничений: и минимальное, и максимальное допустимое значение должны находиться по своим индексам."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 8 из 8 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции, поэтому каждый тест падает."
+        },
+        {
+          "id": "red2",
+          "text": "Все 8 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public int searchInsert(int[] nums, int target) {\n        int left = 0;\n        int right = nums.length - 1;\n\n        while (left <= right) {\n            int mid = left + (right - left) / 2;\n\n            if (nums[mid] == target) {\n                return mid;\n            } else if (nums[mid] < target) {\n                left = mid + 1;\n            } else {\n                right = mid - 1;\n            }\n        }\n\n        return left;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 7,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 8,
+          "toLine": 11,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 12,
+          "toLine": 15,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 16,
+          "toLine": 20,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Границы поиска",
+          "detail": "left = 0, right = nums.length − 1",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Цикл и середина",
+          "detail": "mid = left + (right − left) / 2",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Совпадение",
+          "detail": "nums[mid] == target → return mid",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Отбрасываем половину",
+          "detail": "left = mid + 1 или right = mid − 1",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Позиция вставки",
+          "detail": "return left",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Объявляем класс Solution и метод поиска вставки. Заводим границы поиска: left в начале массива, то есть ноль, и right в конце."
+        },
+        {
+          "id": "sol2",
+          "text": "Пока left не правее right, продолжаем поиск. Середину считаем как left плюс половина разности right минус left — так не будет переполнения."
+        },
+        {
+          "id": "sol3",
+          "text": "Если значение в середине равно таргету, сразу возвращаем индекс середины. Если же оно меньше таргета, ответ находится правее."
+        },
+        {
+          "id": "sol4",
+          "text": "В этом случае сдвигаем left на mid плюс один. Иначе середина больше таргета, и мы сдвигаем right на mid минус один."
+        },
+        {
+          "id": "sol5",
+          "text": "Когда цикл закончился, возвращаем left. Это и есть индекс, куда нужно вставить таргет. Теперь проверим тесты."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "nums = [1, 3, 5, 6], target = 2",
+      "arrayLabel": "nums",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public int searchInsert(int[] nums, int target) {\n        int left = 0;\n        int right = nums.length - 1;\n\n        while (left <= right) {\n            int mid = left + (right - left) / 2;\n\n            if (nums[mid] == target) {\n                return mid;\n            } else if (nums[mid] < target) {\n                left = mid + 1;\n            } else {\n                right = mid - 1;\n            }\n        }\n\n        return left;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 3,
+            "to": 3,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 4,
+            "to": 4,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "atSegment": "wt7"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "accent": "blue"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "blue"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "blue"
+            }
+          ],
+          "caption": "Старт: left = 0, right = 3."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "blue"
+              },
+              {
+                "index": 1,
+                "label": "mid",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "blue"
+            },
+            {
+              "label": "mid",
+              "value": "1",
+              "accent": "amber"
+            },
+            {
+              "label": "nums[mid]",
+              "value": "3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "mid = 1: nums[1] = 3 > 2 → влево."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "blue"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left, right",
+                "accent": "blue"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            }
+          ],
+          "caption": "right = mid − 1 = 0."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left, right, mid",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            },
+            {
+              "label": "mid",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "nums[mid]",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "mid = 0: nums[0] = 1 < 2 → вправо."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "right",
+                "accent": "blue"
+              },
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            }
+          ],
+          "caption": "left = mid + 1 = 1."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "right",
+                "accent": "blue"
+              },
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            }
+          ],
+          "caption": "left = 1 > right = 0 → выход из цикла."
+        },
+        {
+          "atSegment": "wt7",
+          "array": {
+            "values": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "ответ",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "target",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "blue"
+            },
+            {
+              "label": "ответ",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "return left → 1."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение по коду на втором примере: ищем таргет 2 в массиве 1, 3, 5, 6. В начале left равен 0, а right равен 3."
+        },
+        {
+          "id": "wt2",
+          "text": "Первый шаг: mid равен 1. Значение в середине — 3, оно больше таргета, поэтому идём влево."
+        },
+        {
+          "id": "wt3",
+          "text": "Срабатывает ветка иначе: right становится равным 0. Диапазон сужается до одного элемента с индексом 0."
+        },
+        {
+          "id": "wt4",
+          "text": "Второй шаг: mid равен 0. Единица меньше таргета, значит нужная позиция правее."
+        },
+        {
+          "id": "wt5",
+          "text": "Сдвигаем левую границу: left становится равным 1. Теперь диапазон поиска пуст, потому что left правее right."
+        },
+        {
+          "id": "wt6",
+          "text": "Проверяем условие цикла: left равен 1, а right равен 0. Условие ложно, поэтому цикл завершается."
+        },
+        {
+          "id": "wt7",
+          "text": "Возвращаем left — получаем индекс 1. Двойка должна стоять перед тройкой, и на поиск ушло два сравнения."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 8 из 8 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 8 тестов зелёные. Решение работает на примерах из условия, на вставке в начало и в конец, на одном элементе, отрицательных значениях и границах диапазона."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Search Insert Position · LeetCode #35 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(log n)",
+          "detail": "каждый шаг вдвое сокращает диапазон",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "только left, right и mid",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "return left",
+          "detail": "бинарный поиск позиции вставки",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "8 тестов: примеры и крайние случаи",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от лог эн, память — о от одного: храним только границы и середину. Ключевая идея — бинарный поиск, после которого left и есть позиция вставки."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

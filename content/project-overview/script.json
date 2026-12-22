@@ -1,0 +1,1331 @@
+{
+  "slug": "project-overview",
+  "title": "YouTube Video Factory",
+  "titleRu": "Как задача превращается в видео",
+  "kind": "project",
+  "brand": {
+    "badge": "PROJECT OVERVIEW",
+    "label": "youtube-video-factory",
+    "chip": "Технический обзор",
+    "repoUrl": "https://github.com/andrei-punko/youtube-video-factory"
+  },
+  "tags": ["TDD", "Remotion", "Qwen3-TTS", "YouTube"],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "sectionLabel": "Введение",
+      "badge": "PROJECT OVERVIEW · TDD PIPELINE",
+      "subtitle": "TDD-пайплайн: от условия LeetCode до готового ролика для YouTube",
+      "chips": [
+        { "text": "TDD · RED → GREEN", "accent": "red" },
+        { "text": "Qwen3-TTS", "accent": "cyan" },
+        { "text": "Remotion", "accent": "violet" },
+        { "text": "YouTube", "accent": "amber" }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Это YouTube Video Factory — пайплайн, который превращает задачу с LeetCode в готовое видео для YouTube."
+        },
+        {
+          "id": "t2",
+          "text": "Причём этот ролик о проекте собран тем же самым пайплайном, о котором сейчас пойдёт речь."
+        }
+      ]
+    },
+    {
+      "id": "why",
+      "type": "concept",
+      "sectionLabel": "Зачем проект",
+      "title": "Зачем этот проект",
+      "kicker": "Проблема и идея",
+      "formula": "LeetCode → script.json → MP4",
+      "footnote": "Видео, озвучка, субтитры и описание собираются автоматически",
+      "cards": [
+        {
+          "title": "Ручная сборка",
+          "text": "Разбор задачи, тесты, решение, озвучка, монтаж и обложка — много ручной работы.",
+          "accent": "amber",
+          "tag": "боль",
+          "atSegment": "why2"
+        },
+        {
+          "title": "Идея",
+          "text": "Один пайплайн: условие с LeetCode на входе, готовый YouTube-ролик на выходе.",
+          "accent": "violet",
+          "tag": "подход",
+          "atSegment": "why3"
+        },
+        {
+          "title": "Результат",
+          "text": "TDD-разбор: теория, тесты, RED, решение, GREEN и итоги — в одном видео.",
+          "accent": "green",
+          "tag": "выход",
+          "atSegment": "why4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "why1",
+          "text": "Сначала о том, зачем всё это нужно. Сделать качественный разбор задачи — значит написать сценарий, тесты, решение, озвучить, смонтировать и оформить ролик."
+        },
+        {
+          "id": "why2",
+          "text": "Вручную это долго и повторяется от задачи к задаче. Хочется, чтобы рутину делал пайплайн, а не человек."
+        },
+        {
+          "id": "why3",
+          "text": "Идея простая: на входе условие задачи, на выходе готовый ролик. Внутри — генерация контента, реальная проверка тестами, озвучка и рендер."
+        },
+        {
+          "id": "why4",
+          "text": "В результате получается TDD-разбор: теория, тесты, красная фаза, решение, зелёная фаза и итоги. Всё в одном видео."
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "type": "concept",
+      "sectionLabel": "Что на выходе",
+      "title": "Что получается на выходе",
+      "kicker": "Готовый YouTube-пакет",
+      "formula": "out/<slug>/ → video.mp4 · thumbnail.png · subtitles.srt · description.md",
+      "footnote": "Одна команда собирает весь пакет",
+      "cards": [
+        {
+          "title": "11 сцен",
+          "text": "Титул, условие, теория, диаграммы, тесты, RED, решение, трассировка, GREEN и итоги.",
+          "accent": "violet",
+          "tag": "структура",
+          "atSegment": "out2"
+        },
+        {
+          "title": "1080p · 30 fps",
+          "text": "H.264 и AAC 48 кГц stereo; субтитры не запекаются, а лежат отдельным файлом SRT.",
+          "accent": "cyan",
+          "tag": "видео",
+          "atSegment": "out3"
+        },
+        {
+          "title": "Голос Andrei",
+          "text": "Локальный клон голоса на Qwen3-TTS; громкость −16 LUFS, пик не выше −1.5 dBTP.",
+          "accent": "green",
+          "tag": "звук",
+          "atSegment": "out4"
+        },
+        {
+          "title": "4 опубликовано",
+          "text": "Ролики уже загружены на YouTube: обложка, описание, главы, субтитры и плейлист.",
+          "accent": "amber",
+          "tag": "YouTube",
+          "atSegment": "out5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "out1",
+          "text": "Посмотрим, что получается на выходе. В папке результата лежат видео, обложка, субтитры и описание для YouTube."
+        },
+        {
+          "id": "out2",
+          "text": "Каждый ролик состоит из одиннадцати сцен: от условия и теории до тестов, красной фазы, решения, трассировки и зелёной фазы."
+        },
+        {
+          "id": "out3",
+          "text": "Видео выходит в Full HD, тридцать кадров в секунду, с кодеком H.264 и звуком AAC. Субтитры не запекаются в картинку, а загружаются отдельной дорожкой."
+        },
+        {
+          "id": "out4",
+          "text": "Голос — локальный клон голоса Андрея на модели Qwen. Финальный звук нормализуется до минус шестнадцати LUFS, а пик не превышает минус полутора децибел."
+        },
+        {
+          "id": "out5",
+          "text": "Четыре ролика уже опубликованы на YouTube: с обложкой, главами, субтитрами и добавлением в плейлист."
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "type": "flow",
+      "sectionLabel": "Архитектура",
+      "title": "Архитектура пайплайна",
+      "kicker": "Семь этапов",
+      "subtitle": "От условия LeetCode до приватного черновика на YouTube",
+      "note": "Секреты — в локальном .env, в git только шаблон .env.example",
+      "stages": [
+        {
+          "label": "fetch",
+          "detail": "Забираем условие задачи через GraphQL и сохраняем его в problem.json и statement.md.",
+          "tech": ["LeetCode GraphQL"],
+          "result": "problem.json · statement.md",
+          "accent": "blue",
+          "atSegment": "arch2"
+        },
+        {
+          "label": "generate",
+          "detail": "OpenCode пишет сценарий, тесты и решение; проверяем схему и запускаем цикл исправлений до трёх раз.",
+          "tech": ["OpenCode CLI", "Zod"],
+          "result": "script.json · Solution.java · SolutionTest.java",
+          "accent": "violet",
+          "atSegment": "arch3"
+        },
+        {
+          "label": "validate",
+          "detail": "CLI validate вызывает Maven и JUnit: на заглушке тесты падают, на решении проходят. Это реальный прогон, а не нарисованный вывод.",
+          "tech": ["Java 21", "Maven", "JUnit 5"],
+          "result": "validation.json",
+          "accent": "amber",
+          "atSegment": "arch4"
+        },
+        {
+          "label": "voice",
+          "detail": "Qwen на видеокарте озвучивает реплики, Whisper добавляет таймкоды слов и проверяет распознавание.",
+          "tech": ["Qwen3-TTS", "faster-whisper"],
+          "result": "manifest.json · mp3",
+          "accent": "cyan",
+          "atSegment": "arch5"
+        },
+        {
+          "label": "timeline",
+          "detail": "Из длительностей аудио и привязок atSegment рождаются кадры, субтитры, описание и токены кода.",
+          "tech": ["Node", "Shiki"],
+          "result": "props.json · subtitles.srt",
+          "accent": "violet",
+          "atSegment": "arch6"
+        },
+        {
+          "label": "render",
+          "detail": "Remotion рисует сцены, ffmpeg собирает H.264, нормализует звук и запускает проверку мерцания.",
+          "tech": ["Remotion", "ffmpeg"],
+          "result": "video.mp4 · thumbnail.png",
+          "accent": "green",
+          "atSegment": "arch7"
+        },
+        {
+          "label": "publish",
+          "detail": "Скрипты YouTube API загружают видео, обложку, субтитры и описание; секреты лежат в локальном .env, не в git.",
+          "tech": ["YouTube Data API", "OAuth"],
+          "result": "private-черновик · плейлист",
+          "accent": "amber",
+          "atSegment": "arch8"
+        }
+      ],
+      "segments": [
+        {
+          "id": "arch1",
+          "text": "Теперь посмотрим на архитектуру целиком. Пайплайн состоит из семи этапов, и каждый передаёт следующему готовые файлы."
+        },
+        {
+          "id": "arch2",
+          "text": "Первый этап — fetch. Он забирает условие задачи с LeetCode и сохраняет его в файлы задачи."
+        },
+        {
+          "id": "arch3",
+          "text": "Второй этап — generate. OpenCode пишет сценарий, тесты и решение, а схема и цикл исправлений помогают получить корректный результат."
+        },
+        {
+          "id": "arch4",
+          "text": "Третий этап — validate. Maven и JUnit запускают тесты сначала на заглушке, а потом на решении: красная фаза, затем зелёная."
+        },
+        {
+          "id": "arch5",
+          "text": "Четвёртый этап — voice. Qwen на видеокарте синтезирует речь, а Whisper добавляет таймкоды каждого слова."
+        },
+        {
+          "id": "arch6",
+          "text": "Пятый этап — timeline. Из длительностей реплик и привязок к репликам собираются кадры, субтитры, описание и подсветка кода."
+        },
+        {
+          "id": "arch7",
+          "text": "Шестой этап — render. Remotion рисует сцены, ffmpeg кодирует видео, нормализует звук и проверяет мерцание."
+        },
+        {
+          "id": "arch8",
+          "text": "Седьмой этап — publish. Скрипты загружают ролик на YouTube; ключи и токен лежат в локальном файле .env и не попадают в репозиторий."
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "type": "concept",
+      "sectionLabel": "Технологии",
+      "title": "Технологический стек",
+      "kicker": "Карта инструментов",
+      "formula": "TypeScript + Python + Java + ffmpeg",
+      "footnote": "Нейросети — на видеокарте, сборка и проверки — на процессоре",
+      "cards": [
+        {
+          "title": "Оркестрация",
+          "text": "Node 24, TypeScript 5.7, tsx, Zod 4 и OpenCode CLI: команды, схемы, проверки и цикл исправлений.",
+          "accent": "violet",
+          "tag": "backend",
+          "atSegment": "stack2"
+        },
+        {
+          "title": "Видео",
+          "text": "React 19, Remotion 4 и Shiki 4: сцены, анимации и подсветка кода; шрифты Inter и JetBrains Mono.",
+          "accent": "cyan",
+          "tag": "frontend",
+          "atSegment": "stack3"
+        },
+        {
+          "title": "Голос",
+          "text": "Python 3.12, Qwen3-TTS 1.7B, faster-whisper large-v3 и Silero Stress: синтез, таймкоды и ударения.",
+          "accent": "green",
+          "tag": "AI",
+          "atSegment": "stack4"
+        },
+        {
+          "title": "Проверка и звук",
+          "text": "Java 21, Maven, JUnit 5, ffmpeg и YouTube Data API: красная и зелёная фазы, mastering и публикация.",
+          "accent": "amber",
+          "tag": "infra",
+          "atSegment": "stack5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "stack1",
+          "text": "Теперь карта технологий. Проект намеренно разнородный: для каждого этапа выбран свой инструмент."
+        },
+        {
+          "id": "stack2",
+          "text": "Оркестрация написана на TypeScript: Node, схема Зод и консольный запуск ОпенКод."
+        },
+        {
+          "id": "stack3",
+          "text": "Видео собирается на React и Ремоушен, а код подсвечивается библиотекой Шики. Шрифты — Inter и JetBrains Mono."
+        },
+        {
+          "id": "stack4",
+          "text": "Голосовая часть — это Python, модель Qwen, Whisper для таймкодов и Silero Stress для проверки ударений."
+        },
+        {
+          "id": "stack5",
+          "text": "Проверка контента — Джава, Мэйвен и джей юнит. Звук и контейнер собирает эфэфэмпэг, а публикацией занимается эй пи ай Ютуба."
+        }
+      ]
+    },
+    {
+      "id": "content-flow",
+      "type": "flow",
+      "sectionLabel": "Контент",
+      "title": "Как рождается контент",
+      "kicker": "fetch → generate → check → validate",
+      "subtitle": "Модель пишет черновик, а схема и реальные тесты проверяют его",
+      "note": "Без реального RED → GREEN контент не считается готовым",
+      "stages": [
+        {
+          "label": "fetch",
+          "detail": "Условие, примеры и сигнатура метода с LeetCode сохраняются в файлы задачи.",
+          "tech": ["GraphQL"],
+          "result": "problem.json · statement.md",
+          "accent": "blue",
+          "atSegment": "cf2"
+        },
+        {
+          "label": "generate",
+          "detail": "OpenCode получает правила автора и пишет сценарий, решение и тесты в одной сессии.",
+          "tech": ["OpenCode", "DeepSeek"],
+          "result": "script.json · Solution.java · SolutionTest.java",
+          "accent": "violet",
+          "atSegment": "cf3"
+        },
+        {
+          "label": "check",
+          "detail": "Схема проверяет ссылки atSegment, блоки кода и соответствие числа тестов и пунктов плана.",
+          "tech": ["Zod"],
+          "result": "ошибки → в цикл исправлений",
+          "accent": "cyan",
+          "atSegment": "cf4"
+        },
+        {
+          "label": "validate",
+          "detail": "Maven запускает тесты на заглушке и на решении: нужна красная фаза, затем зелёная.",
+          "tech": ["Maven", "JUnit 5"],
+          "result": "validation.json",
+          "accent": "amber",
+          "atSegment": "cf5"
+        },
+        {
+          "label": "fix-цикл",
+          "detail": "Если проверка или тесты упали, та же сессия OpenCode исправляет контент — до трёх итераций.",
+          "tech": ["до 3 итераций"],
+          "result": "повторная проверка",
+          "accent": "red",
+          "atSegment": "cf6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "cf1",
+          "text": "Разберём первый большой блок — как рождается контент задачи. Здесь модель пишет черновик, а проверки решают, готов ли он."
+        },
+        {
+          "id": "cf2",
+          "text": "Этап fetch забирает условие, примеры и сигнатуру метода с LeetCode."
+        },
+        {
+          "id": "cf3",
+          "text": "На этапе generate ОпенКод получает подробные правила автора и пишет сценарий, решение и тесты."
+        },
+        {
+          "id": "cf4",
+          "text": "Потом схема проверяет ссылки на реплики, блоки кода и соответствие тестов пунктам плана."
+        },
+        {
+          "id": "cf5",
+          "text": "Дальше Мэйвен и джей юнит запускают тесты: на заглушке они должны упасть, а на решении — пройти."
+        },
+        {
+          "id": "cf6",
+          "text": "Если что-то не так, та же сессия ОпенКод исправляет контент. На это даётся до трёх итераций."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "sectionLabel": "RED",
+      "title": "RED: тесты падают на заглушке",
+      "command": "npx tsx src/cli.ts validate two-sum",
+      "windowTitle": "Терминал · validate → Maven",
+      "windowRight": "JUnit 5 · Java 21",
+      "lines": [
+        { "text": "[validate] stub → mvn -Dtest=SolutionTest test", "tone": "cyan", "atSegment": "red1" },
+        { "text": "[INFO] Running SolutionTest", "tone": "plain", "atSegment": "red1" },
+        { "text": "[ERROR] Tests run: 6, Failures: 1, Errors: 5, Skipped: 0", "tone": "red", "atSegment": "red2" },
+        { "text": "[ERROR] SolutionTest.negativeNumbers -- Time elapsed: 0.026 s <<< ERROR!", "tone": "red", "atSegment": "red2" },
+        { "text": "java.lang.UnsupportedOperationException: not implemented yet", "tone": "red", "atSegment": "red2" },
+        { "text": "[ERROR] SolutionTest.noSolutionThrows -- Time elapsed: 0.009 s <<< FAILURE!", "tone": "red", "atSegment": "red2" },
+        { "text": "expected: <IllegalArgumentException> but was: <UnsupportedOperationException>", "tone": "amber", "atSegment": "red2" },
+        { "text": "[INFO] BUILD FAILURE", "tone": "bold", "atSegment": "red2" }
+      ],
+      "badge": { "label": "RED · 5 errors + 1 failure", "tone": "red", "atSegment": "red3" },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты до реализации. Команда validate под капотом вызывает Maven и JUnit. В файле решения пока только сигнатура метода и заглушка с исключением о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Пять тестов падают с ошибкой, ещё один — с неуспешным утверждением: ожидалось другое исключение. Сборка завершается ошибкой."
+        },
+        {
+          "id": "red3",
+          "text": "Красная фаза подтверждает, что тесты действительно проверяют поведение, а не проходят сразу."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "sectionLabel": "GREEN",
+      "title": "GREEN: решение проходит все тесты",
+      "command": "npx tsx src/cli.ts validate two-sum",
+      "windowTitle": "Терминал · validate → Maven",
+      "windowRight": "JUnit 5 · Java 21",
+      "lines": [
+        { "text": "[validate] solution → mvn -Dtest=SolutionTest test", "tone": "cyan", "atSegment": "green1" },
+        { "text": "[INFO] Running SolutionTest", "tone": "plain", "atSegment": "green1" },
+        { "text": "[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in SolutionTest", "tone": "green", "atSegment": "green2" },
+        { "text": "[INFO] Results:", "tone": "dim", "atSegment": "green2" },
+        { "text": "[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0", "tone": "green", "atSegment": "green2" },
+        { "text": "[INFO] BUILD SUCCESS", "tone": "bold", "atSegment": "green2" },
+        { "text": "[INFO] Total time: 2.938 s", "tone": "dim", "atSegment": "green2" }
+      ],
+      "badge": { "label": "GREEN · 6 из 6 тестов", "tone": "green", "atSegment": "green3" },
+      "segments": [
+        {
+          "id": "green1",
+          "text": "Теперь в файле решения настоящий алгоритм. Та же команда validate снова вызывает Maven и запускает тесты."
+        },
+        {
+          "id": "green2",
+          "text": "Шесть из шести: ошибок и падений нет, сборка прошла успешно. Зелёная фаза пройдена."
+        },
+        {
+          "id": "green3",
+          "text": "Результат сохраняется в файл проверки, а в видео попадают реальные строки вывода сборки."
+        }
+      ]
+    },
+    {
+      "id": "voice-gpu",
+      "type": "flow",
+      "sectionLabel": "Озвучка · GPU",
+      "title": "Озвучка: GPU-часть",
+      "kicker": "Qwen3-TTS + faster-whisper",
+      "subtitle": "Тяжёлые нейросети считаются на видеокарте",
+      "note": "Одна минута речи ≈ 3–3.5 минуты синтеза на RTX 3060",
+      "stages": [
+        {
+          "label": "script.json",
+          "detail": "Берём реплики сценария и прогоняем через словарь произношения: ударения, латиница и числа.",
+          "tech": ["ttsPronounce"],
+          "result": "текст для синтеза",
+          "accent": "violet",
+          "atSegment": "vg2"
+        },
+        {
+          "label": "Qwen3-TTS",
+          "detail": "Локальный клон голоса Andrei на видеокарте: примерно три с половиной секунды синтеза на секунду речи.",
+          "tech": ["CUDA", "bf16", "RTX 3060 12 ГБ"],
+          "result": "WAV · ~4.6 ГБ видеопамяти",
+          "accent": "green",
+          "atSegment": "vg3"
+        },
+        {
+          "label": "Whisper",
+          "detail": "faster-whisper large-v3 на видеокарте даёт таймкоды слов и проверяет распознанный текст.",
+          "tech": ["CUDA", "float16", "large-v3"],
+          "result": "слова · WER · ~1–1.4 с на сегмент",
+          "accent": "cyan",
+          "atSegment": "vg4"
+        },
+        {
+          "label": "manifest",
+          "detail": "Готовые сегменты и таймкоды кэшируются по хешу голоса и текста; повторно синтезируются только изменённые реплики.",
+          "tech": ["кэш по хешу"],
+          "result": "audio/manifest.json · mp3",
+          "accent": "amber",
+          "atSegment": "vg5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "vg1",
+          "text": "Переходим к озвучке. Это первая часть, которая тяжело считается на видеокарте."
+        },
+        {
+          "id": "vg2",
+          "text": "Сначала текст проходит через словарь произношения: он исправляет ударения, латиницу и цифры, но не меняет надписи на экране."
+        },
+        {
+          "id": "vg3",
+          "text": "Потом Qwen на видеокарте синтезирует речь. Одна минута звука занимает примерно три с половиной минуты работы и около пяти гигабайт видеопамяти."
+        },
+        {
+          "id": "vg4",
+          "text": "Следом Whisper на видеокарте распознаёт сегмент, выдаёт таймкоды слов и проверяет, совпал ли текст."
+        },
+        {
+          "id": "vg5",
+          "text": "Результаты кэшируются по хешу голоса и текста. Если поменять одну реплику, пересинтезируется только она."
+        }
+      ]
+    },
+    {
+      "id": "timeline-render",
+      "type": "flow",
+      "sectionLabel": "Тайминг · CPU",
+      "title": "Тайминг и рендер: CPU-часть",
+      "kicker": "От слов к кадрам",
+      "subtitle": "Детерминированная сборка на процессоре",
+      "note": "Рендер не занимает видеокарту и может идти параллельно с синтезом",
+      "stages": [
+        {
+          "label": "script + audio",
+          "detail": "Сценарий и аудиоманифест уже содержат длительности реплик и таймкоды слов.",
+          "tech": ["script.json", "manifest.json"],
+          "result": "вход таймлайна",
+          "accent": "violet",
+          "atSegment": "tr2"
+        },
+        {
+          "label": "buildTimeline",
+          "detail": "Каждая реплика получает стартовый кадр и длительность при тридцати кадрах в секунду; atSegment привязывает элементы к речи.",
+          "tech": ["Node", "TypeScript"],
+          "result": "кадры · captions · SRT",
+          "accent": "cyan",
+          "atSegment": "tr3"
+        },
+        {
+          "label": "Shiki",
+          "detail": "Java-код превращается в цветные токены, а обложка и описание собираются из тех же данных.",
+          "tech": ["Shiki 4"],
+          "result": "props.json · description.md",
+          "accent": "violet",
+          "atSegment": "tr4"
+        },
+        {
+          "label": "Remotion",
+          "detail": "React-сцены рисуются в headless Chromium, а ffmpeg кодирует H.264. Видеокарта для рендера не нужна.",
+          "tech": ["React 19", "Remotion 4", "Chromium"],
+          "result": "video.mp4 · thumbnail.png",
+          "accent": "green",
+          "atSegment": "tr5"
+        },
+        {
+          "label": "master",
+          "detail": "Двухпроходная нормализация громкости до минус шестнадцати LUFS, AAC 48 кГц и проверка мерцания.",
+          "tech": ["ffmpeg", "loudnorm", "check_flicker"],
+          "result": "готовый YouTube-файл",
+          "accent": "amber",
+          "atSegment": "tr6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "tr1",
+          "text": "Вторая половина пайплайна — тайминг и рендер. Здесь всё детерминированно и считается на процессоре."
+        },
+        {
+          "id": "tr2",
+          "text": "На входе у нас сценарий и аудиоманифест с длительностями реплик и таймкодами слов."
+        },
+        {
+          "id": "tr3",
+          "text": "Таймлайн превращает реплики в кадры: у каждой есть начало и длительность, а привязки к репликам решают, когда появляется элемент."
+        },
+        {
+          "id": "tr4",
+          "text": "Шики раскрашивает Java-код, а из тех же данных рождаются файл свойств, описание и субтитры."
+        },
+        {
+          "id": "tr5",
+          "text": "Ремоушен рисует React-сцены в headless-браузере, а эфэфэмпэг кодирует видео в H.264. Видеокарта здесь не требуется."
+        },
+        {
+          "id": "tr6",
+          "text": "Финальный шаг — нормализация громкости до минус шестнадцати LUFS, AAC сорок восемь килогерц и проверка мерцания."
+        }
+      ]
+    },
+    {
+      "id": "compute",
+      "type": "compare",
+      "sectionLabel": "GPU vs CPU",
+      "title": "GPU vs CPU: кто что делает",
+      "kicker": "Разделение вычислений",
+      "subtitle": "Нейросети — на видеокарту, сборка и кодирование — на процессор",
+      "left": {
+        "title": "GPU · CUDA",
+        "kicker": "нейросети",
+        "accent": "green",
+        "items": [
+          {
+            "title": "Qwen3-TTS 1.7B Base",
+            "metric": "RTF ~3.0–3.5",
+            "text": "Клон голоса; пик ~4.6 ГБ видеопамяти",
+            "atSegment": "cmp2"
+          },
+          {
+            "title": "faster-whisper large-v3",
+            "metric": "~1–1.4 с / сегмент",
+            "text": "Таймкоды слов и WER; RTF ~0.11–0.16",
+            "atSegment": "cmp3"
+          }
+        ]
+      },
+      "right": {
+        "title": "CPU",
+        "kicker": "сборка и рендер",
+        "accent": "cyan",
+        "items": [
+          {
+            "title": "Node + TypeScript + Zod",
+            "metric": "таймлайн и SRT",
+            "text": "Кадры, props, субтитры, описание",
+            "atSegment": "cmp4"
+          },
+          {
+            "title": "Maven + JUnit 5",
+            "metric": "~3 с на прогон",
+            "text": "RED и GREEN на реальных тестах",
+            "atSegment": "cmp4"
+          },
+          {
+            "title": "Remotion + Chromium",
+            "metric": "рендер кадров",
+            "text": "H.264-поток собирает ffmpeg",
+            "atSegment": "cmp5"
+          },
+          {
+            "title": "ffmpeg",
+            "metric": "mastering",
+            "text": "Громкость −16 LUFS, AAC 48 кГц",
+            "atSegment": "cmp5"
+          },
+          {
+            "title": "Silero TTS / Stress",
+            "metric": "RTF 0.03–0.12",
+            "text": "Запасной TTS и линтер ударений",
+            "atSegment": "cmp6"
+          }
+        ]
+      },
+      "takeaway": "GPU делает локальный клон голоса практичным, Whisper почти бесплатно добавляет таймкоды, а CPU параллельно собирает и кодирует видео.",
+      "takeawayAtSegment": "cmp7",
+      "footnote": "Замеры — на RTX 3060 12 ГБ; прямого CPU-бенчмарка Qwen и Whisper в проекте нет.",
+      "segments": [
+        {
+          "id": "cmp1",
+          "text": "Теперь главное: что считается на видеокарте, а что на процессоре."
+        },
+        {
+          "id": "cmp2",
+          "text": "На видеокарте работает Qwen: синтез идёт примерно в три с половиной раза дольше длительности речи и занимает около пяти гигабайт видеопамяти."
+        },
+        {
+          "id": "cmp3",
+          "text": "Там же Whisper: на сегмент уходит около секунды, и мы почти бесплатно получаем таймкоды каждого слова."
+        },
+        {
+          "id": "cmp4",
+          "text": "Процессор занят детерминированной работой: таймлайн, субтитры, описание, а также Мэйвен и джей юнит с реальными тестами."
+        },
+        {
+          "id": "cmp5",
+          "text": "Ремоушен рисует кадры в браузере, эфэфэмпэг кодирует видео и нормализует звук. Видеокарта для рендера не нужна."
+        },
+        {
+          "id": "cmp6",
+          "text": "Silero остаётся запасным движком и текстовым линтером ударений: он очень быстрый, но основной голос — не он."
+        },
+        {
+          "id": "cmp7",
+          "text": "Выигрыш в разделении такой: локальный клон голоса без внешнего сервиса, таймкоды почти бесплатно и рендер, который не отнимает видеокарту."
+        },
+        {
+          "id": "cmp8",
+          "text": "Прямого сравнения с процессором для Qwen и Whisper мы не измеряли, поэтому на слайде только реальные замеры на видеокарте RTX 3060."
+        }
+      ]
+    },
+    {
+      "id": "problems-content-voice",
+      "type": "concept",
+      "sectionLabel": "Проблемы · контент",
+      "title": "Проблемы: контент и голос",
+      "kicker": "Что ломалось и как починили",
+      "formula": "WER не слышит ударения — нужен ручной просмотр",
+      "footnote": "Правила произношения живут в одном словаре и не меняют текст на экране",
+      "cards": [
+        {
+          "title": "Генерация нестабильна",
+          "text": "Решение: схема, проверка ссылок, реальный Maven и до трёх итераций исправлений в одной сессии OpenCode.",
+          "accent": "amber",
+          "tag": "LLM",
+          "atSegment": "p1-2"
+        },
+        {
+          "title": "Qwen путает ударения",
+          "text": "Решение: словарь ttsPronounce только для синтеза, Silero Stress как линтер и перефразирование омографов.",
+          "accent": "cyan",
+          "tag": "речь",
+          "atSegment": "p1-3"
+        },
+        {
+          "title": "Как выбрать голос",
+          "text": "Слепое сравнение тембров выбрало Andrei; мягкий режим генерации оставили, жадный отбраковали.",
+          "accent": "green",
+          "tag": "выбор",
+          "atSegment": "p1-4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "p1-1",
+          "text": "Теперь о проблемах и решениях. Начнём с контента и голоса."
+        },
+        {
+          "id": "p1-2",
+          "text": "Модель не всегда пишет корректный сценарий с первого раза. Поэтому есть схема, проверка ссылок и реальные тесты, а сессия может исправить ошибки до трёх раз."
+        },
+        {
+          "id": "p1-3",
+          "text": "Qwen иногда путает ударения и читает латиницу. Помогает словарь произношения, линтер ударений и перефразирование опасных слов."
+        },
+        {
+          "id": "p1-4",
+          "text": "Голос выбирали слепым сравнением нескольких тембров. Победил Андрей, а жадный режим генерации отбраковали из-за повторов."
+        }
+      ]
+    },
+    {
+      "id": "problems-sync-visual",
+      "type": "concept",
+      "sectionLabel": "Проблемы · визуал",
+      "title": "Проблемы: синхронизация и визуал",
+      "kicker": "Чтобы картинка не убегала от речи",
+      "formula": "Аудио первично: кадры считаются от длительностей и слов",
+      "footnote": "Красная рамка всегда показывает объект, о котором идёт речь",
+      "cards": [
+        {
+          "title": "Код и речь расходились",
+          "text": "Решение: печать блока начинается примерно за полсекунды до реплики и заканчивается раньше её окончания.",
+          "accent": "cyan",
+          "tag": "тайминг",
+          "atSegment": "p2-2"
+        },
+        {
+          "title": "Состояние менялось раньше речи",
+          "text": "Решение: режим after — во время реплики видно предыдущее состояние, а результат появляется после её окончания.",
+          "accent": "violet",
+          "tag": "after",
+          "atSegment": "p2-3"
+        },
+        {
+          "title": "Мерцание при смене слайдов",
+          "text": "Crossfade давал двойную экспозицию. Заменили на мгновенный снап и добавили проверку мерцания после каждого рендера.",
+          "accent": "red",
+          "tag": "flicker",
+          "atSegment": "p2-4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "p2-1",
+          "text": "Вторая группа проблем — синхронизация и визуал. Здесь главное правило: аудио первично."
+        },
+        {
+          "id": "p2-2",
+          "text": "Раньше голос иногда шёл впереди печати кода. Теперь блок начинает печататься чуть раньше реплики и заканчивается до её окончания."
+        },
+        {
+          "id": "p2-3",
+          "text": "В диаграммах состояние не должно меняться раньше времени. В режиме after во время реплики видно предыдущий шаг, а результат появляется после речи."
+        },
+        {
+          "id": "p2-4",
+          "text": "Плавное перетекание между состояниями давало двойную экспозицию и мерцание. Его заменили мгновенным снапом и добавили автоматическую проверку после рендера."
+        }
+      ]
+    },
+    {
+      "id": "problems-tts-ops",
+      "type": "concept",
+      "sectionLabel": "Проблемы · TTS",
+      "title": "Проблемы: TTS и эксплуатация",
+      "kicker": "Silero, edge-tts и не только",
+      "formula": "TTS-воркер: split → синтез → склейка с паузой 55 мс",
+      "footnote": "Все ограничения и обходные пути зафиксированы в README и документации",
+      "cards": [
+        {
+          "title": "Silero терял первые фразы",
+          "text": "Длинные реплики режутся на части до 110 символов, а из проверки Whisper убран начальный prompt, который съедал начало.",
+          "accent": "amber",
+          "tag": "Silero",
+          "atSegment": "p3-2"
+        },
+        {
+          "title": "edge-tts закрывает соединение",
+          "text": "Бесплатный сетевой движок оставлен только как запасной вариант; основной голос работает локально.",
+          "accent": "cyan",
+          "tag": "edge-tts",
+          "atSegment": "p3-3"
+        },
+        {
+          "title": "Квоты YouTube",
+          "text": "Полная загрузка через API тратит 2100 единиц из 10 000 в сутки; ручная загрузка в Studio и оформление по ID — около 550.",
+          "accent": "green",
+          "tag": "квоты",
+          "atSegment": "p3-4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "p3-1",
+          "text": "Третья группа — проблемы самих речевых движков и эксплуатации."
+        },
+        {
+          "id": "p3-2",
+          "text": "Silero иногда проглатывал первые предложения. Длинные реплики стали резать на части, а из проверки Whisper убрали начальный prompt, который мешал."
+        },
+        {
+          "id": "p3-3",
+          "text": "Бесплатный edge-tts часто закрывает соединение, поэтому он остался только запасным вариантом. Основной голос работает локально."
+        },
+        {
+          "id": "p3-4",
+          "text": "Отдельное ограничение — квоты Ютуба. Полная загрузка через эй пи ай тратит две тысячи сто единиц в сутки, а ручная загрузка в Studio и оформление по идентификатору — около пятисот пятидесяти."
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "type": "terminal",
+      "sectionLabel": "Демо",
+      "title": "Пайплайн в действии",
+      "kicker": "CLI",
+      "command": "npx tsx src/cli.ts build two-sum",
+      "windowTitle": "Терминал · CLI",
+      "windowRight": "Node 24 · Remotion 4",
+      "lines": [
+        { "text": "[voice] engine=qwen-clone label=qwen-1.7b-base-clone-andrei", "tone": "cyan", "atSegment": "demo1" },
+        { "text": "timeline: 11 scenes · props.json + subtitles.srt", "tone": "plain", "atSegment": "demo2" },
+        { "text": "$ node remotion-cli.js render remotion/index.tsx TddVideo out/two-sum/video.mp4", "tone": "dim", "atSegment": "demo2" },
+        { "text": "[master] YouTube audio: -16 LUFS / TP <= -1.5 dBTP", "tone": "green", "atSegment": "demo2" },
+        { "text": "[flicker] 9 transitions OK", "tone": "green", "atSegment": "demo3" },
+        { "text": "video: out/two-sum/video.mp4", "tone": "bold", "atSegment": "demo3" },
+        { "text": "thumbnail.png · subtitles.srt · description.md", "tone": "cyan", "atSegment": "demo3" }
+      ],
+      "badge": { "label": "6:56 · 1080p · −16 LUFS", "tone": "cyan", "atSegment": "demo4" },
+      "segments": [
+        {
+          "id": "demo1",
+          "text": "Собираем всё вместе одной командой build для задачи Two Sum. Шаги, которые мы уже разобрали, идут по порядку."
+        },
+        {
+          "id": "demo2",
+          "text": "Голос, таймлайн, рендер и нормализация звука выполняются без ручных действий."
+        },
+        {
+          "id": "demo3",
+          "text": "Проверка мерцания подтверждает девять переходов, а в папке результата лежат видео, обложка, субтитры и описание."
+        },
+        {
+          "id": "demo4",
+          "text": "Такой ролик уже готов к загрузке на YouTube."
+        }
+      ]
+    },
+    {
+      "id": "voice-options",
+      "type": "concept",
+      "sectionLabel": "Голос · варианты",
+      "title": "Кастомизация голоса: варианты",
+      "kicker": "Один пайплайн — разные голоса",
+      "formula": "npx tsx src/cli.ts variant <slug> --config voices/<voice>.json",
+      "footnote": "Голос меняется конфигом, код пайплайна трогать не нужно",
+      "cards": [
+        {
+          "title": "Свой клон",
+          "text": "Qwen3-TTS Base по референсу: текущий голос Andrei; можно записать свой голос или взять готовый.",
+          "accent": "green",
+          "tag": "qwen-clone",
+          "atSegment": "vo2"
+        },
+        {
+          "title": "Встроенные тембры",
+          "text": "Qwen CustomVoice: Ryan, Aiden, Serena, Vivian. Без референса, но русский звучит с акцентом.",
+          "accent": "violet",
+          "tag": "qwen-custom",
+          "atSegment": "vo3"
+        },
+        {
+          "title": "Silero и edge",
+          "text": "Silero — нативный русский на процессоре, но голоса убраны из библиотеки. edge-tts бесплатен, но нестабилен.",
+          "accent": "amber",
+          "tag": "запасные",
+          "atSegment": "vo4"
+        },
+        {
+          "title": "Одна команда",
+          "text": "variant собирает ролик с другим голосом: отдельные manifest, props и папка варианта; кэш не конфликтует.",
+          "accent": "cyan",
+          "tag": "variant",
+          "atSegment": "vo5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "vo1",
+          "text": "Если захочется другой голос, пайплайн это поддерживает без переписывания кода."
+        },
+        {
+          "id": "vo2",
+          "text": "Основной вариант — клон по референсу на Qwen. Сейчас это голос Андрея, но можно записать свой голос или взять готовый."
+        },
+        {
+          "id": "vo3",
+          "text": "Есть и встроенные тембры Qwen: Райан, Эйден, Серена и Вивиан. Референс не нужен, но русский они читают с акцентом."
+        },
+        {
+          "id": "vo4",
+          "text": "Silero — нативный русский и очень быстрый движок на процессоре, но его голоса убраны из библиотеки. Запасной сетевой сервис бесплатен, но нестабилен."
+        },
+        {
+          "id": "vo5",
+          "text": "Полный ролик с другим голосом собирается одной командой variant. У варианта свои манифест, свойства и папка результата, поэтому кэш не конфликтует."
+        }
+      ]
+    },
+    {
+      "id": "own-voice",
+      "type": "flow",
+      "sectionLabel": "Голос · свой",
+      "title": "Свой голос: как подключить",
+      "kicker": "От записи до готового ролика",
+      "subtitle": "Минимум три секунды, лучше 15–30 секунд чистой речи",
+      "note": "Для клонирования используем только свой голос или голос с явным согласием",
+      "stages": [
+        {
+          "label": "запись",
+          "detail": "Тихая комната, один непрерывный дубль, WAV или MP3, моно 44.1–48 кГц. Текст читаем дословно по reference-script.",
+          "tech": ["15–30 с", "без музыки"],
+          "result": "voice/ref/<имя>.wav",
+          "accent": "blue",
+          "atSegment": "ov2"
+        },
+        {
+          "label": "подготовка",
+          "detail": "Убираем лишнюю тишину, нормализуем до −16 LUFS и пик −1.5 дБ, приводим к 24 кГц моно PCM16.",
+          "tech": ["ffmpeg", "loudnorm"],
+          "result": "чистый референс + .txt",
+          "accent": "cyan",
+          "atSegment": "ov3"
+        },
+        {
+          "label": "конфиг",
+          "detail": "Создаём voices/qwen-1.7b-base-clone-<имя>.json с моделью, языком и путями к аудио и тексту.",
+          "tech": ["qwen-clone"],
+          "result": "voices/<voice>.json",
+          "accent": "violet",
+          "atSegment": "ov4"
+        },
+        {
+          "label": "сборка",
+          "detail": "Переключаем voice.json или передаём --config и запускаем variant; кэш считается по конфигу голоса и тексту.",
+          "tech": ["variant", "кэш"],
+          "result": "out/<slug>/variants/<label>/",
+          "accent": "green",
+          "atSegment": "ov5"
+        },
+        {
+          "label": "настройка",
+          "detail": "Правим ударения в ttsPronounce, проверяем Silero Stress и при необходимости меняем температуру и top-k.",
+          "tech": ["ttsPronounce", "stress"],
+          "result": "готовый голос",
+          "accent": "amber",
+          "atSegment": "ov6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ov1",
+          "text": "Если хочется озвучить ролик своим голосом, нужен референс. Минимум три секунды, но лучше пятнадцать–тридцать секунд чистой речи."
+        },
+        {
+          "id": "ov2",
+          "text": "Записываем в тихой комнате одним непрерывным дублем, без музыки и эха. Подойдёт WAV или MP3, моно, сорок четыре или сорок восемь килогерц. Текст читаем дословно по подсказке из репозитория."
+        },
+        {
+          "id": "ov3",
+          "text": "Потом запись готовится: убираем лишнюю тишину, нормализуем громкость, приводим к двадцати четырём килогерцам и сохраняем точный текст."
+        },
+        {
+          "id": "ov4",
+          "text": "Создаём конфиг голоса: указываем модель, язык, путь к аудио и файл с текстом."
+        },
+        {
+          "id": "ov5",
+          "text": "Переключаем основной голос или передаём конфиг команде variant. Кэш считается по конфигу и тексту, поэтому старые записи не мешают."
+        },
+        {
+          "id": "ov6",
+          "text": "Остаётся настроить произношение: поправить ударения в словаре, проверить линтером и при желании изменить температуру генерации."
+        }
+      ]
+    },
+    {
+      "id": "youtube-requirements",
+      "type": "concept",
+      "sectionLabel": "YouTube · доступ",
+      "title": "Публикация на YouTube: что требуется",
+      "kicker": "Доступ, пакет, загрузка",
+      "formula": "npm run youtube-upload -- project-overview -- --apply",
+      "footnote": "Ручной вариант: загрузить в Studio и оформить через --id=<videoId>",
+      "cards": [
+        {
+          "title": "Доступ к API",
+          "text": "Google Cloud project, включённый YouTube Data API v3 и OAuth Desktop-клиент: client ID и client secret.",
+          "accent": "amber",
+          "tag": "доступ",
+          "atSegment": "yt2"
+        },
+        {
+          "title": "Локальная авторизация",
+          "text": "Команда youtube-auth открывает браузер и записывает refresh-токен в локальный .env; в git он не попадает.",
+          "accent": "cyan",
+          "tag": "OAuth",
+          "atSegment": "yt3"
+        },
+        {
+          "title": "Пакет ролика",
+          "text": "video.mp4, thumbnail.png, субтитры SRT и description.md с главами и хештегами; субтитры не запекаются в видео.",
+          "accent": "violet",
+          "tag": "файлы",
+          "atSegment": "yt4"
+        },
+        {
+          "title": "Загрузка",
+          "text": "youtube-upload: сначала dry-run, затем apply; по умолчанию private-черновик, обложка, субтитры и плейлист.",
+          "accent": "green",
+          "tag": "CLI",
+          "atSegment": "yt5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "yt1",
+          "text": "Отдельно расскажу про публикацию на YouTube. Что нужно, чтобы ролик оказался на канале?"
+        },
+        {
+          "id": "yt2",
+          "text": "Во-первых, доступ к эй пи ай: проект в Гугл клауд, включённый программный интерфейс YouTube и клиент для авторизации настольного приложения."
+        },
+        {
+          "id": "yt3",
+          "text": "Во-вторых, авторизация. Команда для авторизации на YouTube открывает браузер и записывает refresh-токен в локальный файл .env. В репозиторий он не попадает."
+        },
+        {
+          "id": "yt4",
+          "text": "В-третьих, готовый пакет: видео, обложка, субтитры и описание с главами и хештегами. Субтитры не запекаются в картинку."
+        },
+        {
+          "id": "yt5",
+          "text": "Наконец, загрузка. Сначала dry-run показывает план, затем apply загружает видео, обложку, субтитры и добавляет ролик в плейлист. По умолчанию это приватный черновик."
+        }
+      ]
+    },
+    {
+      "id": "credentials",
+      "type": "flow",
+      "sectionLabel": "YouTube · секреты",
+      "title": "Креденшлы: где хранятся и почему не в git",
+      "kicker": "Безопасность",
+      "subtitle": "В репозитории только шаблон, реальные ключи — локально",
+      "note": "Проверка: git check-ignore -v .env и git ls-files .env",
+      "stages": [
+        {
+          "label": ".env.example",
+          "detail": "Шаблон в репозитории: пустые client id, client secret и refresh-токен, только несекретные настройки.",
+          "tech": ["в git"],
+          "result": "без секретов",
+          "accent": "blue",
+          "atSegment": "cr2"
+        },
+        {
+          "label": ".env",
+          "detail": "Копируем шаблон в .env в корне проекта и вносим YOUTUBE_CLIENT_ID и YOUTUBE_CLIENT_SECRET.",
+          "tech": ["локально"],
+          "result": "секреты только на машине",
+          "accent": "amber",
+          "atSegment": "cr3"
+        },
+        {
+          "label": "youtube-auth",
+          "detail": "OAuth в браузере возвращает refresh-токен, и скрипт записывает его в тот же локальный .env.",
+          "tech": ["npm run youtube-auth"],
+          "result": "YOUTUBE_REFRESH_TOKEN",
+          "accent": "cyan",
+          "atSegment": "cr4"
+        },
+        {
+          "label": ".gitignore",
+          "detail": "Файлы .env и .env.* игнорируются, исключение только для .env.example; логи загрузок тоже вне git.",
+          "tech": [".gitignore", "logs/"],
+          "result": "в git только шаблон",
+          "accent": "green",
+          "atSegment": "cr5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "cr1",
+          "text": "Теперь важный момент — где хранятся креденшлы и почему они не попадают в сорс-контроль."
+        },
+        {
+          "id": "cr2",
+          "text": "В репозитории лежит только шаблон .env.example. В нём пустые ключи и несекретные настройки вроде языка и приватности."
+        },
+        {
+          "id": "cr3",
+          "text": "Локально шаблон копируется в файл .env в корне проекта. Туда вносятся client id и client secret."
+        },
+        {
+          "id": "cr4",
+          "text": "Скрипт авторизации проходит проверку в браузере и записывает refresh-токен в тот же локальный .env."
+        },
+        {
+          "id": "cr5",
+          "text": "Файл .env и его варианты закрыты в .gitignore. Исключение сделано только для шаблона .env.example. Поэтому в git попадает шаблон без секретов, а реальные ключи и логи остаются локально."
+        }
+      ]
+    },
+    {
+      "id": "youtube-quota",
+      "type": "compare",
+      "sectionLabel": "YouTube · квоты",
+      "title": "YouTube: квоты и два сценария загрузки",
+      "kicker": "10 000 единиц в сутки",
+      "subtitle": "Квота сбрасывается в 11:00 по Минску",
+      "left": {
+        "title": "Полная загрузка через API",
+        "kicker": "автоматически",
+        "accent": "green",
+        "items": [
+          {
+            "title": "Видео + обложка + субтитры + плейлист",
+            "metric": "2100 единиц",
+            "text": "videos.insert 1600 · обложка 50 · субтитры 400 · плейлист 50",
+            "atSegment": "yq2"
+          },
+          {
+            "title": "Итого",
+            "metric": "4 видео в день",
+            "text": "При лимите 10 000 единиц в сутки",
+            "atSegment": "yq3"
+          }
+        ]
+      },
+      "right": {
+        "title": "Ручная загрузка в Studio",
+        "kicker": "+ оформление по ID",
+        "accent": "cyan",
+        "items": [
+          {
+            "title": "Оформление готового ролика",
+            "metric": "~550 единиц",
+            "text": "videos.update 50 · обложка 50 · субтитры 400 · плейлист 50",
+            "atSegment": "yq4"
+          },
+          {
+            "title": "Итого",
+            "metric": "до ~18 видео в день",
+            "text": "Ручные субтитры — ~150 единиц",
+            "atSegment": "yq5"
+          }
+        ]
+      },
+      "takeaway": "Один ролик — одна загрузка: заменить файл через API нельзя. Перерендер — новый ролик и удаление старого.",
+      "takeawayAtSegment": "yq6",
+      "footnote": "По умолчанию private; dry-run без apply ничего не загружает; лог — logs/youtube-uploads.csv",
+      "segments": [
+        {
+          "id": "yq1",
+          "text": "Сколько роликов можно загрузить в день, зависит от способа."
+        },
+        {
+          "id": "yq2",
+          "text": "Полная загрузка через эй пи ай — видео, обложка, субтитры и плейлист — тратит две тысячи сто единиц."
+        },
+        {
+          "id": "yq3",
+          "text": "При лимите десять тысяч единиц в сутки это четыре ролика в день."
+        },
+        {
+          "id": "yq4",
+          "text": "Если загрузить видео вручную через Studio, а оформление отдать скрипту по идентификатору, расход — около пятисот пятидесяти единиц."
+        },
+        {
+          "id": "yq5",
+          "text": "Тогда в день помещается до восемнадцати роликов; ручные субтитры экономят ещё больше."
+        },
+        {
+          "id": "yq6",
+          "text": "И важное ограничение: один ролик — одна загрузка. Заменить видеофайл через эй пи ай нельзя, при перерендере нужен новый ролик."
+        },
+        {
+          "id": "yq7",
+          "text": "По умолчанию всё создаётся приватным черновиком, а dry-run без флага apply ничего не загружает."
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "type": "summary",
+      "sectionLabel": "Результаты",
+      "title": "Результаты",
+      "cards": [
+        {
+          "label": "Опубликовано",
+          "value": "4",
+          "detail": "ролика уже на YouTube: обложка, главы, субтитры и плейлист",
+          "accent": "green"
+        },
+        {
+          "label": "Проверка",
+          "value": "RED → GREEN",
+          "detail": "реальные прогоны Maven и JUnit, а не нарисованный вывод",
+          "accent": "amber"
+        },
+        {
+          "label": "Формат",
+          "value": "1080p · 30 fps",
+          "detail": "H.264 + AAC 48 кГц stereo, faststart",
+          "accent": "cyan"
+        },
+        {
+          "label": "Звук",
+          "value": "−16 LUFS",
+          "detail": "two-pass loudnorm, true peak не выше −1.5 dBTP",
+          "accent": "violet"
+        }
+      ],
+      "footer": "YouTube Video Factory · github.com/andrei-punko/youtube-video-factory",
+      "segments": [
+        {
+          "id": "res1",
+          "text": "Что в итоге? Четыре ролика уже опубликованы на YouTube — с обложкой, главами, субтитрами и плейлистом."
+        },
+        {
+          "id": "res2",
+          "text": "Контент проверяется реальными тестами, а ролики выходят в Full HD, тридцать кадров в секунду, со звуком минус шестнадцать LUFS."
+        },
+        {
+          "id": "res3",
+          "text": "И главное: этот ролик о проекте собран тем же самым пайплайном."
+        }
+      ]
+    },
+    {
+      "id": "roadmap",
+      "type": "concept",
+      "sectionLabel": "Что дальше",
+      "title": "Что дальше",
+      "kicker": "Развитие проекта",
+      "formula": "github.com/andrei-punko/youtube-video-factory",
+      "footnote": "Ссылка на репозиторий — в описании и на экране",
+      "cards": [
+        {
+          "title": "Проверка ударений",
+          "text": "Аудио-верификация ударений — отдельная тяжёлая задача; сейчас помогают Silero Stress и ручной просмотр.",
+          "accent": "amber",
+          "tag": "качество",
+          "atSegment": "road2"
+        },
+        {
+          "title": "Развитие сцен",
+          "text": "Новые визуалы и форматы разборов поверх того же таймлайна и Remotion.",
+          "accent": "violet",
+          "tag": "видео",
+          "atSegment": "road3"
+        },
+        {
+          "title": "Новые задачи и голоса",
+          "text": "Пайплайн расширяется на другие задачи; голос меняется конфигом без переписывания кода.",
+          "accent": "green",
+          "tag": "масштаб",
+          "atSegment": "road4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "road1",
+          "text": "Что дальше? Проект продолжает развиваться."
+        },
+        {
+          "id": "road2",
+          "text": "Хочется добавить аудио-проверку ударений: сейчас помогают линтер и ручной просмотр, но это не полноценная проверка звука."
+        },
+        {
+          "id": "road3",
+          "text": "Будут новые сцены и форматы разборов — поверх того же таймлайна и библиотеки Remotion."
+        },
+        {
+          "id": "road4",
+          "text": "Пайплайн будет расширяться на другие задачи, а голос по-прежнему можно будет поменять конфигом."
+        },
+        {
+          "id": "road5",
+          "text": "Ссылка на репозиторий — в описании и на экране. Спасибо за просмотр, до следующего видео!"
+        }
+      ]
+    }
+  ]
+}

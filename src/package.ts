@@ -1,0 +1,107 @@
+import { mkdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import type { VideoProps } from "../remotion/types.js";
+import { slugPaths, writeFileAtomic } from "./paths.js";
+
+const CHAPTER_TITLES: Record<string, string> = {
+  title: "Введение",
+  statement: "Условие задачи",
+  naive: "Наивный подход",
+  idea: "Идея решения",
+  invariant: "Инвариант и сложность",
+  tests: "Пишем тесты (JUnit 5)",
+  red: "RED: тесты падают на заглушке",
+  solution: "Пишем решение",
+  walkthrough: "Трассировка на примере",
+  green: "GREEN: все тесты проходят",
+  summary: "Итоги",
+};
+
+function mmss(frame: number, fps: number): string {
+  const total = Math.floor(frame / fps);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export async function writePackageExtras(opts: { slug: string; propsPath?: string; outDir?: string }): Promise<{ descriptionPath: string }> {
+  const paths = slugPaths(opts.slug, { outDir: opts.outDir });
+  const propsPath = opts.propsPath ?? paths.propsPath;
+  const outDir = paths.outDir;
+  const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+  await mkdir(outDir, { recursive: true });
+
+  const chapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${CHAPTER_TITLES[s.id] ?? s.sectionLabel}`).join("\n");
+  const projectChapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${s.sectionLabel}`).join("\n");
+  const totalSec = Math.round(props.totalFrames / props.fps);
+  const total = `${String(Math.floor(totalSec / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
+  const rel = (p: string) => path.relative(outDir, p).replace(/\\/g, "/");
+
+  if (props.kind === "project") {
+    const repoUrl = props.brand?.repoUrl ?? "https://github.com/andrei-punko/youtube-video-factory";
+    const description = [
+      `# ${props.title} — ${props.titleRu ?? "обзор проекта"}`,
+      "",
+      `Как устроен проект ${props.title}: архитектура, технологии, разделение GPU и CPU, проблемы и решения, кастомизация голоса и публикация на YouTube. Длительность: ${total}.`,
+      "",
+      "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
+      "GitHub: https://github.com/andrei-punko",
+      "",
+      "## Исходный код",
+      "",
+      repoUrl,
+      "",
+      "## Главы",
+      "",
+      projectChapters,
+      "",
+      "## Файлы",
+      "",
+      "- `video.mp4` — готовое видео 1920×1080, 30 fps, H.264/AAC, −16 LUFS",
+      "- `subtitles.srt` — субтитры для YouTube (русский, оригинальный текст озвучки)",
+      "- `thumbnail.png` — обложка",
+      `- \`${rel(path.join("content", props.slug, "script.json"))}\` — сценарий и тайминги`,
+      "",
+      "## Хештеги",
+      "",
+      "#leetcode #tdd #remotion #qwen #youtube #программирование",
+      "",
+    ].join("\n");
+    const descriptionPath = path.join(outDir, "description.md");
+    await writeFileAtomic(descriptionPath, description);
+    return { descriptionPath };
+  }
+
+  const description = [
+    `# ${props.title} — TDD-разбор на Java | LeetCode #${props.number}`,
+    "",
+    `Сложность: ${props.difficulty}. Темы: ${props.tags.join(", ")}. Длительность: ${total}.`,
+    "",
+    "Разбираем задачу по TDD: сначала теория и схемы, затем пишем тесты, запускаем их в красной фазе (RED), пишем решение и получаем зелёную фазу (GREEN).",
+    "",
+    "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
+    "GitHub: https://github.com/andrei-punko",
+    "",
+    "## Главы",
+    "",
+    chapters,
+    "",
+    "## Файлы",
+    "",
+    "- `video.mp4` — готовое видео 1920×1080, 30 fps, H.264/AAC",
+    "- `subtitles.srt` — субтитры для YouTube (русский, оригинальный текст озвучки)",
+    "- `thumbnail.png` — обложка",
+    `- \`${rel(path.join("content", props.slug, "Solution.java"))}\` — решение`,
+    `- \`${rel(path.join("content", props.slug, "SolutionTest.java"))}\` — тесты JUnit 5`,
+    `- \`${rel(path.join("content", props.slug, "statement.md"))}\` — условие`,
+    `- \`${rel(path.join("content", props.slug, "validation.json"))}\` — реальный прогон Maven (RED/GREEN)`,
+    "",
+    "## Хештеги",
+    "",
+    `#leetcode #java #tdd #алгоритмы #${props.slug.replace(/-/g, "")}`,
+    "",
+  ].join("\n");
+  const descriptionPath = path.join(outDir, "description.md");
+  await writeFileAtomic(descriptionPath, description);
+  return { descriptionPath };
+}

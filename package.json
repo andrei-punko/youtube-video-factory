@@ -1,0 +1,34 @@
+{
+  "name": "youtube-video-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "YouTube video factory: LeetCode TDD breakdowns and project overviews with tests, TTS voiceover and Remotion rendering",
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "test": "node --import tsx --test tests/paths.test.ts tests/batch.test.ts tests/voice.test.ts tests/timeline.test.ts tests/python.test.ts",
+    "typecheck": "tsc --noEmit",
+    "studio": "remotion studio remotion/index.tsx",
+    "youtube-auth": "node scripts/youtube/oauth.mjs",
+    "youtube-upload": "node scripts/youtube/upload.mjs",
+    "youtube-delete": "node scripts/youtube/delete.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@opencode/client": "^2.6.4",
+    "@opencode/sdk": "^2.6.4",
+    "@remotion/cli": "^4.0.550",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.550",
+    "shiki": "^4.6.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

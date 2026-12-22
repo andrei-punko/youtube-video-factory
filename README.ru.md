@@ -1,0 +1,148 @@
+[English](README.md) | **Русский**
+
+# TDD-разборы задач LeetCode и проектные видео
+
+Пайплайн: **условие с LeetCode → генерация сценария/тестов/решения через OpenCode → проверка Maven/JUnit (RED → GREEN) → озвучка на русском (Qwen3-TTS локально на RTX 3060) → таймлайн → рендер Remotion**.
+
+Тот же пайплайн поддерживает **проектные видео** — презентации и обзоры без LeetCode-задачи (`kind: "project"`, сцены `flow` и `compare`).
+
+Пилотная задача — [Two Sum](https://leetcode.com/problems/two-sum/) (Easy).
+
+Код и документация репозитория — на английском. Примеры контента в `content/` и сгенерированная озвучка — на русском, потому что ролики канала русскоязычные.
+
+## Содержание
+
+- [Что готово](#что-готово)
+- [Как устроено видео](#как-устроено-видео)
+- [Быстрый старт](#быстрый-старт)
+- [Документация](#документация)
+- [Заливка на YouTube](#заливка-на-youtube)
+- [Лицензия](#лицензия)
+- [Замечания и ограничения](#замечания-и-ограничения)
+
+## Что готово
+
+Сейчас готовы **5 видео** — все они залиты на YouTube:
+
+| Задача | Файл | Длительность | YouTube |
+|---|---|---|---|
+| Two Sum (#1) | `out/two-sum/video.mp4` | 06:56 | залито |
+| Valid Parentheses (#20) | `out/valid-parentheses/video.mp4` | 07:49 | залито |
+| Merge Two Sorted Lists (#21) | `out/merge-two-sorted-lists/video.mp4` | 07:38 | залито |
+| Add Two Numbers (#2) | `out/add-two-numbers/video.mp4` | 06:52 | залито |
+| Palindrome Number (#9) | `out/palindrome-number/video.mp4` | 07:11 | залито |
+
+**Контент готов для всех 26 задач LeetCode** (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`; 26/26 `validate` RED→GREEN OK).
+
+**Видео удалено:** `longest-substring-without-repeating-characters` — контент готов, папка `out/longest-substring-without-repeating-characters/` удалена. У остальных 20 задач видео ещё нет.
+
+**В работе:** `project-overview` — проектное видео «YouTube Video Factory — Как задача превращается в видео» (22 сцены, 14:45). Черновик собран в `out/project-overview/`, требует доработки и на YouTube не загружен.
+
+Параметры готовых роликов:
+
+- **голос** — Qwen-клон Andrei (`qwen-1.7b-base-clone-andrei`);
+- **видео** — 1920×1080, 30 fps, H.264 + AAC 48 кГц stereo, `+faststart`;
+- **звук** — mastering до **−16 LUFS**, TP ≤ −1.5 dBTP;
+- **субтитры** не запекаются; рядом лежит `subtitles.srt` для YouTube (русский, оригинальный текст сценария с нормальной орфографией, короткие реплики по таймингам слов, до 44 символов в строке);
+- в каждой папке `out/<slug>/` — `video.mp4`, `thumbnail.png`, `description.md`, `subtitles.srt`.
+
+## Как устроено видео
+
+LeetCode-разбор — 11 сцен в стиле TDD:
+
+| # | Сцена | Что происходит |
+|---|---|---|
+| 1 | Титул | Задача, сложность, тема |
+| 2 | Условие и примеры | Разбор условия на русском |
+| 3 | Наивный подход | O(n²) и его ограничения |
+| 4 | Идея за один проход | Диаграмма массива и `seen` (HashMap) |
+| 5 | Инвариант и сложность | Формулировка инварианта и оценка сложности |
+| 6 | Пишем `SolutionTest.java` | JUnit 5, код печатается под озвучку |
+| 7 | RED | Запуск тестов на заглушке, реальный вывод Maven |
+| 8 | Пишем `Solution.java` | Решение блоками под озвучку |
+| 9 | Трассировка | Код и диаграмма на примере |
+| 10 | GREEN | Запуск тестов, реальный вывод Maven |
+| 11 | Итоги | Короткое резюме |
+
+**Проектные видео** (`kind: "project"`) собираются из тех же сцен, но без LeetCode-плашки и сценария с тестами/решением. В них доступны сцены `flow` (пайплайн или пошаговая схема) и `compare` (две колонки с выводом), а `description.md` генерируется как обычное описание с главами и ссылкой на репозиторий. Пример — `content/project-overview`.
+
+## Быстрый старт
+
+Требования: Node 24+, Python 3.12 (`.venv`), JDK 21 (ищется в `JDK_HOME` / `JAVA_HOME` / `~/.jdks/*21*`, а на Linux/macOS также в `/usr/lib/jvm/*21*` и стандартных путях Homebrew), Maven, ffmpeg/ffprobe. Python venv определяется автоматически: `.venv/Scripts/python.exe` на Windows и `.venv/bin/python` на Linux/macOS (переопределяется `VOICE_PYTHON`). Для локального TTS и выравнивания на GPU — NVIDIA CUDA-видеокарта: **рекомендуется от 8 ГБ VRAM** (проверено на RTX 3060 12 ГБ; подробности и ограничения CPU-режима — в [`docs/VOICE.md`](docs/VOICE.md#models-and-environment)). На Linux с NVIDIA `align_whisper.py` сам подгружает CUDA/cuDNN-библиотеки из `torch/lib` и `site-packages/nvidia/*/lib`. Модели занимают ~12 ГБ на диске.
+
+```bash
+npm install
+npm test                                   # unit-тесты инфраструктуры (node:test + Python unittest)
+# один раз: модели уже скачаны в models/, Python-окружение — .venv
+
+npx tsx src/cli.ts fetch two-sum          # условие → content/two-sum/problem.json, statement.md
+npx tsx src/cli.ts generate two-sum       # OpenCode пишет script.json, Solution.java, SolutionTest.java (с авто-исправлениями)
+npx tsx src/cli.ts check two-sum          # zod-схема + ссылки atSegment + покрытие blocks
+npx tsx src/cli.ts stress two-sum         # Silero Stress: ударения во всех репликах + флаги омографов → content/two-sum/stress/
+npx tsx src/cli.ts validate two-sum       # Maven: RED на заглушке, GREEN 6/6 → validation.json
+npx tsx src/cli.ts voice two-sum          # озвучка + word timestamps (кэш) → manifest.json, public/audio/two-sum/
+npx tsx src/cli.ts timeline two-sum       # public/props/two-sum.json, content/two-sum/timeline.json, out/two-sum/description.md
+npx tsx src/cli.ts render two-sum         # Remotion → out/two-sum/video.mp4 + thumbnail.png + subtitles.srt
+```
+
+Всё сразу для LeetCode-задачи (кэшированные шаги переиспользуются):
+
+```bash
+npx tsx src/cli.ts build two-sum
+```
+
+Несколько задач пачкой (озвучка одного slug'а перекрывается с рендером другого; см. [`docs/PIPELINE.md`](docs/PIPELINE.md#batch-run)):
+
+```bash
+npx tsx src/cli.ts batch two-sum valid-parentheses
+```
+
+Проектное видео — без `fetch`/`generate`/`validate`:
+
+```bash
+npx tsx src/cli.ts check project-overview
+npx tsx src/cli.ts stress project-overview
+npx tsx src/cli.ts build project-overview
+```
+
+Голосовые варианты, отладочные команды и подробности шагов — в [`docs/PIPELINE.md`](docs/PIPELINE.md) и [`docs/VOICE.md`](docs/VOICE.md).
+
+## Документация
+
+| Документ | О чём |
+|---|---|
+| [`docs/PIPELINE.md`](docs/PIPELINE.md) | шаги пайплайна, схема `script.json`, проектный режим, проверки рендера, отладочные команды |
+| [`docs/VOICE.md`](docs/VOICE.md) | движки и голоса, варианты озвучки, словарь произношения, проверка ударений, модели и VRAM |
+| [`docs/RULES.md`](docs/RULES.md) | правила тестов, визуала и тайминга, текста, звука и описаний |
+| [`docs/AUTHORING.md`](docs/AUTHORING.md) | руководство автора сценария: `script.json`, типы сцен, Java-код и тесты |
+| [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | заливка на YouTube: OAuth, команды, квоты, состояние канала |
+| [`docs/example-script.json`](docs/example-script.json) | полный пример сценария (русская озвучка) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | архитектурные и продуктовые решения, надёжность TTS и правила публичного репозитория |
+
+## Заливка на YouTube
+
+Полное руководство (квоты, грабли, состояние канала) — [`docs/YOUTUBE.md`](docs/YOUTUBE.md). Скрипты — `scripts/youtube/`.
+
+**Подключение** хранится в `.env` в корне (шаблон — `.env.example`, сам `.env` в `.gitignore`): OAuth Desktop-клиент (`YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`), `YOUTUBE_REFRESH_TOKEN`, плейлист (`YOUTUBE_PLAYLIST_ID` — хаб «Алгоритмы по темам»), при необходимости `YOUTUBE_CATEGORY_ID` (28), `YOUTUBE_LANGUAGE` (ru), `YOUTUBE_PRIVACY` (private). Токен получается командой `npm run youtube-auth`: она открывает браузер и сама записывает `YOUTUBE_REFRESH_TOKEN` в `.env`.
+
+```bash
+npm run youtube-upload -- two-sum                            # dry-run: название, описание, главы, теги, плейлист
+npm run youtube-upload -- two-sum -- --apply                 # залить video.mp4 + thumbnail.png + subtitles.srt как private-черновик
+npm run youtube-upload -- two-sum -- --apply --id=<videoId>  # оформить ролик, загруженный вручную через Studio
+npm run youtube-delete -- <videoId> -- --apply               # удалить видео и почистить «Deleted video» из плейлистов
+```
+
+`youtube-upload --apply` загружает `out/<slug>/video.mp4`, ставит название и описание из `description.md` (главы, хештеги, блок «Поддержать канал / GitHub»; `## Файлы` отбрасывается), теги, категорию, язык, превью `thumbnail.png`, субтитры `subtitles.srt` (дорожка `standard`, `ru`, «Русский») и добавляет видео в плейлист. По умолчанию видео `private` и не публикуется.
+
+Ориентиры по квоте (10 000 единиц/сутки, сброс в 11:00 по Минску): полная загрузка через API — 2 100 единиц (4 видео/день); загрузка ролика вручную через Studio + `--id=<videoId>` — ~550 единиц (до ~18/день); если субтитры тоже загрузить вручную (язык «Русский», `.srt`) — ~150 единиц. Лог операций — `logs/youtube-uploads.csv` (в `.gitignore`).
+
+## Лицензия
+
+MIT — см. [`LICENSE`](LICENSE). Информация об атрибуции — в [`NOTICE`](NOTICE).
+
+## Замечания и ограничения
+
+- **OpenCode и модель генерации (важно для биллинга).** В корне проекта лежит `opencode.json` с `"model": "opencode-go/deepseek-v4.1-flash"` — это дефолтная модель для любых `opencode run` в этой папке, привязанная к подписке OpenCode Go. Дополнительно генератор сам передаёт `-m opencode-go/deepseek-v4.1-flash` (константа `GENERATION_MODEL` в `src/generate/opencode.ts`) и печатает модель в логе. Переопределить её можно только осознанно через `OPENCODE_MODEL`; если модель не начинается с `opencode-go/`, генератор выводит предупреждение про pay-as-you-go (OpenCode Zen) и требует `OPENCODE_ALLOW_NON_GO=1`. Поле `cost` в событиях — расчётная стоимость по прайсу модели, а не подтверждение списания; фактические списания — в биллинге OpenCode. V2 SDK (`@opencode/sdk`) из Node упирался в лимит бесплатной модели/недоступность платных моделей без credentials, поэтому генерация идёт через CLI (тот же OpenCode).
+- **JDK.** В проекте не полагаемся на унаследованный `JAVA_HOME`: `findJdk()` берёт `JDK_HOME`, затем существующий `JAVA_HOME`, затем `~/.jdks/*21*` (сейчас — `C:\Users\Andrei\.jdks\corretto-21.0.13.1`).
+- **edge-tts.** Неофициальный и нестабильный; для продакшена озвучки не используется.
+- **Права.** Для клонирования используйте только свой голос или голос с явным согласием; веса Qwen3-TTS — Apache 2.0, Silero TTS — см. лицензию пакета `silero`, XTTS-v2 — некоммерческая лицензия.

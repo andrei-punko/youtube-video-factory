@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { collectSegments, spreadWords, ttsNormalizeNumbers, ttsPronounce } from "../src/voice/tts.js";
+
+test("ttsPronounce keeps greetings and the closing phrase intact", () => {
+  assert.equal(ttsPronounce("Добрый день!"), "Добрый день!");
+  assert.equal(ttsPronounce("Всего хорошего, до новых встреч!"), "Всего хорошего, до новых встреч!");
+});
+
+test("ttsPronounce applies pronunciation dictionary", () => {
+  const out = ttsPronounce("Работаем по TDD: тесты, стек, хэш-таблица, подстрока, Two Sum, Easy, LeetCode.");
+  assert.match(out, /ти ди ди/);
+  assert.match(out, /тэсты/);
+  assert.match(out, /стэк/);
+  assert.match(out, /хэштаблица/);
+  assert.match(out, /подстрокА/);
+  assert.match(out, /ту сам/);
+  assert.match(out, /Изи/);
+  assert.match(out, /Литкод/);
+});
+
+test("ttsNormalizeNumbers handles grammar-sensitive numbers", () => {
+  assert.equal(ttsNormalizeNumbers("из 1000 элементов"), "из тысячи элементов");
+  assert.equal(ttsNormalizeNumbers("равен 9"), "равен девяти");
+  assert.equal(ttsNormalizeNumbers("равен 0"), "равен нулЮ");
+  assert.equal(ttsNormalizeNumbers("2"), "два");
+});
+
+test("ttsPronounce stresses oblique forms of ноль", () => {
+  const out = ttsPronounce("работает на нуле, равен нулю, с нуля, нули, нулей, нулям, нулями, нулях");
+  assert.match(out, /на нулЕ/);
+  assert.match(out, /равен нулЮ/);
+  assert.match(out, /с нулЯ/);
+  assert.match(out, /нулИ/);
+  assert.match(out, /нулЕй/);
+  assert.match(out, /нулЯм/);
+  assert.match(out, /нулЯми/);
+  assert.match(out, /нулЯх/);
+});
+
+test("spreadWords produces monotonic timings inside duration", () => {
+  const words = spreadWords("один два три", 3000);
+  assert.deepEqual(words.map((w) => w.text), ["один", "два", "три"]);
+  assert.equal(words[0].startMs, 0);
+  for (let i = 0; i < words.length; i++) {
+    assert.ok(words[i].endMs >= words[i].startMs);
+    assert.ok(words[i].startMs >= 0 && words[i].endMs <= 3000);
+    if (i > 0) assert.ok(words[i].startMs >= words[i - 1].endMs);
+  }
+});
+
+test("collectSegments flattens scenes in order", () => {
+  const segments = collectSegments({
+    scenes: [
+      { segments: [{ id: "a", text: "one" }, { id: "b", text: "two" }] },
+      { segments: [{ id: "c", text: "three" }] },
+    ],
+  });
+  assert.deepEqual(segments.map((s) => s.id), ["a", "b", "c"]);
+});

@@ -1,0 +1,1172 @@
+{
+  "slug": "contains-duplicate",
+  "title": "Contains Duplicate",
+  "titleRu": "Содержит дубликат",
+  "number": 217,
+  "difficulty": "Easy",
+  "tags": [
+    "Array",
+    "Hash Table",
+    "Sorting"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #217",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Hash Table",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Contains Duplicate с LeetCode, номер 217. Нужно понять, есть ли в массиве повторяющиеся значения. Сложность Easy."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан массив целых значений nums. Верните true, если какое-то значение встречается в массиве хотя бы дважды, и false, если все элементы различны.",
+        "body": [
+          "Повторяться может любое значение, даже соседние элементы или элементы на разных концах массива.",
+          "Длина массива от 1 до 10⁵, значения nums[i] лежат от −10⁹ до 10⁹."
+        ],
+        "note": "Вернуть нужно только логическое значение: true или false."
+      },
+      "examples": [
+        {
+          "input": "nums = [1,2,3,1]",
+          "output": "true",
+          "explanation": "Элемент 1 встречается на индексах 0 и 3.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "nums = [1,2,3,4]",
+          "output": "false",
+          "explanation": "Все элементы различны.",
+          "atSegment": "st3"
+        },
+        {
+          "input": "nums = [1,1,1,3,3,4,3,2,4,2]",
+          "output": "true",
+          "explanation": "Повторяются значения 1, 3, 4 и 2.",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходит массив целых значений nums. Нужно вернуть истину, если хотя бы одно значение встречается дважды, и ложь, если все элементы различны."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: массив 1, 2, 3, 1. Единица встречается дважды, на индексах 0 и 3, поэтому ответ — истина."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: массив 1, 2, 3, 4. Здесь все элементы различны, повторов нет, поэтому ответ — ложь."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример — длинный массив. В нём повторяются единицы, тройки, четвёрки и двойки, поэтому ответ — истина."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "nums[i] == nums[j],  j < i",
+      "footnote": "Хотим один проход и множество seen — это даст O(n).",
+      "cards": [
+        {
+          "title": "Перебор всех пар",
+          "text": "Берём индекс i, затем j правее и сравниваем значения. Если совпали — сразу возвращаем true.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n²)"
+        },
+        {
+          "title": "Сколько пар?",
+          "text": "n·(n−1)/2. Для n = 10⁵ это около 5 миллиардов сравнений — слишком медленно.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 5·10⁹"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Хотим один проход за O(n). Будем запоминать элементы, которые встретили раньше, в хэш-таблице.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — перебрать все пары: берём индекс i, затем j правее и сравниваем значения. Если совпали, сразу возвращаем истину."
+        },
+        {
+          "id": "nv2",
+          "text": "Пар примерно n в квадрате пополам. При массиве из 100000 элементов это около 5 миллиардов сравнений, и такой перебор будет слишком медленным."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, нужно быстрее. Давайте искать решение за один проход по массиву, а все элементы, которые встретили раньше, запоминать в хэш-таблице."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея за один проход",
+      "subtitle": "nums = [1, 2, 3, 1]",
+      "arrayLabel": "nums",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Старт: множество seen пусто; i = 0, текущий элемент — 1."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "2",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 1: элемент 2. Двойки во множестве нет — добавляем 2."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "3",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 2: элемент 3. Тройки во множестве нет — добавляем 3."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "i = 3: единица есть во множестве seen — повтор найден."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "0",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "3",
+                "accent": "green"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "Ответ — true: значение 1 встречается на индексах 0 и 3."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "0",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "3",
+                "accent": "green"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "Ответ — true: значение 1 встречается на индексах 0 и 3."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по массиву слева направо. Для каждого элемента проверяем, встречался ли он раньше, и если нет — добавляем его во множество seen."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый шаг: i равен 0, текущий элемент — 1. Множество seen пусто, поэтому добавляем единицу."
+        },
+        {
+          "id": "idea3",
+          "text": "Второй шаг: i равен 1, текущий элемент — 2. Двойки во множестве seen нет, добавляем её."
+        },
+        {
+          "id": "idea4",
+          "text": "Третий шаг: i равен 2, текущий элемент — 3. Тройки во множестве seen нет, добавляем её."
+        },
+        {
+          "id": "idea5",
+          "text": "Четвёртый шаг: i равен 3, текущий элемент снова 1. Единица есть во множестве seen — значит, повтор найден."
+        },
+        {
+          "id": "idea6",
+          "text": "Возвращаем истину: значение 1 встречается на индексах 0 и 3. Мы нашли повтор за один проход, без перебора пар."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "seen = { nums[j] | j < i }",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Перед шагом i во множестве seen лежат все элементы левее i. Если текущий элемент там есть, он встречался раньше.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "seen = элементы левее i"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Один проход по массиву. Добавление и проверка в HashSet в среднем занимают O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(n)",
+          "text": "В худшем случае, когда все элементы различны, во множество попадут все n элементов.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Один элемент, соседние дубликаты, отрицательные значения и границы диапазона.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Перед шагом i во множестве seen лежат все элементы левее i. Если текущий элемент там есть, значит, он встречался раньше, и можно сразу вернуть истину."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — один проход по массиву, а добавление в множество и проверка в среднем занимают константное время. Итого о от эн."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от эн: в худшем случае, когда все элементы различны, мы положим во множество все n элементов."
+        },
+        {
+          "id": "inv4",
+          "text": "И крайние случаи: массив из одного элемента, соседние дубликаты, отрицательные значения и границы диапазона. Именно их мы сейчас проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_duplicate() {\n        assertTrue(solution.containsDuplicate(new int[] {1, 2, 3, 1}));\n    }\n\n    @Test\n    void example2_distinct() {\n        assertFalse(solution.containsDuplicate(new int[] {1, 2, 3, 4}));\n    }\n\n    @Test\n    void example3_manyDuplicates() {\n        assertTrue(solution.containsDuplicate(new int[] {1, 1, 1, 3, 3, 4, 3, 2, 4, 2}));\n    }\n\n    @Test\n    void singleElement() {\n        assertFalse(solution.containsDuplicate(new int[] {42}));\n    }\n\n    @Test\n    void negativeValuesAndExtremes() {\n        assertTrue(solution.containsDuplicate(\n            new int[] {-1000000000, 1000000000, 0, -1000000000}));\n    }\n\n    @Test\n    void adjacentDuplicates() {\n        assertTrue(solution.containsDuplicate(new int[] {5, 5}));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1: повтор на разных концах массива → true",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: все элементы различны → false",
+          "accent": "violet",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: несколько повторяющихся значений → true",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Один элемент: повтор невозможен → false",
+          "accent": "blue",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Отрицательные значения и границы диапазона → true",
+          "accent": "green",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Соседние одинаковые элементы → true",
+          "accent": "red",
+          "atSegment": "ts6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только после этого решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "Пишем тесты первыми. Контракт из сигнатуры: метод containsDuplicate принимает массив целых значений и возвращает логическое значение. Первый тест повторяет первый пример: повтор есть на разных концах массива."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: все элементы различны, поэтому метод должен вернуть ложь."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — пример с длинным массивом, где единицы, тройки, четвёрки и двойки повторяются. Ожидаем истину."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — крайний случай из ограничений: массив из одного элемента. Повтора быть не может, поэтому ожидаем ложь."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет отрицательные значения и границы диапазона. Одно из значений повторяется, поэтому ожидаем истину."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — соседние одинаковые элементы. Повтор находится на первых двух шагах, поэтому ожидаем истину."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 6 из 6 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции, поэтому каждый тест падает."
+        },
+        {
+          "id": "red2",
+          "text": "Все 6 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.HashSet;\nimport java.util.Set;\n\nclass Solution {\n    public boolean containsDuplicate(int[] nums) {\n        Set<Integer> seen = new HashSet<>();\n\n        for (int num : nums) {\n            if (!seen.add(num)) {\n                return true;\n            }\n        }\n\n        return false;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 6,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 7,
+          "toLine": 8,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 9,
+          "toLine": 11,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 12,
+          "toLine": 16,
+          "atSegment": "sol4"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Множество seen",
+          "detail": "Set<Integer> seen = new HashSet<>()",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Один проход",
+          "detail": "for (int num : nums)",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Проверка повтора",
+          "detail": "if (!seen.add(num)) return true",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Все различны",
+          "detail": "return false после цикла",
+          "atSegment": "sol4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем HashSet и Set, объявляем метод и создаём пустое множество seen. В нём будем хранить значения, которые встретили раньше."
+        },
+        {
+          "id": "sol2",
+          "text": "Идём по массиву циклом: на каждом шаге берём очередной элемент и проверяем, встречался ли он раньше."
+        },
+        {
+          "id": "sol3",
+          "text": "Пытаемся добавить элемент во множество. Если добавить не удалось, значит, такой элемент встречался раньше, и мы сразу возвращаем истину."
+        },
+        {
+          "id": "sol4",
+          "text": "Если цикл завершился и повторов не нашлось, значит, все элементы различны. Возвращаем ложь."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "nums = [1, 2, 3, 1]",
+      "arrayLabel": "nums",
+      "stateTiming": "after",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.HashSet;\nimport java.util.Set;\n\nclass Solution {\n    public boolean containsDuplicate(int[] nums) {\n        Set<Integer> seen = new HashSet<>();\n\n        for (int num : nums) {\n            if (!seen.add(num)) {\n                return true;\n            }\n        }\n\n        return false;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt6"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Старт: множество seen пусто; i = 0, элемент 1."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "2",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 1: элемент 2; двойки в seen нет → добавляем 2."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "3",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 2: элемент 3; тройки в seen нет → добавляем 3."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "seen.add(1) → false: единица есть во множестве."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "0",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "3",
+                "accent": "green"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "return true: значение 1 встречается дважды."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              1,
+              2,
+              3,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "0",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "3",
+                "accent": "green"
+              }
+            ]
+          },
+          "set": {
+            "title": "seen",
+            "values": [
+              "1",
+              "2",
+              "3"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "return true: значение 1 встречается дважды."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Теперь проследим решение на примере с массивом 1, 2, 3, 1. Изначально множество seen пусто, а индекс i равен нулю."
+        },
+        {
+          "id": "wt2",
+          "text": "Шаг первый: i равен 0, текущий элемент — 1. Единицы во множестве нет, поэтому добавляем её."
+        },
+        {
+          "id": "wt3",
+          "text": "Шаг второй: i равен 1, текущий элемент — 2. Двойки во множестве нет, поэтому добавляем её."
+        },
+        {
+          "id": "wt4",
+          "text": "Шаг третий: i равен 2, текущий элемент — 3. Тройки во множестве нет, поэтому добавляем её."
+        },
+        {
+          "id": "wt5",
+          "text": "Шаг четвёртый: i равен 3, текущий элемент — снова 1. Единица есть во множестве seen, поэтому добавить её не удалось."
+        },
+        {
+          "id": "wt6",
+          "text": "Возвращаем истину. Мы нашли повтор за четыре шага и не перебирали все пары элементов."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 6 из 6 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 6 тестов зелёные. Решение работает на примерах из условия, на одном элементе, отрицательных значениях, границах диапазона и соседних дубликатах."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Contains Duplicate · LeetCode #217 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход, HashSet за O(1) в среднем",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(n)",
+          "detail": "во множестве до n элементов",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "!seen.add(num)",
+          "detail": "add возвращает false, если значение встречалось раньше",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "6 тестов: примеры, крайние случаи и соседние дубликаты",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от эн. Ключевая идея: идти по массиву один раз и проверять, удалось ли добавить текущий элемент во множество seen."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

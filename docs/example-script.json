@@ -1,0 +1,1065 @@
+{
+  "slug": "two-sum",
+  "title": "Two Sum",
+  "titleRu": "Сумма двух чисел",
+  "number": 1,
+  "difficulty": "Easy",
+  "tags": [
+    "Array",
+    "Hash Table"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #1",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Hash Table",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём классическую задачу Two Sum с LeetCode: сумму двух чисел. Сложность Easy, темы: массивы и хэш-таблицы."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан массив целых чисел nums и целое число target. Верните индексы двух чисел, сумма которых равна target.",
+        "body": [
+          "Каждый вход имеет ровно одно решение, а один и тот же элемент нельзя использовать дважды. Ответ можно вернуть в любом порядке.",
+          "Длина массива от 2 до 10⁴, значения nums[i] и target лежат от −10⁹ до 10⁹."
+        ],
+        "note": "Follow-up: можно ли быстрее, чем за O(n²)?"
+      },
+      "examples": [
+        {
+          "input": "nums = [2, 7, 11, 15], target = 9",
+          "output": "[0, 1]",
+          "explanation": "nums[0] + nums[1] = 2 + 7 = 9",
+          "atSegment": "st2"
+        },
+        {
+          "input": "nums = [3, 2, 4], target = 6",
+          "output": "[1, 2]",
+          "explanation": "nums[1] + nums[2] = 2 + 4 = 6",
+          "atSegment": "st3"
+        },
+        {
+          "input": "nums = [3, 3], target = 6",
+          "output": "[0, 1]",
+          "explanation": "nums[0] + nums[1] = 3 + 3 = 6",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходят массив целых чисел и число таргет. Нужно вернуть индексы двух элементов, которые в сумме дают таргет."
+        },
+        {
+          "id": "st2",
+          "text": "В первом примере массив: 2, 7, 11, 15, а таргет равен 9. Два плюс семь дают девять, поэтому ответ — индексы 0 и 1."
+        },
+        {
+          "id": "st3",
+          "text": "Во втором примере массив: 3, 2, 4, а таргет равен 6. Подходят элементы 2 и 4, их индексы — 1 и 2. Здесь ответ не в начале массива."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: массив 3, 3, таргет 6. Одинаковые значения на разных позициях допустимы, а вот один и тот же элемент использовать дважды нельзя."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "nums[i] + nums[j] = target",
+      "footnote": "Follow-up в условии намекает: ищите решение быстрее O(n²).",
+      "cards": [
+        {
+          "title": "Перебор всех пар",
+          "text": "Берём i, затем j правее и проверяем nums[i] + nums[j] == target.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n²)"
+        },
+        {
+          "title": "Сколько пар?",
+          "text": "n·(n−1)/2. Для n = 10⁴ это около 50 миллионов проверок.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 5·10⁷"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Хотим один проход по массиву — за O(n). Что для этого нужно помнить?",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — перебрать все пары: берём индекс i, затем j правее и проверяем сумму. Работает, но за квадратичное время."
+        },
+        {
+          "id": "nv2",
+          "text": "Пар примерно n в квадрате пополам. При массиве из 10000 элементов это около 50 миллионов проверок, и по времени такой перебор может не успеть."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, нужно быстрее. Давайте искать решение за один проход по массиву, а всё, что уже прошли, запоминать в хэш-таблице."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея за один проход",
+      "subtitle": "nums = [3, 2, 4], target = 6",
+      "arrayLabel": "nums",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Идём слева направо и для каждого элемента ищем дополнение до target."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "nums[i]",
+              "value": "3",
+              "accent": "violet"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 3 = 3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "i = 0: элемент 3, дополнение 3. В seen пусто."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "nums[i]",
+              "value": "3",
+              "accent": "violet"
+            },
+            {
+              "label": "complement",
+              "value": "3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "Тройки ещё нет — запоминаем 3 с индексом 0."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "nums[i]",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 2 = 4",
+              "accent": "amber"
+            }
+          ],
+          "caption": "i = 1: элемент 2, дополнение 4. В seen только 3."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "nums[i]",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 4 = 2",
+              "accent": "green"
+            }
+          ],
+          "caption": "i = 2: дополнение 2 уже есть в seen с индексом 1."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "1",
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "label": "2",
+                "accent": "green"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "vars": [
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 2]",
+              "accent": "green"
+            }
+          ],
+          "caption": "Ответ найден: индексы 1 и 2."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по массиву слева направо. Для каждого элемента нам нужно найти дополнение: таргет минус текущий элемент."
+        },
+        {
+          "id": "idea2",
+          "text": "На первом шаге индекс равен 0, текущий элемент — 3. Дополнение: 6 минус 3 равно 3. Проверяем, есть ли 3 в хэш-таблице."
+        },
+        {
+          "id": "idea3",
+          "text": "Хэш-таблица пуста, значит кладём 3 с индексом 0. Теперь мы помним: чтобы получить 6, тройке нужна ещё одна тройка."
+        },
+        {
+          "id": "idea4",
+          "text": "Переходим ко второму элементу — это 2. Дополнение: 6 минус 2 равно 4. В хэш-таблице только тройка, поэтому кладём 2 с индексом 1."
+        },
+        {
+          "id": "idea5",
+          "text": "На третьем шаге берём 4. Дополнение: 6 минус 4 равно 2. Двойка уже есть в хэш-таблице, с индексом 1."
+        },
+        {
+          "id": "idea6",
+          "text": "Ответ найден: возвращаем индексы один и два. Мы не перебирали все пары, и в этом заключается вся идея решения."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "nums[j] = target − nums[i],  j < i",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Когда мы на позиции i, в seen лежат все nums[0..i−1]: значение → индекс. Ищем target − nums[i].",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "seen = элементы слева от i"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Один проход по массиву. containsKey и put в HashMap в среднем стоят O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(n)",
+          "text": "В худшем случае в хэш-таблицу попадут почти все n элементов — когда ответ в самом конце.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Отрицательные значения, повторяющиеся элементы, ответ из соседних элементов.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Когда мы стоим на позиции i, в хэш-таблице уже лежат все элементы левее i вместе с их индексами. Поэтому, если дополнение там есть, мы сразу получаем пару."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — один проход по массиву, а каждое обращение к хэш-таблице в среднем занимает константное время. Итого о от эн."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от эн: в худшем случае, когда ответ в самом конце, мы положим в хэш-таблицу почти все элементы."
+        },
+        {
+          "id": "inv4",
+          "text": "И не забываем про крайние случаи: отрицательные значения, одинаковые элементы на разных позициях и пару из соседних элементов. Именно их мы сейчас проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1() {\n        assertArrayEquals(new int[] {0, 1},\n            solution.twoSum(new int[] {2, 7, 11, 15}, 9));\n    }\n\n    @Test\n    void example2() {\n        assertArrayEquals(new int[] {1, 2},\n            solution.twoSum(new int[] {3, 2, 4}, 6));\n    }\n\n    @Test\n    void example3_sameValues() {\n        assertArrayEquals(new int[] {0, 1},\n            solution.twoSum(new int[] {3, 3}, 6));\n    }\n\n    @Test\n    void negativeNumbers() {\n        assertArrayEquals(new int[] {0, 2},\n            solution.twoSum(new int[] {-3, 4, 3, 0}, 0));\n    }\n\n    @Test\n    void answerAtTheEnd() {\n        assertArrayEquals(new int[] {2, 3},\n            solution.twoSum(new int[] {1, 5, 9, 12}, 21));\n    }\n\n    @Test\n    void noSolutionThrows() {\n        assertThrows(IllegalArgumentException.class,\n            () -> solution.twoSum(new int[] {1, 2, 3}, 100));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Контракт: int[] twoSum(int[] nums, int target)",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Примеры 1 и 2 — базовые случаи",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Одинаковые значения: [3, 3] → [0, 1]",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Отрицательные числа: [-3, 4, 3, 0], target 0",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Ответ в конце: [1, 5, 9, 12], target 21",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Нет решения → IllegalArgumentException",
+          "accent": "red",
+          "atSegment": "ts6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Контракт известен из сигнатуры LeetCode: метод twoSum принимает массив nums и число таргет, возвращает массив из двух индексов."
+        },
+        {
+          "id": "ts2",
+          "text": "Первые два теста повторяют примеры из условия. Массив 2, 7, 11, 15, таргет 9: ответ 0 и 1. Второй пример: 3, 2, 4, таргет 6, ответ 1 и 2."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест проверяет одинаковые значения: массив 3, 3, таргет 6. Важно не перепутать индексы и не вернуть один и тот же элемент дважды."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — отрицательные значения: минус 3, 4, 3, 0, таргет 0. Ответ — индексы 0 и 2, потому что минус 3 плюс 3 равно нулю."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет случай, когда ответ находится в самом конце: 1, 5, 9, 12, таргет 21. Это крайний случай для памяти."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест проверяет защитную ветку: если пары нет, метод должен бросить исключение IllegalArgumentException. По условию такой вход не встретится, но надёжный код проверяют и на этом."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 6 из 6 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. Решения ещё нет, вместо него используется заглушка, которая просто бросает исключение."
+        },
+        {
+          "id": "red2",
+          "text": "Все 6 тестов падают. Это и есть красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> seen = new HashMap<>();\n\n        for (int i = 0; i < nums.length; i++) {\n            int complement = target - nums[i];\n\n            if (seen.containsKey(complement)) {\n                return new int[] { seen.get(complement), i };\n            }\n\n            seen.put(nums[i], i);\n        }\n\n        throw new IllegalArgumentException(\"No two sum solution\");\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 7,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 8,
+          "toLine": 10,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 11,
+          "toLine": 14,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 15,
+          "toLine": 16,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 17,
+          "toLine": 20,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Хэш-таблица",
+          "detail": "число → индекс",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Один проход",
+          "detail": "i = 0 … n−1",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Проверка дополнения",
+          "detail": "seen.containsKey(complement)",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Запоминаем число",
+          "detail": "seen.put(nums[i], i)",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Финальный throw",
+          "detail": "по условию ответ существует",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Первым делом подключаем HashMap и Map, объявляем метод и создаём хэш-таблицу seen. Она отобразит число в его индекс."
+        },
+        {
+          "id": "sol2",
+          "text": "Идём по массиву циклом for. На каждом шаге вычисляем дополнение: таргет минус текущее число."
+        },
+        {
+          "id": "sol3",
+          "text": "Если дополнение уже встречалось, возвращаем индексы: сначала сохранённый индекс из хэш-таблицы, затем текущий i. Именно в таком порядке их ждут тесты."
+        },
+        {
+          "id": "sol4",
+          "text": "Иначе запоминаем текущее число и его индекс в хэш-таблице, чтобы оно могло стать дополнением для будущих элементов."
+        },
+        {
+          "id": "sol5",
+          "text": "После цикла бросаем исключение: по условию решение существует ровно одно, но Java требует вернуть значение или бросить исключение. Теперь проверим тесты."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "nums = [3, 2, 4], target = 6",
+      "arrayLabel": "nums",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> seen = new HashMap<>();\n\n        for (int i = 0; i < nums.length; i++) {\n            int complement = target - nums[i];\n\n            if (seen.containsKey(complement)) {\n                return new int[] { seen.get(complement), i };\n            }\n\n            seen.put(nums[i], i);\n        }\n\n        throw new IllegalArgumentException(\"No two sum solution\");\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 11,
+            "to": 12,
+            "atSegment": "wt5"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [],
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "target",
+              "value": "6",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Хэш-таблица seen пуста, i = 0."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "3",
+              "accent": "violet"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 3 = 3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "6 − 3 = 3: в seen нет → seen.put(3, 0)."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 2 = 4",
+              "accent": "amber"
+            }
+          ],
+          "caption": "6 − 2 = 4: в seen нет → seen.put(2, 1)."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "nums[i]",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "complement",
+              "value": "6 − 4 = 2",
+              "accent": "green"
+            }
+          ],
+          "caption": "seen.containsKey(2) → true."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              3,
+              2,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "1",
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "label": "2",
+                "accent": "green"
+              }
+            ]
+          },
+          "mapTitle": "seen",
+          "map": [
+            {
+              "key": "3",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 2]",
+              "accent": "green"
+            }
+          ],
+          "caption": "return new int[] { seen.get(2), 2 } → [1, 2]."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Теперь проследим решение на втором примере. Изначально хэш-таблица seen пуста, а индекс i равен нулю."
+        },
+        {
+          "id": "wt2",
+          "text": "Шаг первый: i равен 0, текущий элемент — 3. Дополнение: 6 минус 3 равно 3. В хэш-таблице тройки нет, поэтому запоминаем 3 с индексом 0."
+        },
+        {
+          "id": "wt3",
+          "text": "Шаг второй: i равен 1, текущий элемент — 2. Дополнение: 6 минус 2 равно 4. Четвёрки в хэш-таблице нет, запоминаем 2 с индексом 1."
+        },
+        {
+          "id": "wt4",
+          "text": "Шаг третий: i равен 2, текущий элемент — 4. Дополнение: 6 минус 4 равно 2. Двойка уже лежит в хэш-таблице с индексом 1 — условие выполнено."
+        },
+        {
+          "id": "wt5",
+          "text": "Возвращаем индексы один и два. Ответ найден за три шага, и нам не пришлось перебирать все пары."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 6 из 6 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь уже с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 6 тестов зелёные. Решение работает на примерах из условия, на одинаковых значениях, отрицательных значениях, на ответе в конце массива и на защитной ветке с исключением."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Two Sum · LeetCode #1 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход, HashMap за O(1) в среднем",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(n)",
+          "detail": "в хэш-таблице до n элементов",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "target − nums[i]",
+          "detail": "проверяем дополнение в seen до добавления текущего числа",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "6 тестов: примеры, крайние случаи и исключение",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от эн. Ключевая идея: для каждого элемента проверять дополнение в хэш-таблице до того, как положить туда сам элемент."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

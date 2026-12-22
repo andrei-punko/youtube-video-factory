@@ -1,0 +1,1392 @@
+{
+  "slug": "valid-palindrome",
+  "title": "Valid Palindrome",
+  "titleRu": "Валидный палиндром",
+  "number": 125,
+  "difficulty": "Easy",
+  "tags": [
+    "Two Pointers",
+    "String"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #125",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Two Pointers",
+          "accent": "cyan"
+        },
+        {
+          "text": "String",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Valid Palindrome с LeetCode, номер 125. Сложность Easy."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дана строка s. Верните true, если после приведения букв к нижнему регистру и удаления всех не букв и не цифр строка читается одинаково слева направо и справа налево, и false в противном случае.",
+        "body": [
+          "Алфавитно-цифровые символы — это латинские буквы и цифры. Пробелы, знаки препинания и прочие символы игнорируются.",
+          "Длина строки от 1 до 2·10⁵, строка состоит только из печатных ASCII-символов."
+        ],
+        "note": "Попробуем обойтись без создания новой строки."
+      },
+      "examples": [
+        {
+          "input": "s = \"A man, a plan, a canal: Panama\"",
+          "output": "true",
+          "explanation": "\"amanaplanacanalpanama\" — палиндром",
+          "atSegment": "st2"
+        },
+        {
+          "input": "s = \"race a car\"",
+          "output": "false",
+          "explanation": "\"raceacar\" не читается одинаково в обе стороны",
+          "atSegment": "st3"
+        },
+        {
+          "input": "s = \" \"",
+          "output": "true",
+          "explanation": "после удаления пробела остаётся пустая строка — палиндром",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Дана строка s. Нужно вернуть true, если после приведения букв к нижнему регистру и удаления всех не букв и не цифр строка читается одинаково в обе стороны."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: «A man, a plan, a canal: Panama». Убираем пробелы, запятые и двоеточие, приводим буквы к нижнему регистру — получается палиндром, поэтому ответ true."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: «race a car». После очистки остаётся «raceacar», и с конца строка читается иначе, поэтому ответ false."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: строка из одного пробела. После удаления неалфавитно-цифровых символов остаётся пустая строка, а она читается одинаково в обе стороны, поэтому ответ true."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "s.replaceAll(\"[^a-zA-Z0-9]\", \"\").toLowerCase()",
+      "footnote": "Наивный вариант тратит дополнительную память на новую строку.",
+      "cards": [
+        {
+          "title": "Скопировать и очистить",
+          "text": "Создаём новую строку: приводим буквы к нижнему регистру и оставляем только буквы и цифры.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n) память"
+        },
+        {
+          "title": "Сравнить с разворотом",
+          "text": "Разворачиваем очищенную строку и сравниваем с исходной. Или идём двумя указателями по копии.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "две строки"
+        },
+        {
+          "title": "Можно без копии",
+          "text": "Идём двумя указателями с концов исходной строки и пропускаем всё, что не буква и не цифра.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(1) память"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — создать новую строку, привести буквы к нижнему регистру и оставить только буквы и цифры. Работает, но на копию уходит дополнительная память."
+        },
+        {
+          "id": "nv2",
+          "text": "Дальше очищенную строку можно развернуть или сравнить с конца. По времени всё линейно, но мы храним целую новую строку."
+        },
+        {
+          "id": "nv3",
+          "text": "Намного интереснее обойтись без копии. Идём двумя указателями с концов исходной строки и просто пропускаем всё, что не буква и не цифра."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея двух указателей",
+      "subtitle": "s = \"race a car\"",
+      "arrayLabel": "s",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              },
+              {
+                "index": 9,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 9,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "9",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "left = 0, right = 9: указатели на концах строки."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 9,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 9,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "9",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "r",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "r",
+              "accent": "green"
+            }
+          ],
+          "caption": "r == r — совпали, сдвигаем указатели внутрь."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 8,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 8,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "8",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "a",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "a",
+              "accent": "green"
+            }
+          ],
+          "caption": "a == a — совпали, сдвигаем указатели внутрь."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 7,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 7,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "7",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "c",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "c",
+              "accent": "green"
+            }
+          ],
+          "caption": "c == c — совпали, сдвигаем указатели внутрь."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "label": "right",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "3",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "6",
+              "accent": "amber"
+            },
+            {
+              "label": "s[left]",
+              "value": "e",
+              "accent": "violet"
+            },
+            {
+              "label": "s[right]",
+              "value": "пробел",
+              "accent": "amber"
+            }
+          ],
+          "caption": "Справа пробел — не буква и не цифра, пропускаем."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "red"
+              },
+              {
+                "index": 5,
+                "accent": "red"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "left",
+                "accent": "red"
+              },
+              {
+                "index": 5,
+                "label": "right",
+                "accent": "red"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "3",
+              "accent": "red"
+            },
+            {
+              "label": "right",
+              "value": "5",
+              "accent": "red"
+            },
+            {
+              "label": "s[left]",
+              "value": "e",
+              "accent": "red"
+            },
+            {
+              "label": "s[right]",
+              "value": "a",
+              "accent": "red"
+            },
+            {
+              "label": "ответ",
+              "value": "false",
+              "accent": "red"
+            }
+          ],
+          "caption": "e ≠ a → строка не палиндром, ответ false."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Проследим идею на примере «race a car». Ставим левый указатель на начало строки, а правый — на последний символ."
+        },
+        {
+          "id": "idea2",
+          "text": "Сравниваем символы по краям: слева r и справа r совпадают. Теперь сдвигаем указатели внутрь, к середине строки."
+        },
+        {
+          "id": "idea3",
+          "text": "Следующая пара — a и a, тоже совпадение. Указатели снова сдвигаются внутрь, и мы приближаемся к центру."
+        },
+        {
+          "id": "idea4",
+          "text": "Дальше c и c — снова совпадают. Остаётся проверить середину строки, указатели идут дальше навстречу друг другу."
+        },
+        {
+          "id": "idea5",
+          "text": "Слева теперь буква e, а справа пробел. Пробел — не буква и не цифра, поэтому правый указатель его пропускает."
+        },
+        {
+          "id": "idea6",
+          "text": "Теперь сравниваем e и a: символы разные, значит строка не палиндром. Возвращаем false и заканчиваем проверку."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "Character.toLowerCase(s.charAt(left)) == Character.toLowerCase(s.charAt(right))",
+      "footnote": "Каждый символ просматривается не больше одного раза.",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Всё снаружи от указателей мы проверили, и пары совпали. left и right указывают на следующие буквы или цифры с концов.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "left < right"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Каждый указатель проходит строку не больше одного раза: пропуски и сравнения вместе дают линейное время.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Новая строка не создаётся: храним только два индекса и пару символов.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Строка только из пробелов и знаков, одиночный символ, цифры вместе с буквами, разный регистр и несовпадение в середине.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Всё, что снаружи от указателей, мы проверили, и оно совпало, а left и right указывают на следующие буквы или цифры с концов строки."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эн: каждый указатель проходит строку не больше одного раза, а пропуск и сравнение занимают константное время."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от одного: мы не создаём новую строку, а храним только два индекса и пару символов."
+        },
+        {
+          "id": "inv4",
+          "text": "И крайние случаи: строка только из пробелов и знаков, одиночный символ, цифры вместе с буквами, разный регистр и несовпадение ровно в середине. Проверим их тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_phraseWithPunctuation() {\n        assertTrue(solution.isPalindrome(\"A man, a plan, a canal: Panama\"));\n    }\n\n    @Test\n    void example2_notPalindrome() {\n        assertFalse(solution.isPalindrome(\"race a car\"));\n    }\n\n    @Test\n    void example3_onlySpaces() {\n        assertTrue(solution.isPalindrome(\" \"));\n    }\n\n    @Test\n    void singleCharacter() {\n        assertTrue(solution.isPalindrome(\"a\"));\n    }\n\n    @Test\n    void onlyNonAlphanumeric() {\n        assertTrue(solution.isPalindrome(\".,;!?\"));\n    }\n\n    @Test\n    void caseInsensitiveWithDigits() {\n        assertTrue(solution.isPalindrome(\"A1b2B1a\"));\n    }\n\n    @Test\n    void mismatchInTheMiddle() {\n        assertFalse(solution.isPalindrome(\"abca\"));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1: фраза с пробелами и знаками → true",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: строка с пробелом в середине не палиндром → false",
+          "accent": "violet",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: строка только из пробелов → true",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Одиночный символ всегда палиндром → true",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Только знаки препинания, без букв и цифр → true",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Разный регистр букв и цифры внутри строки → true",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Несовпадение ровно в середине → false",
+          "accent": "red",
+          "atSegment": "ts7"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Метод isPalindrome принимает строку и возвращает boolean. Первый тест повторяет первый пример — длинную фразу со знаками препинания, после очистки это палиндром."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест берёт второй пример из условия. После удаления пробела строка читается по-разному с двух сторон, поэтому ожидаем false."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — строка из одного пробела. После очистки не остаётся ни одного символа, пустая строка считается палиндромом, ожидаем true."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест проверяет одиночный символ: указатели встречаются сразу, цикл не делает ни одной итерации, и ответ должен быть true."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест — только знаки препинания без букв и цифр. Оба указателя пропускают все символы и сходятся, поэтому ожидаем true."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест проверяет разный регистр и цифры внутри строки. Сравнение должно идти без учёта регистра, поэтому палиндром всё равно распознаётся."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — несовпадение ровно в середине. Края совпадают, но внутренние символы разные, значит метод обязан вернуть false."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 7 из 7 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции, поэтому каждый тест падает."
+        },
+        {
+          "id": "red2",
+          "text": "Все 7 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public boolean isPalindrome(String s) {\n        int left = 0;\n        int right = s.length() - 1;\n\n        while (left < right) {\n            while (left < right && !Character.isLetterOrDigit(s.charAt(left))) {\n                left++;\n            }\n            while (left < right && !Character.isLetterOrDigit(s.charAt(right))) {\n                right--;\n            }\n\n            if (Character.toLowerCase(s.charAt(left)) != Character.toLowerCase(s.charAt(right))) {\n                return false;\n            }\n\n            left++;\n            right--;\n        }\n\n        return true;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 12,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 13,
+          "toLine": 17,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 18,
+          "toLine": 20,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 21,
+          "toLine": 24,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Два указателя",
+          "detail": "left = 0, right = s.length() − 1",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Пропуск лишних символов",
+          "detail": "двигаем left и right мимо не букв и не цифр",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Сравнение без регистра",
+          "detail": "toLowerCase(s.charAt(left)) != toLowerCase(s.charAt(right)) → false",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Сдвиг внутрь",
+          "detail": "left++; right--",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Все пары совпали",
+          "detail": "return true",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Объявляем класс Solution и метод isPalindrome. Заводим два индекса: left указывает на начало строки, а right — на последний символ."
+        },
+        {
+          "id": "sol2",
+          "text": "Крутимся, пока левый указатель левее правого. Внутри пропускаем символы, которые не являются буквами или цифрами: сначала двигаем left вправо, затем right влево."
+        },
+        {
+          "id": "sol3",
+          "text": "Теперь сравниваем символы на концах без учёта регистра. Если они разные, сразу возвращаем false: строка не может быть палиндромом."
+        },
+        {
+          "id": "sol4",
+          "text": "Если символы совпали, сдвигаем оба указателя навстречу друг другу: left увеличиваем на единицу, а right уменьшаем."
+        },
+        {
+          "id": "sol5",
+          "text": "Когда указатели сошлись или перешли друг друга, все пары проверены. Возвращаем true: строка является палиндромом."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "s = \"race a car\"",
+      "arrayLabel": "s",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public boolean isPalindrome(String s) {\n        int left = 0;\n        int right = s.length() - 1;\n\n        while (left < right) {\n            while (left < right && !Character.isLetterOrDigit(s.charAt(left))) {\n                left++;\n            }\n            while (left < right && !Character.isLetterOrDigit(s.charAt(right))) {\n                right--;\n            }\n\n            if (Character.toLowerCase(s.charAt(left)) != Character.toLowerCase(s.charAt(right))) {\n                return false;\n            }\n\n            left++;\n            right--;\n        }\n\n        return true;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 3,
+            "to": 3,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 4,
+            "to": 4,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "atSegment": "wt6"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              },
+              {
+                "index": 9,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 9,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "9",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "left = 0, right = 9."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 9,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 9,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "9",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "r",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "r",
+              "accent": "green"
+            }
+          ],
+          "caption": "r == r, пропусков нет, сдвигаем указатели."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 8,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 8,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "8",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "a",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "a",
+              "accent": "green"
+            }
+          ],
+          "caption": "a == a, сдвигаем указатели."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 7,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 7,
+                "label": "right",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "7",
+              "accent": "green"
+            },
+            {
+              "label": "s[left]",
+              "value": "c",
+              "accent": "green"
+            },
+            {
+              "label": "s[right]",
+              "value": "c",
+              "accent": "green"
+            }
+          ],
+          "caption": "c == c, сдвигаем указатели."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "left",
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "label": "right",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "3",
+              "accent": "violet"
+            },
+            {
+              "label": "right",
+              "value": "6",
+              "accent": "amber"
+            },
+            {
+              "label": "s[left]",
+              "value": "e",
+              "accent": "violet"
+            },
+            {
+              "label": "s[right]",
+              "value": "пробел",
+              "accent": "amber"
+            }
+          ],
+          "caption": "Справа пробел: right уменьшается до 5."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              "r",
+              "a",
+              "c",
+              "e",
+              " ",
+              "a",
+              " ",
+              "c",
+              "a",
+              "r"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "red"
+              },
+              {
+                "index": 5,
+                "accent": "red"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "left",
+                "accent": "red"
+              },
+              {
+                "index": 5,
+                "label": "right",
+                "accent": "red"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "left",
+              "value": "3",
+              "accent": "red"
+            },
+            {
+              "label": "right",
+              "value": "5",
+              "accent": "red"
+            },
+            {
+              "label": "s[left]",
+              "value": "e",
+              "accent": "red"
+            },
+            {
+              "label": "s[right]",
+              "value": "a",
+              "accent": "red"
+            },
+            {
+              "label": "ответ",
+              "value": "false",
+              "accent": "red"
+            }
+          ],
+          "caption": "e ≠ a → return false."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Начинаем: left равен нулю, right равен девяти. Строка «race a car», а указатели расположены на концах строки."
+        },
+        {
+          "id": "wt2",
+          "text": "Первая итерация: r и r совпадают. Оба указателя смотрят на буквы, поэтому пропусков нет, и мы сдвигаем указатели внутрь."
+        },
+        {
+          "id": "wt3",
+          "text": "Вторая итерация: left равен единице, right равен восьми. Буквы a и a совпадают, снова сдвигаем оба указателя внутрь."
+        },
+        {
+          "id": "wt4",
+          "text": "Третья итерация: left равен двум, right равен семи. Буквы c и c совпадают, указатели идут дальше навстречу друг другу."
+        },
+        {
+          "id": "wt5",
+          "text": "Четвёртая итерация: left равен трём, а right равен шести. Слева буква e, а справа пробел, поэтому правый указатель пропускает его."
+        },
+        {
+          "id": "wt6",
+          "text": "Теперь right равен пяти, там буква a. Сравниваем e и a: символы разные, поэтому возвращаем false и выходим из метода."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 7 из 7 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 7 тестов зелёные. Решение работает на примерах из условия, на строке только из пробелов и знаков, на одиночном символе, разном регистре и несовпадении в середине."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Valid Palindrome · LeetCode #125 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "каждый указатель проходит строку один раз",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "только два индекса left и right",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "два указателя",
+          "detail": "пропускаем не буквы и не цифры, сравниваем без учёта регистра",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "7 тестов: примеры и крайние случаи",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от одного. Ключевая идея — два указателя с концов строки: пропускаем всё, что не буква и не цифра, и сравниваем символы без учёта регистра."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

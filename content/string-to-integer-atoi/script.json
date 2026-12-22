@@ -1,0 +1,1377 @@
+{
+  "slug": "string-to-integer-atoi",
+  "title": "String to Integer (atoi)",
+  "titleRu": "Строка в целое (atoi)",
+  "number": 8,
+  "difficulty": "Medium",
+  "tags": [
+    "String"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #8",
+          "accent": "violet"
+        },
+        {
+          "text": "Medium",
+          "accent": "amber"
+        },
+        {
+          "text": "String",
+          "accent": "cyan"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу String to Integer atoi с LeetCode, номер 8. Переводим строку в знаковое целое значение. Сложность Medium."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Реализуйте функцию myAtoi: она переводит строку в 32-битное знаковое целое.",
+        "body": [
+          "Сначала пропускаем ведущие пробелы, затем читаем необязательный знак плюс или минус.",
+          "Читаем цифры, пока не встретится не-цифра или конец строки; если цифр нет, результат 0. Выход за диапазон int обрезается до границ.",
+          "Длина строки от 0 до 200. Нельзя использовать встроенные функции преобразования строки в число."
+        ],
+        "note": "Диапазон int: от −2³¹ до 2³¹ − 1."
+      },
+      "examples": [
+        {
+          "input": "s = \"42\"",
+          "output": "42",
+          "explanation": "Нет пробелов и знака: читаем обе цифры.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "s = \" -042\"",
+          "output": "-42",
+          "explanation": "Пробел пропускаем, минус задаёт знак, ведущий ноль игнорируется.",
+          "atSegment": "st3"
+        },
+        {
+          "input": "s = \"1337c0d3\"",
+          "output": "1337",
+          "explanation": "Читаем 1337 и останавливаемся на букве c.",
+          "atSegment": "st4"
+        },
+        {
+          "input": "s = \"0-1\"",
+          "output": "0",
+          "explanation": "Читаем ноль и останавливаемся на минусе — это не цифра.",
+          "atSegment": "st5"
+        },
+        {
+          "input": "s = \"words and 987\"",
+          "output": "0",
+          "explanation": "Первый символ — буква, цифр не прочитано, результат 0.",
+          "atSegment": "st6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Нужно написать функцию myAtoi, которая переводит строку в знаковое целое. Сначала пропускаем пробелы, затем читаем знак и цифры, а при выходе за границы int значение обрезается."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: строка 42. Пробелов и знака нет, читаем обе цифры и получаем 42."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: ведущий пробел, минус и цифры ноль, четыре, два. Пробел пропускаем, минус задаёт знак, а ведущий ноль не влияет на результат — получается минус 42."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: в строке идут цифры 1337, а затем буква. Читаем 1337 и останавливаемся на букве — ответ 1337."
+        },
+        {
+          "id": "st5",
+          "text": "Четвёртый пример: сначала ноль, затем минус и единица. Читаем ноль и останавливаемся на минусе — после цифр знак не принимается, ответ ноль."
+        },
+        {
+          "id": "st6",
+          "text": "Пятый пример: строка начинается с английских букв. Первый символ — буква, а не цифра, поэтому цифр не прочитано и результат равен нулю."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "result = result * 10 + digit",
+      "footnote": "Встроенный парсинг запрещён условием, поэтому разбираем строку вручную.",
+      "cards": [
+        {
+          "title": "Готовый парсер",
+          "text": "Взять встроенную функцию вроде parseInt и обрезать значение по границам int. Но условие прямо запрещает такие функции.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "запрещено условием"
+        },
+        {
+          "title": "Ручной разбор",
+          "text": "Пройти строку посимвольно: пробелы, знак, затем цифры. Каждый символ обрабатывается один раз.",
+          "accent": "cyan",
+          "atSegment": "nv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Ловушка переполнения",
+          "text": "Длинная строка из цифр переполнит int. Нужно проверять границу до умножения результата на 10.",
+          "accent": "red",
+          "atSegment": "nv3",
+          "tag": "граница int"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое — вызвать встроенный парсер и обрезать результат по границам int. Но условие прямо запрещает встроенные функции преобразования строки в число."
+        },
+        {
+          "id": "nv2",
+          "text": "Значит, разбираем строку вручную, символ за символом: пропускаем пробелы, читаем знак, затем накапливаем результат из цифр за один проход."
+        },
+        {
+          "id": "nv3",
+          "text": "Главная ловушка — переполнение: длинная строка из цифр не поместится в int. Нужно заранее проверять, не выйдет ли очередная цифра за границу."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: один проход по строке",
+      "subtitle": "s = \" -042a\"",
+      "arrayLabel": "s",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 0: символ пробел, sign = 1, result = 0."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Пробел пропущен, минус задаёт sign = −1, i = 2 — первая цифра 0."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 2: цифра 0, result = 0 · 10 + 0 = 0."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "4",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 3: цифра 4, result = 0 · 10 + 4 = 4."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "42",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "i = 4: цифра 2, result = 4 · 10 + 2 = 42."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 5,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "42",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "-42",
+              "accent": "green"
+            }
+          ],
+          "caption": "Символ a — не цифра: цикл остановлен, ответ = 42 · (−1) = −42."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по строке слева направо. Сначала индекс i указывает на пробел, result равен нулю, а sign пока равен плюс одному."
+        },
+        {
+          "id": "idea2",
+          "text": "Пробел пропускаем. Следующий символ — минус, поэтому sign становится минус один, а i переходит к цифре ноль."
+        },
+        {
+          "id": "idea3",
+          "text": "Читаем ведущий ноль. result умножается на 10 и прибавляется ноль, то есть остаётся нулём; i сдвигается дальше."
+        },
+        {
+          "id": "idea4",
+          "text": "Следующая цифра — 4. result становится 0 умножить на 10 плюс 4, то есть 4; i переходит к двойке."
+        },
+        {
+          "id": "idea5",
+          "text": "Берём цифру 2. result становится 4 умножить на 10 плюс 2, получается 42, а i теперь указывает на букву."
+        },
+        {
+          "id": "idea6",
+          "text": "На букве цикл останавливается. Умножаем 42 на знак минус один и возвращаем минус 42. Проверять дальше строку не нужно."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "result * 10 + digit ≤ 2³¹ − 1",
+      "footnote": "Границы int: [−2147483648, 2147483647].",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "После каждого шага result хранит модуль прочитанных цифр, sign определён, а i указывает на следующий символ.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "result = прочитанные цифры"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Каждый символ строки просматривается один раз. Длина строки не больше 200.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Храним только индекс, знак, результат и текущую цифру. Дополнительных структур нет.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Пустая строка, только знак, пробелы, буквы вместо цифр и переполнение на границах int.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. После каждого шага result содержит прочитанные цифры без знака, sign определён, а i указывает на следующий символ."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эн: каждый символ строки мы просматриваем не более одного раза, а длина строки не больше 200."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от одного: храним только индекс, знак, результат и текущую цифру, дополнительных структур не нужно."
+        },
+        {
+          "id": "inv4",
+          "text": "И крайние случаи: пустая строка, только знак, пробелы перед значением, буквы вместо цифр и переполнение на границах int. Именно их сейчас проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_simpleNumber() {\n        assertEquals(42, solution.myAtoi(\"42\"));\n    }\n\n    @Test\n    void example2_leadingSpaceAndSign() {\n        assertEquals(-42, solution.myAtoi(\" -042\"));\n    }\n\n    @Test\n    void example3_stopsAtLetter() {\n        assertEquals(1337, solution.myAtoi(\"1337c0d3\"));\n    }\n\n    @Test\n    void example4_zeroThenNonDigit() {\n        assertEquals(0, solution.myAtoi(\"0-1\"));\n    }\n\n    @Test\n    void example5_startsAtLetter() {\n        assertEquals(0, solution.myAtoi(\"words and 987\"));\n    }\n\n    @Test\n    void emptyAndSignOnly() {\n        assertEquals(0, solution.myAtoi(\"\"));\n        assertEquals(0, solution.myAtoi(\"+\"));\n        assertEquals(0, solution.myAtoi(\"-\"));\n        assertEquals(0, solution.myAtoi(\"+-12\"));\n    }\n\n    @Test\n    void positiveSignAndLeadingZeros() {\n        assertEquals(42, solution.myAtoi(\"   +0042\"));\n        assertEquals(0, solution.myAtoi(\"00000-42a1234\"));\n    }\n\n    @Test\n    void exactIntBounds() {\n        assertEquals(Integer.MAX_VALUE, solution.myAtoi(\"2147483647\"));\n        assertEquals(Integer.MIN_VALUE, solution.myAtoi(\"-2147483648\"));\n    }\n\n    @Test\n    void overflowClampsToBounds() {\n        assertEquals(Integer.MAX_VALUE, solution.myAtoi(\"2147483648\"));\n        assertEquals(Integer.MIN_VALUE, solution.myAtoi(\"-2147483649\"));\n        assertEquals(Integer.MAX_VALUE, solution.myAtoi(\"99999999999999999999\"));\n        assertEquals(Integer.MIN_VALUE, solution.myAtoi(\"-99999999999999999999\"));\n    }\n\n    @Test\n    void nullInputThrows() {\n        assertThrows(IllegalArgumentException.class, () -> solution.myAtoi(null));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1: обычное положительное значение без знака",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: ведущий пробел, минус и ведущий ноль",
+          "accent": "violet",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: чтение останавливается на букве",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Пример 4: ноль, а затем не-цифра → 0",
+          "accent": "blue",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Пример 5: строка начинается с буквы → 0",
+          "accent": "green",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Пустая строка и строки только со знаком → 0",
+          "accent": "red",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Явный плюс, ведущие нули и нули перед минусом",
+          "accent": "cyan",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Точные границы int не обрезаются",
+          "accent": "violet",
+          "atSegment": "ts8"
+        },
+        {
+          "text": "Переполнение обрезается до границ int",
+          "accent": "amber",
+          "atSegment": "ts9"
+        },
+        {
+          "text": "null → IllegalArgumentException (защитная ветка)",
+          "accent": "red",
+          "atSegment": "ts10"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Контракт из сигнатуры: метод myAtoi принимает строку и возвращает целое. Первый тест — обычное положительное значение из первого примера."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: ведущий пробел пропускается, минус задаёт знак, а ведущий ноль не меняет значение."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — пример, где после цифр идёт буква. Чтение должно остановиться на букве, а не разбирать весь хвост строки."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест: строка начинается с нуля, а следом идёт минус. После первой цифры знак не читается, поэтому ожидаем ноль."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест: строка начинается с букв, а цифры встречаются только в конце. Читать их нельзя, результат должен быть нулём."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — случаи без цифр: пустая строка, одиночный плюс, одиночный минус и знак, за которым сразу идёт другой знак. Везде ожидаем ноль."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест проверяет явный плюс и ведущие нули перед значением, а также нули, за которыми сразу идёт минус. В первом случае получаем число, во втором — ноль."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест — точные границы int: максимальное положительное и минимальное отрицательное значения должны возвращаться без изменений, без лишнего обрезания."
+        },
+        {
+          "id": "ts9",
+          "text": "Девятый тест проверяет переполнение: длинные последовательности цифр выходят далеко за границы int и должны обрезаться до максимума или минимума в зависимости от знака."
+        },
+        {
+          "id": "ts10",
+          "text": "Десятый тест покрывает защитную ветку: на пустую ссылку метод должен бросить исключение о недопустимом аргументе. По ограничениям такой вход не придёт, но эту ветку проверяем отдельно."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 10 из 10 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и заглушка, которая бросает исключение о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Все 10 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public int myAtoi(String s) {\n        if (s == null) {\n            throw new IllegalArgumentException(\"Input string must not be null\");\n        }\n\n        int n = s.length();\n        int i = 0;\n\n        while (i < n && s.charAt(i) == ' ') {\n            i++;\n        }\n\n        int sign = 1;\n        if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n            sign = s.charAt(i) == '-' ? -1 : 1;\n            i++;\n        }\n\n        int result = 0;\n        while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n            int digit = s.charAt(i) - '0';\n\n            if (result > (Integer.MAX_VALUE - digit) / 10) {\n                return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;\n            }\n\n            result = result * 10 + digit;\n            i++;\n        }\n\n        return result * sign;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 5,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 6,
+          "toLine": 12,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 13,
+          "toLine": 18,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 19,
+          "toLine": 26,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 27,
+          "toLine": 30,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 31,
+          "toLine": 34,
+          "atSegment": "sol6"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Защитная ветка",
+          "detail": "if (s == null) throw IllegalArgumentException",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Индекс и пробелы",
+          "detail": "int i = 0; while (s.charAt(i) == ' ')",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Знак",
+          "detail": "sign = -1 для '-', иначе 1",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Чтение цифр",
+          "detail": "while ... и проверка переполнения",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Накопление",
+          "detail": "result = result * 10 + digit",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Возврат",
+          "detail": "return result * sign",
+          "atSegment": "sol6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Объявляем класс решения и метод myAtoi. Первым делом проверяем защитную ветку: если строка — пустая ссылка, бросаем исключение о недопустимом аргументе."
+        },
+        {
+          "id": "sol2",
+          "text": "Сохраняем длину строки и заводим индекс i. Пропускаем ведущие пробелы циклом, пока i меньше длины и текущий символ — пробел."
+        },
+        {
+          "id": "sol3",
+          "text": "Задаём знак равным единице. Если следующий символ — плюс или минус, запоминаем минус как минус один и сдвигаем индекс на следующий символ."
+        },
+        {
+          "id": "sol4",
+          "text": "Обнуляем результат и идём циклом по цифрам. Для каждой цифры проверяем переполнение: если результат больше границы, сразу возвращаем максимум или минимум по знаку."
+        },
+        {
+          "id": "sol5",
+          "text": "Если переполнения нет, добавляем цифру к результату и сдвигаем индекс дальше. Так накапливается модуль прочитанного значения."
+        },
+        {
+          "id": "sol6",
+          "text": "Когда строка закончилась или встретился символ, не являющийся цифрой, цикл завершается. Возвращаем результат, умноженный на знак."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "s = \" -042a\"",
+      "arrayLabel": "s",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public int myAtoi(String s) {\n        if (s == null) {\n            throw new IllegalArgumentException(\"Input string must not be null\");\n        }\n\n        int n = s.length();\n        int i = 0;\n\n        while (i < n && s.charAt(i) == ' ') {\n            i++;\n        }\n\n        int sign = 1;\n        if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n            sign = s.charAt(i) == '-' ? -1 : 1;\n            i++;\n        }\n\n        int result = 0;\n        while (i < n && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n            int digit = s.charAt(i) - '0';\n\n            if (result > (Integer.MAX_VALUE - digit) / 10) {\n                return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;\n            }\n\n            result = result * 10 + digit;\n            i++;\n        }\n\n        return result * sign;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 7,
+            "to": 8,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 16,
+            "to": 16,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 17,
+            "to": 17,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 20,
+            "to": 20,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 21,
+            "to": 21,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 21,
+            "to": 21,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 21,
+            "to": 21,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 21,
+            "to": 21,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 32,
+            "to": 32,
+            "atSegment": "wt8"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "n",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Начало: n = 6, i = 0, sign = 1, result = 0."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "n",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Пробел пропущен: i = 1, указатель на минусе."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "n",
+              "value": "6",
+              "accent": "violet"
+            },
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Минус прочитан: sign = −1, i = 2 — первая цифра."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Цифра 0: result = 0 · 10 + 0 = 0, i = 3."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Цифра 4: result = 0 · 10 + 4 = 4, i = 4."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 5,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "digit",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "42",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Цифра 2: result = 4 · 10 + 2 = 42, i = 5."
+        },
+        {
+          "atSegment": "wt7",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 5,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "result",
+              "value": "42",
+              "accent": "cyan"
+            },
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Символ a не цифра — цикл чтения завершён."
+        },
+        {
+          "atSegment": "wt8",
+          "array": {
+            "values": [
+              " ",
+              "-",
+              "0",
+              "4",
+              "2",
+              "a"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 5,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 5,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "sign",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "label": "result",
+              "value": "42",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "-42",
+              "accent": "green"
+            }
+          ],
+          "caption": "return result * sign = 42 · (−1) = −42."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на строке с пробелом, минусом, ведущим нулём, цифрами и буквой в конце. В начале i равен нулю, sign равен единице, result равен нулю."
+        },
+        {
+          "id": "wt2",
+          "text": "Первый символ — пробел, поэтому условие цикла выполняется, и i увеличивается на единицу. Теперь индекс указывает на минус."
+        },
+        {
+          "id": "wt3",
+          "text": "Видим минус: sign становится минус один, а i сдвигается на цифру ноль. Результат пока равен нулю."
+        },
+        {
+          "id": "wt4",
+          "text": "На позиции 2 находится цифра ноль. Проверка переполнения проходит, result остаётся нулём, а i переходит на следующую цифру."
+        },
+        {
+          "id": "wt5",
+          "text": "Следующая цифра — 4. Умножаем ноль на 10, прибавляем 4 и получаем result равным 4, затем сдвигаем i дальше."
+        },
+        {
+          "id": "wt6",
+          "text": "Теперь читаем цифру 2. result становится 4 умножить на 10 плюс 2, то есть 42. Индекс указывает на букву."
+        },
+        {
+          "id": "wt7",
+          "text": "Буква не является цифрой, поэтому условие цикла ложно и чтение останавливается. Знак мы сохранили отдельно, цикл завершён."
+        },
+        {
+          "id": "wt8",
+          "text": "Возвращаем result, умноженный на sign: 42 умножить на минус один равно минус 42. Это и есть ответ."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 10 из 10 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 10 тестов зелёные. Решение разбирает пробелы, знак, цифры и переполнение так, как требуют условие и крайние случаи."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "String to Integer (atoi) · LeetCode #8 · Medium",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход по строке, n ≤ 200",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "только индекс, знак и результат",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "пробелы → знак → цифры",
+          "detail": "переполнение проверяем до умножения на 10",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "10 тестов: примеры, границы и guard",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от одного. Идея: пропустить пробелы, учесть знак, читать цифры и проверять переполнение до умножения на 10."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

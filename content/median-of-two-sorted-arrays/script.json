@@ -1,0 +1,1176 @@
+{
+  "slug": "median-of-two-sorted-arrays",
+  "title": "Median of Two Sorted Arrays",
+  "titleRu": "Медиана двух отсортированных массивов",
+  "number": 4,
+  "difficulty": "Hard",
+  "tags": [
+    "Array",
+    "Binary Search",
+    "Divide and Conquer"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #4",
+          "accent": "violet"
+        },
+        {
+          "text": "Hard",
+          "accent": "red"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Binary Search",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Median of Two Sorted Arrays с LeetCode: медиану двух отсортированных массивов. Сложность Hard."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Даны два отсортированных массива nums1 и nums2 длиной m и n. Нужно вернуть медиану их объединённого отсортированного массива.",
+        "body": [
+          "Медиана — средний элемент объединения; при чётной длине это среднее двух центральных элементов.",
+          "Требуемая сложность — O(log (m+n)). Длины от 0 до 1000, суммарно хотя бы один элемент, значения от −10⁶ до 10⁶."
+        ],
+        "note": "Сливать массивы целиком не нужно: ищем разрез бинарным поиском."
+      },
+      "examples": [
+        {
+          "input": "nums1 = [1,3], nums2 = [2]",
+          "output": "2.00000",
+          "explanation": "merged array = [1,2,3], median = 2",
+          "atSegment": "st2"
+        },
+        {
+          "input": "nums1 = [1,2], nums2 = [3,4]",
+          "output": "2.50000",
+          "explanation": "merged array = [1,2,3,4], median = (2 + 3) / 2 = 2.5",
+          "atSegment": "st3"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Даны два отсортированных массива. Нужно найти медиану их объединения, причём за логарифмическое время, не сливая массивы целиком."
+        },
+        {
+          "id": "st2",
+          "text": "В первом примере массивы 1, 3 и 2. Объединение — 1, 2, 3. Средний элемент равен 2, поэтому ответ — 2.0."
+        },
+        {
+          "id": "st3",
+          "text": "Во втором примере массивы 1, 2 и 3, 4. Объединение — 1, 2, 3, 4. Два средних элемента — 2 и 3, их среднее равно 2.5."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "merge(nums1, nums2) → median",
+      "footnote": "Требуется O(log(m+n)) — значит, нужен бинарный поиск по разрезу.",
+      "cards": [
+        {
+          "title": "Слить и найти медиану",
+          "text": "Сливаем два массива в один отсортированный и берём средний элемент.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(m+n)"
+        },
+        {
+          "title": "Лишняя работа",
+          "text": "Копия объединения занимает память, а на длине 2000 — две тысячи шагов.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "O(m+n) памяти"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Ищем разрез так, чтобы слева были меньшие элементы, а справа большие — бинарным поиском.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(log(min(m,n)))"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое — слить оба массива в один, как при сортировке слиянием, и взять средний элемент. Работает, но линейно по времени и памяти."
+        },
+        {
+          "id": "nv2",
+          "text": "По памяти это о от эм плюс эн, и мы копируем до 2000 элементов. Для задачи с требованием логарифма такой подход слишком медленный."
+        },
+        {
+          "id": "nv3",
+          "text": "Давайте обойдёмся без слияния: будем бинарным поиском искать разрез в меньшем массиве, чтобы слева были меньшие элементы, а справа — большие."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: ищем разрез",
+      "subtitle": "nums1 = [1, 3, 8, 9, 15], nums2 = [2, 5, 10, 11, 12]",
+      "arrayLabel": "nums1",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "low",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "m, n",
+              "value": "5, 5",
+              "accent": "violet"
+            },
+            {
+              "label": "totalLeft",
+              "value": "5",
+              "accent": "violet"
+            },
+            {
+              "label": "low",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "high",
+              "value": "5",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "nums1 = [1, 3, 8, 9, 15], nums2 = [2, 5, 10, 11, 12]. Слева от разреза нужно 5 элементов."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              },
+              {
+                "index": 2,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high",
+              "value": "3, 5",
+              "accent": "cyan"
+            },
+            {
+              "label": "i, j",
+              "value": "2, 3",
+              "accent": "violet"
+            },
+            {
+              "label": "left1, right1",
+              "value": "3, 8",
+              "accent": "violet"
+            },
+            {
+              "label": "left2, right2",
+              "value": "10, 11",
+              "accent": "amber"
+            }
+          ],
+          "caption": "i = 2, j = 3: left2 = 10 > right1 = 8 → low = 3."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high",
+              "value": "3, 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "i, j",
+              "value": "4, 1",
+              "accent": "violet"
+            },
+            {
+              "label": "left1, right1",
+              "value": "9, 15",
+              "accent": "amber"
+            },
+            {
+              "label": "left2, right2",
+              "value": "2, 5",
+              "accent": "violet"
+            }
+          ],
+          "caption": "i = 4, j = 1: left1 = 9 > right2 = 5 → high = 3."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high",
+              "value": "3, 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "i, j",
+              "value": "3, 2",
+              "accent": "green"
+            },
+            {
+              "label": "left1, right1",
+              "value": "8, 9",
+              "accent": "green"
+            },
+            {
+              "label": "left2, right2",
+              "value": "5, 10",
+              "accent": "green"
+            }
+          ],
+          "caption": "i = 3, j = 2: left1 = 8 ≤ right2 = 10 и left2 = 5 ≤ right1 = 9 — разрез верный."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "i, j",
+              "value": "3, 2",
+              "accent": "green"
+            },
+            {
+              "label": "max left",
+              "value": "8",
+              "accent": "green"
+            },
+            {
+              "label": "min right",
+              "value": "9",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "8.5",
+              "accent": "green"
+            }
+          ],
+          "caption": "Длина 10 чётная: (max(left) + min(right)) / 2 = (8 + 9) / 2 = 8.5."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Возьмём нетривиальный пример: первый массив — 1, 3, 8, 9, 15, второй — 2, 5, 10, 11, 12. Всего 10 элементов, значит слева от разреза должно быть 5."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый шаг: i равно 2, j равно 3. Слева во втором массиве лежит 10, а справа в первом — 8. Порядок нарушен, разрез слишком левый: low сдвигается на 3."
+        },
+        {
+          "id": "idea3",
+          "text": "Теперь low равен 3, i равно 4, j равно 1. Слева в первом массиве элемент 9, справа во втором — 5. Нарушение с другой стороны: high сдвигается на 3."
+        },
+        {
+          "id": "idea4",
+          "text": "При i равном 3 и j равном 2: слева в первом массиве 8 не больше правого 10, а 5 не больше правого 9. Оба условия выполнены, разрез найден."
+        },
+        {
+          "id": "idea5",
+          "text": "Элементов всего 10, это чётное количество. Берём максимум слева — 8, минимум справа — 9, складываем и делим на 2. Медиана равна 8.5."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "max(left) ≤ min(right)",
+      "footnote": "Бинарный поиск идёт по меньшему массиву — так меньше шагов.",
+      "cards": [
+        {
+          "title": "Инвариант разреза",
+          "text": "Слева от разреза ровно (m+n+1)/2 элементов, и все они не больше всех элементов справа.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "max(left) ≤ min(right)"
+        },
+        {
+          "title": "Время: O(log(min(m,n)))",
+          "text": "На каждом шаге отбрасываем половину позиций меньшего массива. Внешний цикл — логарифм от m.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(log(min(m,n)))"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Храним только несколько индексов и границ: low, high, i, j и четыре соседних значения.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Пустой массив, по одному элементу, дубликаты, отрицательные значения и большие величины у границы int.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Инвариант такой: слева от разреза ровно половина элементов, и каждый элемент слева не больше каждого элемента справа. Тогда медиана находится на границе разреза."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от лог от минимум из эм и эн: каждый шаг отбрасывает половину позиций меньшего массива. Это заметно быстрее полного слияния."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от единицы: мы храним только границы поиска, индексы и четыре соседних значения. Дополнительных массивов не создаём."
+        },
+        {
+          "id": "inv4",
+          "text": "Проверим крайние случаи: пустой массив, по одному элементу, дубликаты, отрицательные значения и большие величины. А также случай, когда первый массив длиннее второго."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1() {\n        assertEquals(2.0, solution.findMedianSortedArrays(new int[] {1, 3}, new int[] {2}), 1e-9);\n    }\n\n    @Test\n    void example2() {\n        assertEquals(2.5, solution.findMedianSortedArrays(new int[] {1, 2}, new int[] {3, 4}), 1e-9);\n    }\n\n    @Test\n    void oneArrayEmpty() {\n        assertEquals(2.0, solution.findMedianSortedArrays(new int[] {}, new int[] {2}), 1e-9);\n        assertEquals(2.0, solution.findMedianSortedArrays(new int[] {2}, new int[] {}), 1e-9);\n    }\n\n    @Test\n    void singleElementInEach() {\n        assertEquals(1.5, solution.findMedianSortedArrays(new int[] {1}, new int[] {2}), 1e-9);\n    }\n\n    @Test\n    void firstArrayLonger() {\n        assertEquals(6.5,\n            solution.findMedianSortedArrays(new int[] {1, 3, 8, 9, 15, 20}, new int[] {2, 5}), 1e-9);\n    }\n\n    @Test\n    void duplicates() {\n        assertEquals(2.0, solution.findMedianSortedArrays(new int[] {1, 2, 2}, new int[] {2, 3}), 1e-9);\n    }\n\n    @Test\n    void negativeValues() {\n        assertEquals(-37.5,\n            solution.findMedianSortedArrays(new int[] {-100, -50, 0}, new int[] {-25}), 1e-9);\n    }\n\n    @Test\n    void largeValuesDoNotOverflow() {\n        assertEquals(1000000.0,\n            solution.findMedianSortedArrays(new int[] {-1000000, 1000000}, new int[] {1000000}), 1e-9);\n        assertEquals(2147483647.0,\n            solution.findMedianSortedArrays(new int[] {Integer.MAX_VALUE}, new int[] {Integer.MAX_VALUE}), 1e-9);\n    }\n\n    @Test\n    void walkthroughCase() {\n        assertEquals(8.5,\n            solution.findMedianSortedArrays(new int[] {1, 3, 8, 9, 15}, new int[] {2, 5, 10, 11, 12}), 1e-9);\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1: нечётная длина объединения — медиана средний элемент",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: чётная длина — среднее двух центральных элементов",
+          "accent": "violet",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Один массив пустой — медиана по второму, оба порядка",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "По одному элементу — медиана лежит между ними",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Первый массив длиннее — ветка обмена местами",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Дубликаты на границе разреза",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Отрицательные значения",
+          "accent": "amber",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Большие значения — защита от переполнения",
+          "accent": "red",
+          "atSegment": "ts8"
+        },
+        {
+          "text": "Пример из трассировки — дробная медиана",
+          "accent": "green",
+          "atSegment": "ts9"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только после этого решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Вспомогательных методов нет, все проверки сравнивают результат с ожидаемым с точностью до миллиардной. Первый тест повторяет первый пример: нечётное объединение, медиана посередине."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: объединение чётной длины, поэтому медиана — среднее двух центральных элементов."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест проверяет пустой массив с одной стороны. Медиана должна совпасть с единственным элементом второго массива, и порядок массивов не важен."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — по одному элементу в каждом массиве. Объединение чётное, медиана лежит ровно между ними."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест делает первый массив длиннее второго. Так проверяется ветка обмена, после которой поиск идёт по короткому массиву."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест добавляет дубликаты на границе разреза. Одинаковые значения не должны нарушать условие, медиана остаётся центральным элементом."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест проверяет отрицательные значения. Знак и порядок элементов важны, ответ получается отрицательным и дробным."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест берёт значения у границ целого типа. Проверяем, что сумма двух больших элементов не переполняется до деления."
+        },
+        {
+          "id": "ts9",
+          "text": "Девятый тест повторяет пример из трассировки. Массивы примерно равной длины, ответ дробный, и мы увидим этот случай в диаграмме."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 9 из 9 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Тесты готовы, а решения ещё нет. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Все 9 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n        if (nums1.length > nums2.length) {\n            int[] temp = nums1;\n            nums1 = nums2;\n            nums2 = temp;\n        }\n\n        int m = nums1.length;\n        int n = nums2.length;\n        int totalLeft = (m + n + 1) / 2;\n\n        int low = 0;\n        int high = m;\n        while (true) {\n            int i = (low + high) / 2;\n            int j = totalLeft - i;\n\n            int left1 = (i == 0) ? Integer.MIN_VALUE : nums1[i - 1];\n            int right1 = (i == m) ? Integer.MAX_VALUE : nums1[i];\n            int left2 = (j == 0) ? Integer.MIN_VALUE : nums2[j - 1];\n            int right2 = (j == n) ? Integer.MAX_VALUE : nums2[j];\n\n            if (left1 <= right2 && left2 <= right1) {\n                if ((m + n) % 2 == 1) {\n                    return Math.max(left1, left2);\n                }\n                return ((double) Math.max(left1, left2) + Math.min(right1, right2)) / 2.0;\n            } else if (left1 > right2) {\n                high = i - 1;\n            } else {\n                low = i + 1;\n            }\n        }\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 2,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 3,
+          "toLine": 7,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 8,
+          "toLine": 14,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 15,
+          "toLine": 22,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 23,
+          "toLine": 25,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 26,
+          "toLine": 28,
+          "atSegment": "sol6"
+        },
+        {
+          "fromLine": 29,
+          "toLine": 36,
+          "atSegment": "sol7"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Сигнатура",
+          "detail": "double findMedianSortedArrays(nums1, nums2)",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Меньший массив первым",
+          "detail": "если nums1 длиннее — меняем местами",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Границы и половина",
+          "detail": "totalLeft = (m + n + 1) / 2",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Середина и соседи",
+          "detail": "i, j и четыре значения у разреза",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Условие разреза",
+          "detail": "left1 ≤ right2 и left2 ≤ right1",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Возврат медианы",
+          "detail": "нечётная длина или среднее двух",
+          "atSegment": "sol6"
+        },
+        {
+          "title": "Сдвиг границ",
+          "detail": "high = i − 1 или low = i + 1",
+          "atSegment": "sol7"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Объявляем класс Solution и метод, который принимает два массива и возвращает медиану как значение типа double."
+        },
+        {
+          "id": "sol2",
+          "text": "Если первый массив длиннее второго, меняем их местами. Дальше бинарный поиск идёт по более короткому массиву — так меньше шагов."
+        },
+        {
+          "id": "sol3",
+          "text": "Запоминаем длины m и n. В левую половину нужно ровно эм плюс эн плюс один, делённое на два, элементов. Границы поиска: low равен 0, high равен m."
+        },
+        {
+          "id": "sol4",
+          "text": "На каждом шаге берём середину i и считаем j — сколько элементов взять из второго массива. Четыре соседних значения берём у границ, а на краях подставляем минус и плюс бесконечность."
+        },
+        {
+          "id": "sol5",
+          "text": "Проверяем разрез: левый элемент первого массива не больше правого второго, и левый второго не больше правого первого. Если так, разрез верный."
+        },
+        {
+          "id": "sol6",
+          "text": "Для нечётной длины возвращаем максимум слева. Для чётной складываем максимум слева и минимум справа и делим пополам — получается double."
+        },
+        {
+          "id": "sol7",
+          "text": "Если разрез слишком левый, сдвигаем high влево от i. В остальных случаях сдвигаем low вправо. Цикл всегда возвращает ответ, поэтому отдельный возврат после него не нужен."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "nums1 = [1, 3, 8, 9, 15], nums2 = [2, 5, 10, 11, 12]",
+      "arrayLabel": "nums1",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n        if (nums1.length > nums2.length) {\n            int[] temp = nums1;\n            nums1 = nums2;\n            nums2 = temp;\n        }\n\n        int m = nums1.length;\n        int n = nums2.length;\n        int totalLeft = (m + n + 1) / 2;\n\n        int low = 0;\n        int high = m;\n        while (true) {\n            int i = (low + high) / 2;\n            int j = totalLeft - i;\n\n            int left1 = (i == 0) ? Integer.MIN_VALUE : nums1[i - 1];\n            int right1 = (i == m) ? Integer.MAX_VALUE : nums1[i];\n            int left2 = (j == 0) ? Integer.MIN_VALUE : nums2[j - 1];\n            int right2 = (j == n) ? Integer.MAX_VALUE : nums2[j];\n\n            if (left1 <= right2 && left2 <= right1) {\n                if ((m + n) % 2 == 1) {\n                    return Math.max(left1, left2);\n                }\n                return ((double) Math.max(left1, left2) + Math.min(right1, right2)) / 2.0;\n            } else if (left1 > right2) {\n                high = i - 1;\n            } else {\n                low = i + 1;\n            }\n        }\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 3,
+            "to": 3,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 9,
+            "to": 11,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 13,
+            "to": 14,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 15,
+            "to": 17,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 19,
+            "to": 22,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 31,
+            "to": 32,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 15,
+            "to": 17,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 19,
+            "to": 22,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 29,
+            "to": 30,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 15,
+            "to": 17,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 19,
+            "to": 22,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 25,
+            "to": 25,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt5"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "low",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "m, n",
+              "value": "5, 5",
+              "accent": "violet"
+            },
+            {
+              "label": "totalLeft",
+              "value": "5",
+              "accent": "violet"
+            },
+            {
+              "label": "low, high",
+              "value": "0, 5",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Старт: m = n = 5, totalLeft = 5, low = 0, high = 5."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              },
+              {
+                "index": 2,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high",
+              "value": "3, 5",
+              "accent": "cyan"
+            },
+            {
+              "label": "i, j",
+              "value": "2, 3",
+              "accent": "violet"
+            },
+            {
+              "label": "left1, right1",
+              "value": "3, 8",
+              "accent": "violet"
+            },
+            {
+              "label": "left2, right2",
+              "value": "10, 11",
+              "accent": "amber"
+            }
+          ],
+          "caption": "left2 = 10 > right1 = 8 → low = i + 1 = 3."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high",
+              "value": "3, 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "i, j",
+              "value": "4, 1",
+              "accent": "violet"
+            },
+            {
+              "label": "left1, right1",
+              "value": "9, 15",
+              "accent": "amber"
+            },
+            {
+              "label": "left2, right2",
+              "value": "2, 5",
+              "accent": "violet"
+            }
+          ],
+          "caption": "left1 = 9 > right2 = 5 → high = i − 1 = 3."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "low, high, i, j",
+              "value": "3, 3, 3, 2",
+              "accent": "cyan"
+            },
+            {
+              "label": "left1, right2",
+              "value": "8, 10",
+              "accent": "green"
+            },
+            {
+              "label": "left2, right1",
+              "value": "5, 9",
+              "accent": "green"
+            }
+          ],
+          "caption": "left1 = 8 ≤ right2 = 10 и left2 = 5 ≤ right1 = 9 — разрез найден."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              1,
+              3,
+              8,
+              9,
+              15
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "nums2",
+              "value": "[2, 5, 10, 11, 12]",
+              "accent": "blue"
+            },
+            {
+              "label": "i, j",
+              "value": "3, 2",
+              "accent": "green"
+            },
+            {
+              "label": "max left, min right",
+              "value": "8, 9",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "8.5",
+              "accent": "green"
+            }
+          ],
+          "caption": "return (max(8, 5) + min(9, 10)) / 2.0 = 8.5."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Стартуем с примера из трассировки. Массивы равной длины, поэтому обмена нет. Границы поиска: low равен 0, high равен 5. Всего слева нужно 5 элементов."
+        },
+        {
+          "id": "wt2",
+          "text": "Первый шаг: i равно 2, j равно 3. Слева во втором массиве лежит 10, а справа в первом — 8. Второе условие нарушено, поэтому low становится равен 3."
+        },
+        {
+          "id": "wt3",
+          "text": "Второй шаг: i равно 4, j равно 1. Слева в первом массиве элемент 9, справа во втором — 5. Первое условие нарушено, high становится равен 3."
+        },
+        {
+          "id": "wt4",
+          "text": "Третий шаг: i равно 3, j равно 2. Левый сосед 8 не больше правого 10, а 5 не больше 9. Оба условия выполнены, разрез найден."
+        },
+        {
+          "id": "wt5",
+          "text": "Длина объединения 10 — чётная, поэтому берём среднее максимума слева и минимума справа. Восемь плюс девять, делённое на 2, равно 8.5."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 9 из 9 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 9 тестов зелёные. Решение проходит примеры, пустой массив, дубликаты, отрицательные и большие значения, а также пример из трассировки."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Median of Two Sorted Arrays · LeetCode #4 · Hard",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(log(min(m,n)))",
+          "detail": "бинарный поиск по меньшему массиву",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "только границы, индексы и четыре соседних значения",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "разрез",
+          "detail": "слева ровно половина, max(left) ≤ min(right)",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "9 тестов: примеры, крайние случаи и трассировка",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от лог от минимум из эм и эн, память — о от единицы. Ключевая идея — бинарный поиск разреза, где слева ровно половина элементов."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

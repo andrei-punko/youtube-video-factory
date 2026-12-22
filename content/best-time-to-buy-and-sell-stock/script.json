@@ -1,0 +1,1353 @@
+{
+  "slug": "best-time-to-buy-and-sell-stock",
+  "title": "Best Time to Buy and Sell Stock",
+  "titleRu": "Лучшее время для покупки и продажи акции",
+  "number": 121,
+  "difficulty": "Easy",
+  "tags": [
+    "Array",
+    "Dynamic Programming"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #121",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Dynamic Programming",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Best Time to Buy and Sell Stock с LeetCode, номер 121. Нужно найти максимальную прибыль от одной покупки и продажи. Сложность Easy."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан массив цен prices: prices[i] — цена акции в день i. Выберите один день для покупки и более поздний день для продажи. Верните максимальную прибыль; если прибыли нет, верните 0.",
+        "body": [
+          "Покупать нужно строго раньше, чем продавать: продать в прошлое нельзя.",
+          "Длина массива от 1 до 10⁵, цены от 0 до 10⁴."
+        ],
+        "note": "Если цена ни разу не выросла после покупки, ответ — 0."
+      },
+      "examples": [
+        {
+          "input": "prices = [7,1,5,3,6,4]",
+          "output": "5",
+          "explanation": "Покупка во 2-й день (цена 1), продажа в 5-й (цена 6): 6 − 1 = 5.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "prices = [7,6,4,3,1]",
+          "output": "0",
+          "explanation": "Цена только падает — прибыльной сделки нет.",
+          "atSegment": "st3"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходит массив цен по дням. Нужно выбрать день покупки и более поздний день продажи так, чтобы прибыль была максимальной. Если прибыли нет, возвращаем ноль."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: цены 7, 1, 5, 3, 6, 4. Покупаем во второй день по цене 1, продаём в пятый по цене 6, прибыль 5. Продать раньше дня покупки нельзя."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: цены 7, 6, 4, 3, 1. Они только уменьшаются, поэтому прибыльной сделки нет, и ответ — ноль."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "prices[j] − prices[i],  j > i",
+      "footnote": "Один проход с minPrice и maxProfit даст O(n).",
+      "cards": [
+        {
+          "title": "Перебор всех пар",
+          "text": "Берём день покупки i и день продажи j правее. Считаем прибыль и запоминаем лучшую.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n²)"
+        },
+        {
+          "title": "Сколько пар?",
+          "text": "n·(n−1)/2. Для n = 10⁵ это около 5 миллиардов вариантов — слишком медленно.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 5·10⁹"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Хотим один проход за O(n): помнить минимальную цену слева и лучшую прибыль.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — перебрать все пары: берём день покупки и день продажи правее, считаем прибыль и запоминаем лучшую. Работает, но за квадратичное время."
+        },
+        {
+          "id": "nv2",
+          "text": "Пар примерно n в квадрате пополам. При массиве из 100000 дней это около 5 миллиардов вариантов, и такой перебор будет слишком медленным."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, нужно быстрее. Давайте искать решение за один проход по массиву, запоминая минимальную цену слева и лучшую прибыль."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея за один проход",
+      "subtitle": "prices = [7, 1, 5, 3, 6, 4]",
+      "arrayLabel": "prices",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "∞"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            }
+          ],
+          "caption": "Старт: minPrice = ∞, maxProfit = 0."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "7",
+              "accent": "violet"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            },
+            {
+              "label": "цена",
+              "value": "7",
+              "accent": "violet"
+            }
+          ],
+          "caption": "День 1: цена 7 < ∞ → minPrice = 7."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            },
+            {
+              "label": "цена",
+              "value": "1",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "День 2: цена 1 ниже 7 → minPrice = 1."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "4",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "прибыль",
+              "value": "5 − 1 = 4",
+              "accent": "amber"
+            }
+          ],
+          "caption": "День 3: цена 5, прибыль 4 → maxProfit = 4."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "4",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "3",
+              "accent": "amber"
+            },
+            {
+              "label": "прибыль",
+              "value": "3 − 1 = 2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "День 4: цена 3, прибыль 2 < 4 — максимум не меняется."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "6",
+              "accent": "cyan"
+            },
+            {
+              "label": "прибыль",
+              "value": "6 − 1 = 5",
+              "accent": "green"
+            }
+          ],
+          "caption": "День 5: цена 6, прибыль 5 → новый максимум."
+        },
+        {
+          "atSegment": "idea7",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "1",
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "label": "4",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "Ответ — 5: покупка во 2-й день по 1, продажа в 5-й по 6."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по ценам слева направо. Будем помнить минимальную цену, которую видели раньше, и максимальную прибыль. В начале minPrice бесконечна, а прибыль равна нулю."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый день: цена 7. Она меньше бесконечности, поэтому запоминаем минимальную цену 7. Продавать пока нечего, прибыль остаётся нулевой."
+        },
+        {
+          "id": "idea3",
+          "text": "Второй день: цена 1. Она ниже минимальной цены 7, поэтому обновляем минимум — теперь minPrice равен 1."
+        },
+        {
+          "id": "idea4",
+          "text": "Третий день: цена 5. Это выше минимума, значит возможная прибыль равна 5 минус 1, то есть 4. Обновляем максимум."
+        },
+        {
+          "id": "idea5",
+          "text": "Четвёртый день: цена 3. Прибыль была бы 2, это меньше найденных 4, поэтому максимум не меняем."
+        },
+        {
+          "id": "idea6",
+          "text": "Пятый день: цена 6. Прибыль 6 минус 1 равно 5, это больше прежнего максимума, поэтому maxProfit становится 5."
+        },
+        {
+          "id": "idea7",
+          "text": "Последний день с ценой 4 ничего не меняет. Ответ — 5: покупаем во второй день по цене 1 и продаём в пятый день по цене 6."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "profit = prices[i] − minPrice",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Перед днём i minPrice — минимальная цена левее i, а maxProfit — лучшая сделка среди пройденных дней.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "minPrice слева от i"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Один проход по массиву. Сравнения и вычитание на каждом шаге занимают O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Храним только две переменные: minPrice и maxProfit. Дополнительный массив не нужен.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Один день, падающие цены, одинаковые цены и границы диапазона от 0 до 10000.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Перед днём i переменная minPrice хранит минимальную цену левее i, а maxProfit — лучшую сделку среди пройденных дней. Для текущего дня достаточно проверить одну прибыль."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — один проход по массиву, а сравнение и вычитание на каждом шаге занимают константное время. Итого о от эн."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от одного: мы храним только две переменные, minPrice и maxProfit, и не создаём дополнительных массивов."
+        },
+        {
+          "id": "inv4",
+          "text": "И крайние случаи: один день в массиве, падающие цены, одинаковые цены и границы диапазона от 0 до 10000. Именно их мы сейчас проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_bestBuyAndSell() {\n        assertEquals(5, solution.maxProfit(new int[] {7, 1, 5, 3, 6, 4}));\n    }\n\n    @Test\n    void example2_pricesOnlyFall() {\n        assertEquals(0, solution.maxProfit(new int[] {7, 6, 4, 3, 1}));\n    }\n\n    @Test\n    void singleDayNoTransaction() {\n        assertEquals(0, solution.maxProfit(new int[] {5}));\n    }\n\n    @Test\n    void strictlyIncreasingPrices() {\n        assertEquals(4, solution.maxProfit(new int[] {1, 2, 3, 4, 5}));\n    }\n\n    @Test\n    void equalPricesNoProfit() {\n        assertEquals(0, solution.maxProfit(new int[] {3, 3, 3, 3}));\n    }\n\n    @Test\n    void minAndMaxPriceBounds() {\n        assertEquals(10000, solution.maxProfit(new int[] {10000, 0, 10000}));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1: покупка на минимуме и продажа на подъёме → 5",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: цены только падают, прибыли нет → 0",
+          "accent": "violet",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Один день в массиве — сделка невозможна → 0",
+          "accent": "blue",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Цены строго растут — выгодно купить в начале и продать в конце",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Все цены одинаковые — прибыль нулевая",
+          "accent": "amber",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Границы диапазона цен: 0 и 10000",
+          "accent": "red",
+          "atSegment": "ts6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только после этого решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "Пишем тесты первыми. Контракт из сигнатуры: метод maxProfit принимает массив цен и возвращает максимальную прибыль. Первый тест повторяет первый пример: покупаем на минимуме и продаём на подъёме."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: цены только падают, поэтому прибыльной сделки нет и метод должен вернуть ноль."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — крайний случай из ограничений: в массиве всего один день. Купить и продать в разные дни невозможно, поэтому ожидаем ноль."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — цены строго растут. Выгоднее всего купить в первый день и продать в последний, так что прибыль равна разнице между концами массива."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет одинаковые цены: прибыли нет, потому что продать дороже покупки не получится. Ожидаем ноль."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — границы диапазона цен из ограничений: ноль и максимальные 10000. Покупаем на нуле и продаём на максимуме, ожидаем прибыль 10000."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 6 из 6 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции, поэтому каждый тест падает."
+        },
+        {
+          "id": "red2",
+          "text": "Все 6 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public int maxProfit(int[] prices) {\n        int minPrice = Integer.MAX_VALUE;\n        int maxProfit = 0;\n\n        for (int price : prices) {\n            if (price < minPrice) {\n                minPrice = price;\n            } else if (price - minPrice > maxProfit) {\n                maxProfit = price - minPrice;\n            }\n        }\n\n        return maxProfit;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 6,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 7,
+          "toLine": 8,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 9,
+          "toLine": 11,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 12,
+          "toLine": 16,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Переменные",
+          "detail": "minPrice = ∞, maxProfit = 0",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Один проход",
+          "detail": "for (int price : prices)",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Новый минимум",
+          "detail": "if (price < minPrice) minPrice = price",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Лучшая прибыль",
+          "detail": "else if (price - minPrice > maxProfit)",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Возврат",
+          "detail": "return maxProfit",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Объявляем класс и метод maxProfit. Заводим две переменные: minPrice — минимальную цену, которую видели раньше, и maxProfit — лучшую прибыль. Минимум начинаем с максимального значения, прибыль — с нуля."
+        },
+        {
+          "id": "sol2",
+          "text": "Идём по массиву циклом и берём очередную цену за день. На каждом шаге сравниваем её с минимальной ценой, которую видели раньше."
+        },
+        {
+          "id": "sol3",
+          "text": "Если текущая цена ниже minPrice, значит, мы нашли новый минимум — обновляем minPrice. Покупать в этот день выгоднее всего."
+        },
+        {
+          "id": "sol4",
+          "text": "Иначе, если цена выше минимума, считаем прибыль: цена минус minPrice. Если она больше maxProfit, обновляем максимум."
+        },
+        {
+          "id": "sol5",
+          "text": "После цикла возвращаем maxProfit. Если прибыли не было, там так и останется ноль — это и требует условие."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "prices = [7, 1, 5, 3, 6, 4]",
+      "arrayLabel": "prices",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public int maxProfit(int[] prices) {\n        int minPrice = Integer.MAX_VALUE;\n        int maxProfit = 0;\n\n        for (int price : prices) {\n            if (price < minPrice) {\n                minPrice = price;\n            } else if (price - minPrice > maxProfit) {\n                maxProfit = price - minPrice;\n            }\n        }\n\n        return maxProfit;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 3,
+            "to": 3,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 4,
+            "to": 4,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt8"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "∞"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            }
+          ],
+          "caption": "Старт: minPrice = ∞, maxProfit = 0, i = 0."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "7",
+              "accent": "violet"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            },
+            {
+              "label": "цена",
+              "value": "7",
+              "accent": "violet"
+            }
+          ],
+          "caption": "День 1: цена 7 < ∞ → minPrice = 7."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "maxProfit",
+              "value": "0"
+            },
+            {
+              "label": "цена",
+              "value": "1",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "День 2: цена 1 < 7 → minPrice = 1."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "4",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "прибыль",
+              "value": "5 − 1 = 4",
+              "accent": "amber"
+            }
+          ],
+          "caption": "День 3: цена 5 не ниже 1; прибыль 4 > 0 → maxProfit = 4."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "4",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "3",
+              "accent": "amber"
+            },
+            {
+              "label": "прибыль",
+              "value": "3 − 1 = 2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "День 4: прибыль 2 < 4 → maxProfit не меняется."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "6",
+              "accent": "cyan"
+            },
+            {
+              "label": "прибыль",
+              "value": "6 − 1 = 5",
+              "accent": "green"
+            }
+          ],
+          "caption": "День 5: прибыль 5 > 4 → maxProfit = 5."
+        },
+        {
+          "atSegment": "wt7",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 5,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 5,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "цена",
+              "value": "4",
+              "accent": "amber"
+            },
+            {
+              "label": "прибыль",
+              "value": "4 − 1 = 3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "День 6: прибыль 3 < 5 → maxProfit не меняется."
+        },
+        {
+          "atSegment": "wt8",
+          "array": {
+            "values": [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "1",
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "label": "4",
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "minPrice",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "maxProfit",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "return maxProfit → 5: покупка во 2-й день, продажа в 5-й."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Теперь проследим решение по коду на первом примере. Сначала minPrice равна бесконечности, maxProfit равен нулю. Начинаем с первого дня, цена 7."
+        },
+        {
+          "id": "wt2",
+          "text": "Первый день: цена 7 меньше бесконечности, поэтому условие выполняется и minPrice становится равной 7. Прибыль пока нулевая."
+        },
+        {
+          "id": "wt3",
+          "text": "Второй день: цена 1 снова меньше минимальной цены, поэтому обновляем minPrice до 1. До продажи дело не доходит."
+        },
+        {
+          "id": "wt4",
+          "text": "Третий день: цена 5 не ниже минимума. Считаем прибыль: 5 минус 1 равно 4, это больше нуля, поэтому записываем в maxProfit значение 4."
+        },
+        {
+          "id": "wt5",
+          "text": "Четвёртый день: цена 3. Прибыль 3 минус 1 равно 2, это меньше 4, поэтому maxProfit не меняется."
+        },
+        {
+          "id": "wt6",
+          "text": "Пятый день: цена 6. Прибыль 6 минус 1 равно 5, это больше прежнего максимума, поэтому записываем в maxProfit значение 5."
+        },
+        {
+          "id": "wt7",
+          "text": "Последний, шестой день: цена 4. Прибыль 4 минус 1 равно 3, это меньше 5, поэтому максимум не меняется."
+        },
+        {
+          "id": "wt8",
+          "text": "Цикл закончен, возвращаем maxProfit. Ответ — 5: покупаем во второй день по цене 1 и продаём в пятый по цене 6."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 6 из 6 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 6 тестов зелёные. Решение работает на примерах из условия, одном дне, растущих и одинаковых ценах и на границах диапазона."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Best Time to Buy and Sell Stock · LeetCode #121 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход по массиву",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "только minPrice и maxProfit",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "prices[i] − minPrice",
+          "detail": "минимальная цена слева и лучшая прибыль",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "6 тестов: примеры и крайние случаи",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от одного, потому что храним только две переменные. Ключевая идея: для каждого дня считать прибыль от минимальной цены, которую видели раньше."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

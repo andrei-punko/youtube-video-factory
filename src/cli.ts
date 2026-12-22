@@ -1,0 +1,486 @@
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, renameSync } from "node:fs";
+import { cp, mkdir, readFile, rm } from "node:fs/promises";
+import path from "node:path";
+import type { VideoProps } from "../remotion/types.js";
+import { loadScript } from "./content/script.js";
+import { saveProblem } from "./fetch/leetcode.js";
+import { writePackageExtras } from "./package.js";
+import { acquireSlugLock, assertSlug, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "./paths.js";
+import { buildTimeline, toSrt, writeTimelineArtifacts } from "./timeline/build.js";
+import { validateJava } from "./validate/java.js";
+import { loadVoiceConfig, runVoice } from "./voice/tts.js";
+
+function usage() {
+  console.log(`usage: cli <command> [slug] [options]
+
+Commands:
+  fetch <slug>       download problem statement from LeetCode → content/<slug>/
+  generate <slug>    generate script/tests/solution with OpenCode (headless, opencode-go model)
+  validate <slug>    run Maven/JUnit: stub must be RED, solution must be GREEN
+  voice <slug>       synthesize narration (uses voice.json; --config <file>, --manifest <path>)
+  timeline <slug>    build public/props/<slug>.json + content/<slug>/timeline.json
+  render <slug>      render out/<slug>/video.mp4 + thumbnail.png + subtitles.srt (+ flicker check)
+  flicker <slug>     check a rendered video for after-mode transition flicker (--props, --video)
+  build <slug>       voice → timeline → render → flicker check (cached steps are reused; --config <file> overrides voice.json)
+  variant <slug> --config <voice-config.json>
+                     full pipeline for one voice variant:
+                     voice → timeline → render → out/<slug>/variants/<label>/video.mp4
+  check <slug>       schema + reference consistency check for script.json
+  stress <slug>      accentize narration (Silero Stress) + flag stress homographs → content/<slug>/stress/
+  batch <slug...>    process multiple slugs in resource lanes (voice/render/generate), see batch --help`);
+}
+
+const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
+const DEFAULT_RENDER_CONCURRENCY = "8";
+
+function logTimings(slug: string, parts: Record<string, number | undefined>): void {
+  const text = Object.entries(parts)
+    .filter(([, ms]) => ms !== undefined)
+    .map(([name, ms]) => `${name}=${(ms! / 1000).toFixed(1)}s`)
+    .join(" ");
+  console.log(`[timings] ${slug}: ${text}`);
+}
+
+function runRemotion(args: string[], title: string): void {
+  console.log(`$ node ${REMOTION_CLI} ${args.join(" ")}`);
+  const res = spawnSync(process.execPath, [REMOTION_CLI, ...args], { stdio: "inherit" });
+  if (res.status !== 0) throw new Error(`${title} failed with exit code ${res.status}`);
+}
+
+function spawnAsync(cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, {
+      cwd: opts.cwd ?? process.cwd(),
+      env: opts.env ?? process.env,
+      windowsHide: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout?.on("data", (d) => {
+      stdout += d.toString();
+    });
+    child.stderr?.on("data", (d) => {
+      stderr += d.toString();
+    });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+/**
+ * Staging public dir with only audio/<slug> so Remotion copies ~13 MB instead of all 131 MB.
+ * Also isolates parallel renders from audio written by voice jobs of other slugs.
+ */
+async function withRenderPublic<T>(slug: string, outDir: string, fn: (publicDir: string | undefined) => Promise<T>): Promise<T> {
+  const src = path.join("public", "audio", slug);
+  if (!existsSync(src)) return fn(undefined);
+  const staging = path.join(outDir, ".render-public");
+  await rm(staging, { recursive: true, force: true });
+  await mkdir(path.join(staging, "audio"), { recursive: true });
+  await cp(src, path.join(staging, "audio", slug), { recursive: true });
+  try {
+    return await fn(staging);
+  } finally {
+    await rm(staging, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/** Final audio mastering for YouTube: two-pass EBU R128 loudnorm to -16 LUFS (user A/B choice), true peak <= -1.5 dBTP, 48 kHz AAC. */
+async function masterForYouTube(file: string): Promise<{ tmpPath: string; message: string }> {
+  const filter = "loudnorm=I=-16:TP=-1.5:LRA=11";
+  const measure = await spawnAsync("ffmpeg", [
+    "-hide_banner", "-nostats", "-i", file, "-vn", "-af", `${filter}:print_format=json`, "-f", "null", "-",
+  ]);
+  if (measure.code !== 0) throw new Error("audio loudness measurement failed: " + measure.stderr.slice(-400));
+  const matches = [...measure.stderr.matchAll(/\{[\s\S]*?\}/g)].map((m) => m[0]).filter((s) => s.includes("input_i"));
+  if (!matches.length) throw new Error("loudnorm measurement JSON not found");
+  const m = JSON.parse(matches[matches.length - 1]) as Record<string, string>;
+  const filter2 =
+    `${filter}:measured_I=${m.input_i}:measured_LRA=${m.input_lra}:measured_TP=${m.input_tp}` +
+    `:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary`;
+  const tmp = `${file}.master.mp4`;
+  const res = await spawnAsync("ffmpeg", [
+    "-y", "-hide_banner", "-loglevel", "error", "-i", file,
+    "-c:v", "copy", "-af", filter2,
+    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+    "-movflags", "+faststart", tmp,
+  ]);
+  if (res.code !== 0 || !existsSync(tmp)) {
+    await rm(tmp, { force: true }).catch(() => {});
+    throw new Error("YouTube audio mastering failed: " + res.stderr.slice(-400));
+  }
+  return {
+    tmpPath: tmp,
+    message: `[master] YouTube audio: ${file} → -16 LUFS / TP ≤ -1.5 dBTP (measured I=${m.input_i} LUFS, TP=${m.input_tp} dBTP)`,
+  };
+}
+
+function renderVideoFile(opts: { propsPath: string; output: string; concurrency?: string; frames?: string; publicDir?: string }): { remotionMs: number } {
+  const args = [
+    "render",
+    "remotion/index.tsx",
+    "TddVideo",
+    opts.output,
+    `--props=${opts.propsPath}`,
+    `--concurrency=${opts.concurrency ?? DEFAULT_RENDER_CONCURRENCY}`,
+    "--codec=h264",
+    "--crf=18",
+    "--overwrite",
+  ];
+  if (opts.publicDir) args.push(`--public-dir=${opts.publicDir}`);
+  if (opts.frames) args.push(`--frames=${opts.frames}`);
+  const t0 = Date.now();
+  runRemotion(args, "remotion render");
+  return { remotionMs: Date.now() - t0 };
+}
+
+async function renderThumbnail(propsPath: string, outDir: string, publicDir?: string): Promise<void> {
+  const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+  const title = props.scenes[0];
+  const frame = title.startFrame + Math.floor(title.durationFrames * 0.5);
+  console.log(`[thumbnail] frame ${frame}`);
+  const args = ["still", "remotion/index.tsx", "TddVideo", path.join(outDir, "thumbnail.png"), `--frame=${frame}`, `--props=${propsPath}`, "--overwrite"];
+  if (publicDir) args.push(`--public-dir=${publicDir}`);
+  const res = await spawnAsync(process.execPath, [REMOTION_CLI, ...args]);
+  if (res.code !== 0) console.warn("[thumbnail] render failed, continuing without thumbnail");
+}
+
+/** Visual regression check: after-mode state transitions must be instant snaps, not crossfade/flicker. */
+async function checkFlicker(videoPath: string, propsPath: string): Promise<void> {
+  const py = venvPython();
+  const script = path.join("scripts", "check_flicker.py");
+  if (!existsSync(py) || !existsSync(script)) throw new Error("flicker check requires .venv and scripts/check_flicker.py");
+  const res = await spawnAsync(py, [script, "--props", propsPath, "--video", videoPath], {
+    env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+  });
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.code !== 0) {
+    if (res.stderr) process.stderr.write(res.stderr);
+    throw new Error(`flicker check failed for ${videoPath}`);
+  }
+}
+
+/** Run audio mastering, thumbnail, srt and flicker concurrently, then atomically swap in the mastered video. */
+async function runPostRender(opts: {
+  output: string;
+  outDir: string;
+  propsPath: string;
+  publicDir?: string;
+  thumbnail: boolean;
+  flicker: boolean;
+  srt?: string;
+}): Promise<{ masterMs: number; thumbnailMs?: number; srtMs?: number; flickerMs?: number; postMs: number }> {
+  const started = Date.now();
+  let masterMs = 0;
+  let thumbnailMs: number | undefined;
+  let srtMs: number | undefined;
+  let flickerMs: number | undefined;
+  let master: { tmpPath: string; message: string } | undefined;
+  const tasks: Promise<void>[] = [];
+
+  tasks.push(
+    (async () => {
+      const t = Date.now();
+      try {
+        master = await masterForYouTube(opts.output);
+      } finally {
+        masterMs = Date.now() - t;
+      }
+    })(),
+  );
+  if (opts.srt !== undefined) {
+    const srt = opts.srt;
+    tasks.push(
+      (async () => {
+        const t = Date.now();
+        try {
+          await writeFileAtomic(path.join(opts.outDir, "subtitles.srt"), srt);
+        } finally {
+          srtMs = Date.now() - t;
+        }
+      })(),
+    );
+  }
+  if (opts.thumbnail) {
+    tasks.push(
+      (async () => {
+        const t = Date.now();
+        try {
+          await renderThumbnail(opts.propsPath, opts.outDir, opts.publicDir);
+        } finally {
+          thumbnailMs = Date.now() - t;
+        }
+      })(),
+    );
+  }
+  if (opts.flicker) {
+    tasks.push(
+      (async () => {
+        const t = Date.now();
+        try {
+          await checkFlicker(opts.output, opts.propsPath);
+        } finally {
+          flickerMs = Date.now() - t;
+        }
+      })(),
+    );
+  }
+
+  const settled = await Promise.allSettled(tasks);
+  const errors = settled.filter((s): s is PromiseRejectedResult => s.status === "rejected").map((s) => s.reason);
+  if (master) {
+    renameSync(master.tmpPath, opts.output);
+    console.log(master.message);
+  }
+  if (errors.length) throw errors[0];
+  return { masterMs, thumbnailMs, srtMs, flickerMs, postMs: Date.now() - started };
+}
+
+async function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const opt = (name: string): string | undefined => {
+    const eq = rest.find((a) => a.startsWith(name + "="));
+    if (eq) return eq.slice(name.length + 1);
+    const i = rest.indexOf(name);
+    if (i >= 0 && i + 1 < rest.length && !rest[i + 1].startsWith("--")) return rest[i + 1];
+    return undefined;
+  };
+  const hasFlag = (name: string) => rest.includes(name);
+  const KNOWN_COMMANDS = new Set([
+    "fetch",
+    "generate",
+    "validate",
+    "voice",
+    "timeline",
+    "render",
+    "flicker",
+    "build",
+    "variant",
+    "check",
+    "stress",
+    "batch",
+  ]);
+  const MUTATING_COMMANDS = new Set(["fetch", "generate", "validate", "voice", "timeline", "render", "stress", "build", "variant"]);
+  if (!cmd || !KNOWN_COMMANDS.has(cmd)) {
+    usage();
+    if (cmd) process.exitCode = 1;
+    return;
+  }
+  if (cmd === "batch") {
+    const { runBatch } = await import("./batch.js");
+    const code = await runBatch(rest);
+    if (code) process.exitCode = code;
+    return;
+  }
+  const slugArg = rest[0] && !rest[0].startsWith("--") ? rest[0] : undefined;
+  if (!slugArg) {
+    console.error("missing <slug>");
+    usage();
+    process.exitCode = 1;
+    return;
+  }
+  const slug = assertSlug(slugArg);
+  const paths = slugPaths(slug);
+  const lock = MUTATING_COMMANDS.has(cmd) ? acquireSlugLock(slug) : undefined;
+
+  try {
+    await runCommand();
+  } finally {
+    lock?.release();
+  }
+
+  async function runCommand(): Promise<void> {
+    if (cmd === "fetch") {
+      const p = await saveProblem(slug, "content");
+      console.log(`${p.questionId}. ${p.title} [${p.difficulty}] → content/${slug}/problem.json, statement.md`);
+      return;
+    }
+
+    if (cmd === "check") {
+      const script = await loadScript("content", slug);
+      let total = 0;
+      for (const s of script.scenes) {
+        total += s.segments.length;
+        console.log(`${(s.id ?? s.type).padEnd(12)} ${s.type.padEnd(9)} segments=${s.segments.length}`);
+      }
+      console.log(`OK: ${script.scenes.length} scenes, ${total} narration segments`);
+      return;
+    }
+
+    if (cmd === "stress") {
+      const res = spawnSync(
+        venvPython(),
+        ["scripts/stress_lint.py", "--script", paths.scriptPath, "--out-dir", path.join(paths.contentRoot, "stress")],
+        { stdio: "inherit", env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
+      );
+      if (res.status !== 0) process.exitCode = res.status ?? 1;
+      return;
+    }
+
+    if (cmd === "validate") {
+      const result = await validateJava({ slug, contentDir: "content", runnerDir: "runner" });
+      console.log("JDK:", result.jdkHome);
+      console.log("RED  :", JSON.stringify(result.red.summary), "exit", result.red.exitCode);
+      console.log("GREEN:", JSON.stringify(result.green.summary), "exit", result.green.exitCode);
+      console.log("OK:", result.ok, result.problems);
+      if (!result.ok) process.exitCode = 2;
+      return;
+    }
+
+    if (cmd === "generate") {
+      const { generateWithOpenCode } = await import("./generate/opencode.js");
+      const res = await generateWithOpenCode({ slug, contentDir: "content", projectRoot: process.cwd(), fix: !hasFlag("--no-fix") });
+      console.log(JSON.stringify(res, null, 2));
+      if (!res.ok) process.exitCode = 2;
+      return;
+    }
+
+    if (cmd === "voice") {
+      const cfg = await loadVoiceConfig(opt("--config") ?? process.env.VOICE_CONFIG ?? "voice.json");
+      console.log(`[voice] engine=${cfg.engine} label=${cfg.label}`);
+      await runVoice({ slug, config: cfg, manifestPath: opt("--manifest") });
+      return;
+    }
+
+    if (cmd === "timeline") {
+      const result = await buildTimeline({ slug, manifestPath: opt("--manifest") });
+      const outDir = opt("--out-dir");
+      const propsOut = opt("--props");
+      const artifacts = await writeTimelineArtifacts(result, { slug, outDir, propsOut, writeSrt: true });
+      const pkg = await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
+      console.log("package:", pkg.descriptionPath);
+      console.log(`timeline: ${result.props.scenes.length} scenes, ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
+      for (const s of result.props.scenes) {
+        console.log(`  ${s.id.padEnd(12)} ${String(s.startFrame).padStart(6)} → ${String(s.startFrame + s.durationFrames).padStart(6)} (${(s.durationFrames / result.props.fps).toFixed(1)}s)`);
+      }
+      console.log("artifacts:", artifacts);
+      return;
+    }
+
+    if (cmd === "render") {
+      const outDir = opt("--out-dir") ?? paths.outDir;
+      await mkdir(outDir, { recursive: true });
+      const propsPath = opt("--props") ?? paths.propsPath;
+      if (!existsSync(propsPath)) throw new Error(`${propsPath} is missing — run \`timeline\` first`);
+      const frames = opt("--frames");
+      const output = frames ? path.join(outDir, "preview.mp4") : path.join(outDir, "video.mp4");
+      await withRenderPublic(slug, outDir, async (publicDir) => {
+        const renderTiming = renderVideoFile({ propsPath, output, concurrency: opt("--concurrency"), frames, publicDir });
+        await writeFileAtomic(path.join(outDir, "render-last.log"), `rendered ${output} at ${new Date().toISOString()}\n`);
+        console.log("video:", output);
+        if (!frames) {
+          const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+          const post = await runPostRender({
+            output,
+            outDir,
+            propsPath,
+            publicDir,
+            thumbnail: true,
+            flicker: true,
+            srt: toSrt(props.narration, props.fps),
+          });
+          logTimings(slug, {
+            remotion: renderTiming.remotionMs,
+            master: post.masterMs,
+            thumbnail: post.thumbnailMs,
+            srt: post.srtMs,
+            flicker: post.flickerMs,
+            post: post.postMs,
+          });
+        } else {
+          logTimings(slug, { remotion: renderTiming.remotionMs });
+        }
+      });
+      return;
+    }
+
+    if (cmd === "flicker") {
+      const propsPath = opt("--props") ?? paths.propsPath;
+      const videoPath = opt("--video") ?? path.join(paths.outDir, "video.mp4");
+      await checkFlicker(videoPath, propsPath);
+      return;
+    }
+
+    if (cmd === "build") {
+      if (!hasFlag("--skip-voice")) {
+        const cfg = await loadVoiceConfig(opt("--config") ?? process.env.VOICE_CONFIG ?? "voice.json");
+        console.log(`[voice] engine=${cfg.engine} label=${cfg.label}`);
+        await runVoice({ slug, config: cfg });
+      }
+      const result = await buildTimeline({ slug });
+      const artifacts = await writeTimelineArtifacts(result, { slug, writeSrt: true });
+      const outDir = paths.outDir;
+      await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
+      console.log(`timeline: ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
+      if (hasFlag("--no-render")) return;
+      await mkdir(outDir, { recursive: true });
+      const output = path.join(outDir, "video.mp4");
+      await withRenderPublic(slug, outDir, async (publicDir) => {
+        const renderTiming = renderVideoFile({ propsPath: artifacts.propsPath, output, publicDir });
+        console.log("video:", output);
+        const post = await runPostRender({
+          output,
+          outDir,
+          propsPath: artifacts.propsPath,
+          publicDir,
+          thumbnail: true,
+          flicker: true,
+        });
+        logTimings(slug, {
+          remotion: renderTiming.remotionMs,
+          master: post.masterMs,
+          thumbnail: post.thumbnailMs,
+          flicker: post.flickerMs,
+          post: post.postMs,
+        });
+      });
+      return;
+    }
+
+    if (cmd === "variant") {
+      const configPath = opt("--config");
+      if (!configPath) throw new Error("variant requires --config <voice-config.json>");
+      const cfg = await loadVoiceConfig(configPath);
+      const label = sanitizeLabel(opt("--label") ?? cfg.label);
+      const manifestPath = paths.variantManifestPath(label);
+      const propsPath = paths.variantPropsPath(label);
+      const outDir = paths.variantOutDir(label);
+      await mkdir(outDir, { recursive: true });
+      console.log(`[variant] ${label}: engine=${cfg.engine} config=${configPath}`);
+      await runVoice({ slug, config: cfg, manifestPath });
+      const result = await buildTimeline({ slug, manifestPath });
+      await writeTimelineArtifacts(result, { slug, outDir, propsOut: propsPath, writeSrt: true });
+      await writePackageExtras({ slug, propsPath, outDir });
+      console.log(`[variant] ${label}: timeline ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
+      if (hasFlag("--no-render")) return;
+      const output = path.join(outDir, "video.mp4");
+      await withRenderPublic(slug, outDir, async (publicDir) => {
+        const renderTiming = renderVideoFile({ propsPath, output, concurrency: opt("--concurrency"), publicDir });
+        console.log(`[variant] ${label}: video ${output}`);
+        const post = await runPostRender({
+          output,
+          outDir,
+          propsPath,
+          publicDir,
+          thumbnail: false,
+          flicker: true,
+        });
+        logTimings(slug, {
+          remotion: renderTiming.remotionMs,
+          master: post.masterMs,
+          flicker: post.flickerMs,
+          post: post.postMs,
+        });
+      });
+      return;
+    }
+
+    usage();
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

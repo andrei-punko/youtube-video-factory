@@ -1,0 +1,1115 @@
+{
+  "slug": "merge-two-sorted-lists",
+  "title": "Merge Two Sorted Lists",
+  "titleRu": "Слияние двух отсортированных списков",
+  "number": 21,
+  "difficulty": "Easy",
+  "tags": [
+    "Linked List",
+    "Recursion"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #21",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "Linked List",
+          "accent": "cyan"
+        },
+        {
+          "text": "Recursion",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Merge Two Sorted Lists с LeetCode: слияние двух отсортированных связных списков. Сложность Easy, темы: связный список и рекурсия."
+        },
+        {
+          "id": "t2",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и лишь затем решение. В конце сверим результат на реальном запуске."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Даны головы двух отсортированных связных списков list1 и list2. Слейте их в один отсортированный список из тех же узлов и верните его голову.",
+        "body": [
+          "Список должен содержать все исходные узлы, а ссылки нужно переставить так, чтобы значения шли по неубыванию.",
+          "В каждом списке от 0 до 50 узлов, значения от −100 до 100, оба списка отсортированы по неубыванию."
+        ],
+        "note": "Узлы не копируются: переставляем ссылки next."
+      },
+      "examples": [
+        {
+          "input": "list1 = [1,2,4], list2 = [1,3,4]",
+          "output": "[1,1,2,3,4,4]",
+          "explanation": "значения идут по неубыванию: 1, 1, 2, 3, 4, 4",
+          "atSegment": "st2"
+        },
+        {
+          "input": "list1 = [], list2 = []",
+          "output": "[]",
+          "explanation": "оба списка пустые — результат тоже пустой",
+          "atSegment": "st3"
+        },
+        {
+          "input": "list1 = [], list2 = [0]",
+          "output": "[0]",
+          "explanation": "первый список пуст — возвращаем второй как есть",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходят головы двух отсортированных связных списков. Нужно слить их в один отсортированный список из тех же узлов и вернуть его голову."
+        },
+        {
+          "id": "st2",
+          "text": "Пример 1: первый список 1, 2, 4, второй 1, 3, 4. Сравниваем головы и собираем результат: 1, 1, 2, 3, 4, 4."
+        },
+        {
+          "id": "st3",
+          "text": "Пример 2: оба списка пустые. Сливать нечего, поэтому возвращаем пустой список, то есть пустую ссылку."
+        },
+        {
+          "id": "st4",
+          "text": "Пример 3: первый список пустой, второй содержит один узел со значением 0. Ответ — тот же список из одного узла 0."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "sort(list1 + list2)",
+      "footnote": "Оба списка отсортированы заранее — этим стоит воспользоваться.",
+      "cards": [
+        {
+          "title": "Скопировать значения",
+          "text": "Обходим оба списка и складываем все значения в один массив или новый список.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n + m)"
+        },
+        {
+          "title": "Отсортировать",
+          "text": "Сортируем массив и собираем новый связный список из узлов.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "O((n + m) log(n + m))"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Оба списка уже отсортированы. Их можно слить за один проход и не копировать значения.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n + m)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — обойти оба списка и сложить все значения в один массив. Это требует памяти под копию всех элементов."
+        },
+        {
+          "id": "nv2",
+          "text": "Затем сортируем массив и собираем новый связный список. По времени выходит о от n плюс m, умноженное на логарифм от n плюс m."
+        },
+        {
+          "id": "nv3",
+          "text": "Но оба списка отсортированы, и это можно использовать. Давайте сольём их за один проход, не копируя значения и не создавая лишних узлов."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: фиктивный узел и хвост",
+      "subtitle": "list1 = [1, 2, 4], list2 = [1, 3, 4]",
+      "arrayLabel": "result",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "1 → 2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "1 → 3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "dummy",
+              "accent": "amber"
+            }
+          ],
+          "caption": "Старт: фиктивный узел dummy, tail указывает на него, результат пуст."
+        },
+        {
+          "atSegment": "idea2",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "1 → 3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "1 ≤ 1: берём узел из list1, tail.next → 1."
+        },
+        {
+          "atSegment": "idea3",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "2 > 1: берём узел из list2, в результат идёт вторая единица."
+        },
+        {
+          "atSegment": "idea4",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "2 ≤ 3: берём 2 из list1."
+        },
+        {
+          "atSegment": "idea5",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "4 > 3: берём 3 из list2."
+        },
+        {
+          "atSegment": "idea6",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3,
+              4,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "4",
+              "accent": "amber"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 1, 2, 3, 4, 4]",
+              "accent": "green"
+            }
+          ],
+          "caption": "4 ≤ 4: берём 4 из list1, остаток list2 прицепляем целиком."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по первому примеру: первый список 1, 2, 4, второй 1, 3, 4. Заведём фиктивный узел dummy и хвост tail, результат пока пуст."
+        },
+        {
+          "id": "idea2",
+          "text": "Сравниваем головы: 1 и 1. Единица из первого списка меньше или равна, поэтому прицепляем её к tail. Первый список сдвигается на 2, а tail — на первую единицу."
+        },
+        {
+          "id": "idea3",
+          "text": "Теперь головы 2 и 1. Меньше единица из второго списка, прицепляем её к tail. Первый список остаётся на 2, второй сдвигается на 3."
+        },
+        {
+          "id": "idea4",
+          "text": "Сравниваем 2 и 3. Двойка из первого списка меньше или равна, прицепляем её. Первый список сдвигается на 4, второй остаётся на 3."
+        },
+        {
+          "id": "idea5",
+          "text": "Сравниваем 4 и 3. Тройка из второго списка меньше, прицепляем её к tail. Первый список остаётся на 4, второй сдвигается на 4."
+        },
+        {
+          "id": "idea6",
+          "text": "Сравниваем 4 и 4. Четвёрка из первого списка меньше или равна, прицепляем её. Первый список закончился, а остаток второго прицепляем целиком."
+        }
+      ],
+      "stateTiming": "after"
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "list1.val <= list2.val → берём list1",
+      "cards": [
+        {
+          "title": "Фиктивный узел",
+          "text": "dummy держит начало результата, tail — последний узел собранного списка.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "dummy → результат"
+        },
+        {
+          "title": "Инвариант",
+          "text": "Перед tail все узлы идут по неубыванию, а list1 и list2 указывают на первые ещё не взятые узлы.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "tail = граница"
+        },
+        {
+          "title": "Время: O(n + m)",
+          "text": "Каждый узел переносится в результат ровно один раз. Указатели идут только вперёд.",
+          "accent": "cyan",
+          "atSegment": "inv3",
+          "tag": "O(n + m)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "Новые узлы не создаются: только dummy и несколько ссылок. Крайние случаи — пустые списки и одинаковые значения.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "in-place"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем идею. Заведём фиктивный узел dummy и указатель tail на хвост результата. В начале tail указывает на dummy, а результат пуст."
+        },
+        {
+          "id": "inv2",
+          "text": "Инвариант такой: всё левее tail собрано по неубыванию, а list1 и list2 указывают на первые ещё не взятые узлы. Сравниваем их значения."
+        },
+        {
+          "id": "inv3",
+          "text": "По времени — о от n плюс m: каждый узел переносится в результат ровно один раз, а указатели двигаются только вперёд."
+        },
+        {
+          "id": "inv4",
+          "text": "По памяти — о от единицы: новые узлы не создаются, нужен только dummy и несколько ссылок. А крайние случаи проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    private static ListNode build(int... values) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        for (int v : values) {\n            tail.next = new ListNode(v);\n            tail = tail.next;\n        }\n        return dummy.next;\n    }\n\n    private static int[] toArray(ListNode head) {\n        int size = 0;\n        for (ListNode cur = head; cur != null; cur = cur.next) {\n            size++;\n        }\n        int[] result = new int[size];\n        int i = 0;\n        for (ListNode cur = head; cur != null; cur = cur.next) {\n            result[i++] = cur.val;\n        }\n        return result;\n    }\n\n    @Test\n    void example1_interleaved() {\n        assertArrayEquals(new int[] {1, 1, 2, 3, 4, 4},\n            toArray(solution.mergeTwoLists(build(1, 2, 4), build(1, 3, 4))));\n    }\n\n    @Test\n    void example2_bothEmpty() {\n        assertNull(solution.mergeTwoLists(null, null));\n    }\n\n    @Test\n    void example3_firstEmpty() {\n        assertArrayEquals(new int[] {0},\n            toArray(solution.mergeTwoLists(null, build(0))));\n    }\n\n    @Test\n    void secondListEmpty() {\n        assertArrayEquals(new int[] {1, 2},\n            toArray(solution.mergeTwoLists(build(1, 2), null)));\n    }\n\n    @Test\n    void duplicatesAndNegatives() {\n        assertArrayEquals(new int[] {-5, -5, -1, 0, 0, 3},\n            toArray(solution.mergeTwoLists(build(-5, -1, 0), build(-5, 0, 3))));\n    }\n\n    @Test\n    void oneListExhaustedEarly() {\n        assertArrayEquals(new int[] {1, 2, 3, 4, 5, 6, 7},\n            toArray(solution.mergeTwoLists(build(1, 2, 3), build(4, 5, 6, 7))));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "example1_interleaved — пример 1: непустые списки, значения чередуются → все элементы по порядку",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "example2_bothEmpty — пример 2: оба списка пустые → null",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "example3_firstEmpty — пример 3: первый пустой, второй из одного узла → возвращаем второй",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "secondListEmpty — второй пустой → возвращаем первый как есть",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "duplicatesAndNegatives — дубликаты и отрицательные значения → порядок сохраняется",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "oneListExhaustedEarly — первый список короче → остаток второго прицепляется целиком",
+          "accent": "red",
+          "atSegment": "ts6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Добавим вспомогательный метод build: он собирает связный список из переданных значений. Первый тест повторяет пример 1: оба списка непустые, значения чередуются — ждём все элементы по порядку."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест проверяет пример 2: оба списка пустые. Метод должен вернуть пустую ссылку."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — пример 3: первый список пустой, второй из одного узла со значением 0. Ожидаем список из одного узла."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — зеркальный крайний случай: первый список непустой, а второй пустой. Ожидаем исходный первый список без изменений."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет одинаковые и отрицательные значения: дубликаты должны сохраниться, а порядок остаться неубывающим."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест: первый список заканчивается раньше второго. Оставшийся хвост второго списка должен прицепиться целиком."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 6 из 6 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. Решения ещё нет: в файле решения пока заглушка — сигнатура метода из условия, а вместо тела стоит выброс исключения о неподдерживаемой операции. Поэтому каждый тест должен упасть."
+        },
+        {
+          "id": "red2",
+          "text": "Все 6 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "class Solution {\n    public ListNode mergeTwoLists(ListNode list1, ListNode list2) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n\n        while (list1 != null && list2 != null) {\n            if (list1.val <= list2.val) {\n                tail.next = list1;\n                list1 = list1.next;\n            } else {\n                tail.next = list2;\n                list2 = list2.next;\n            }\n            tail = tail.next;\n        }\n\n        tail.next = (list1 != null) ? list1 : list2;\n        return dummy.next;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 7,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 8,
+          "toLine": 10,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 11,
+          "toLine": 13,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 14,
+          "toLine": 16,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 17,
+          "toLine": 20,
+          "atSegment": "sol6"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Фиктивный узел",
+          "detail": "dummy = new ListNode(0), tail = dummy",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Цикл слияния",
+          "detail": "while (list1 != null && list2 != null)",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Берём из list1",
+          "detail": "list1.val <= list2.val",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Берём из list2",
+          "detail": "иначе tail.next = list2",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Сдвигаем tail",
+          "detail": "tail = tail.next",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Остаток и ответ",
+          "detail": "return dummy.next",
+          "atSegment": "sol6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Начинаем с фиктивного узла dummy и указателя tail. Dummy нужен, чтобы не обрабатывать голову результата как особый случай."
+        },
+        {
+          "id": "sol2",
+          "text": "Пока оба списка не пусты, сравниваем значения их голов. Цикл идёт до момента, когда один из списков закончится."
+        },
+        {
+          "id": "sol3",
+          "text": "Если значение в list1 меньше или равно значению в list2, прицепляем узел из list1 к tail и сдвигаем list1 вперёд."
+        },
+        {
+          "id": "sol4",
+          "text": "Иначе прицепляем к tail узел из list2 и сдвигаем list2 вперёд. Так мы всегда берём меньший из двух доступных узлов."
+        },
+        {
+          "id": "sol5",
+          "text": "После каждого шага сдвигаем tail на только что добавленный узел. Он всегда указывает на последний узел результата."
+        },
+        {
+          "id": "sol6",
+          "text": "Когда цикл закончился, прицепляем к tail остаток непустого списка целиком. Возвращаем dummy.next — это и есть голова ответа."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "list1 = [1, 2, 4], list2 = [1, 3, 4]",
+      "arrayLabel": "result",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "class Solution {\n    public ListNode mergeTwoLists(ListNode list1, ListNode list2) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n\n        while (list1 != null && list2 != null) {\n            if (list1.val <= list2.val) {\n                tail.next = list1;\n                list1 = list1.next;\n            } else {\n                tail.next = list2;\n                list2 = list2.next;\n            }\n            tail = tail.next;\n        }\n\n        tail.next = (list1 != null) ? list1 : list2;\n        return dummy.next;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 3,
+            "to": 4,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 7,
+            "to": 9,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 11,
+            "to": 12,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 11,
+            "to": 12,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 17,
+            "to": 18,
+            "atSegment": "wt7"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "1 → 2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "1 → 3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "dummy",
+              "accent": "amber"
+            }
+          ],
+          "caption": "dummy и tail указывают на фиктивный узел; результат пуст."
+        },
+        {
+          "atSegment": "wt2",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "1 → 3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "1 ≤ 1: tail.next → узел 1 из list1; list1 → 2, tail → 1."
+        },
+        {
+          "atSegment": "wt3",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "2 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "2 > 1: tail.next → узел 1 из list2; list2 → 3, tail → 1."
+        },
+        {
+          "atSegment": "wt4",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "3 → 4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "2 ≤ 3: tail.next → узел 2 из list1; list1 → 4, tail → 2."
+        },
+        {
+          "atSegment": "wt5",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "3",
+              "accent": "amber"
+            }
+          ],
+          "caption": "4 > 3: tail.next → узел 3 из list2; list2 → 4, tail → 3."
+        },
+        {
+          "atSegment": "wt6",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "4",
+              "accent": "amber"
+            }
+          ],
+          "caption": "4 ≤ 4: tail.next → узел 4 из list1; list1 → null, tail → 4."
+        },
+        {
+          "atSegment": "wt7",
+          "linkedList": {
+            "title": "dummy → result",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3,
+              4,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "violet"
+              },
+              {
+                "index": 6,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "violet"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "tail",
+              "value": "4",
+              "accent": "amber"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 1, 2, 3, 4, 4]",
+              "accent": "green"
+            }
+          ],
+          "caption": "tail.next → остаток list2; return dummy.next → [1, 1, 2, 3, 4, 4]."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на первом примере: первый список 1, 2, 4, второй 1, 3, 4. Изначально dummy и tail указывают на фиктивный узел, результат пуст."
+        },
+        {
+          "id": "wt2",
+          "text": "Сравниваем головы: 1 и 1. Единица из первого списка меньше или равна, поэтому прицепляем её к tail. Первый список сдвигается на 2, а tail — на первую единицу."
+        },
+        {
+          "id": "wt3",
+          "text": "Теперь головы 2 и 1. Меньше единица из второго списка, прицепляем её к tail. Первый список остаётся на 2, второй сдвигается на 3."
+        },
+        {
+          "id": "wt4",
+          "text": "Сравниваем 2 и 3. Двойка из первого списка меньше или равна, прицепляем её. Первый список сдвигается на 4, второй остаётся на 3."
+        },
+        {
+          "id": "wt5",
+          "text": "Сравниваем 4 и 3. Тройка из второго списка меньше, прицепляем её к tail. Первый список остаётся на 4, второй сдвигается на 4."
+        },
+        {
+          "id": "wt6",
+          "text": "Сравниваем 4 и 4. Четвёрка из первого списка меньше или равна, прицепляем её. Первый список закончился, во втором остался один узел 4."
+        },
+        {
+          "id": "wt7",
+          "text": "Цикл завершён: первый список пуст. Прицепляем остаток второго списка целиком и возвращаем ссылку из dummy. Получаем 1, 1, 2, 3, 4, 4."
+        }
+      ],
+      "stateTiming": "after"
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 6 из 6 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 6 тестов зелёные. Решение прошло примеры из условия, пустые списки, одинаковые и отрицательные значения, а также случай, когда один список закончился раньше."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Merge Two Sorted Lists · LeetCode #21 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n + m)",
+          "detail": "каждый узел переносится один раз",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "новые узлы не создаются, только dummy и ссылки",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "dummy + tail",
+          "detail": "прицепляем меньшую голову и двигаем указатель",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "6 тестов: примеры, пустые списки, дубликаты и отрицательные значения",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от n плюс m, память — о от единицы. Ключевая идея: фиктивный узел dummy и указатель tail, к которому мы прицепляем меньшую из двух голов."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

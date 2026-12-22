@@ -1,0 +1,1342 @@
+{
+  "slug": "valid-parentheses",
+  "title": "Valid Parentheses",
+  "titleRu": "Правильные скобки",
+  "number": 20,
+  "difficulty": "Easy",
+  "tags": [
+    "String",
+    "Stack",
+    "Bracket Sequences"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #20",
+          "accent": "violet"
+        },
+        {
+          "text": "Easy",
+          "accent": "green"
+        },
+        {
+          "text": "String",
+          "accent": "cyan"
+        },
+        {
+          "text": "Stack",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Valid Parentheses с LeetCode: проверку правильности скобок. Сложность Easy, темы: строки и стек."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дана строка s только из символов '(', ')', '{', '}', '[' и ']'. Верните true, если строка корректна, и false в противном случае.",
+        "body": [
+          "Открывающая скобка должна закрываться скобкой того же типа.",
+          "Скобки закрываются в правильном порядке: последняя открытая закрывается первой.",
+          "Каждой закрывающей скобке соответствует открывающая того же типа.",
+          "Длина строки от 1 до 10⁴, строка состоит только из скобок '()[]{}'."
+        ],
+        "note": "Подсказка LeetCode: используйте стек."
+      },
+      "examples": [
+        {
+          "input": "s = \"()\"",
+          "output": "true",
+          "explanation": "одна пара круглых скобок",
+          "atSegment": "st2"
+        },
+        {
+          "input": "s = \"()[]{}\"",
+          "output": "true",
+          "explanation": "три пары подряд: круглые, квадратные и фигурные",
+          "atSegment": "st3"
+        },
+        {
+          "input": "s = \"(]\"",
+          "output": "false",
+          "explanation": "открывающая круглая закрывается квадратной — типы не совпали",
+          "atSegment": "st4"
+        },
+        {
+          "input": "s = \"([])\"",
+          "output": "true",
+          "explanation": "вложенные скобки закрываются в обратном порядке",
+          "atSegment": "st5"
+        },
+        {
+          "input": "s = \"([)]\"",
+          "output": "false",
+          "explanation": "закрывающая круглая идёт раньше квадратной — порядок нарушен",
+          "atSegment": "st6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходит строка только из скобок трёх видов: круглых, квадратных и фигурных. Нужно определить, корректна ли она."
+        },
+        {
+          "id": "st2",
+          "text": "Пример 1: строка из двух символов, открывающая и закрывающая круглая скобка. Пара согласована, поэтому ответ — истина."
+        },
+        {
+          "id": "st3",
+          "text": "Пример 2: три пары подряд — круглые, квадратные и фигурные скобки. Каждая открывающая сразу закрывается своей, ответ — истина."
+        },
+        {
+          "id": "st4",
+          "text": "Пример 3: открывающая круглая скобка, а закрывающая квадратная. Типы не совпали, поэтому ответ — ложь."
+        },
+        {
+          "id": "st5",
+          "text": "Пример 4: вложенные скобки. Сначала открывается круглая, внутри квадратная, затем она закрывается, и последней закрывается круглая. Ответ — истина."
+        },
+        {
+          "id": "st6",
+          "text": "Пример 5: круглые скобки открылись, затем квадратные, но закрывается сначала круглая. Нарушен порядок вложенности, ответ — ложь."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "последняя открытая скобка закрывается первой",
+      "footnote": "Стек хранит открытые скобки, которые ещё ждут свою пару.",
+      "cards": [
+        {
+          "title": "Перебор пар",
+          "text": "Ищем подходящую закрывающую для каждой открывающей, вырезаем пару и повторяем. На каждом шаге строка просматривается заново.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n²)"
+        },
+        {
+          "title": "Сколько работы",
+          "text": "Для строки из 10⁴ символов это примерно 10⁸ операций: долго и легко ошибиться с вложенностью.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 10⁸"
+        },
+        {
+          "title": "Стек открытых скобок",
+          "text": "Открывающие скобки кладём в стек, каждая новая ложится поверх предыдущей. Закрывающая должна совпасть с верхней. Один проход — O(n).",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — искать пары и вырезать их из строки, пока строка не опустеет. Работает, но каждый поиск проходит по строке заново."
+        },
+        {
+          "id": "nv2",
+          "text": "Для строки из 10000 символов это примерно 100 миллионов операций. Квадратичное время на больших входах может не уложиться в лимит."
+        },
+        {
+          "id": "nv3",
+          "text": "Открывающие скобки складываем в стек: каждая новая ложится поверх предыдущей. Закрывающая скобка должна совпасть с самой верхней."
+        },
+        {
+          "id": "nv4",
+          "text": "Например, после круглой и квадратной первым закрывается квадратная. Если закрывающая не совпадает с верхней — порядок нарушен."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея со стеком",
+      "subtitle": "s = \"([])\"",
+      "arrayLabel": "s",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Строка «([])»: идём слева направо, стек пока пуст."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "c",
+              "value": "(",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Символ 0 — открывающая круглая скобка: кладём её в стек."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "(",
+              "["
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "c",
+              "value": "[",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Символ 1 — открывающая квадратная: стек растёт, вершина теперь квадратная."
+        },
+        {
+          "atSegment": "idea4a",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "(",
+              "["
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": "]",
+              "accent": "green"
+            },
+            {
+              "label": "действие",
+              "value": "проверка",
+              "accent": "green"
+            }
+          ],
+          "caption": "Символ 2 — закрывающая квадратная: вершина «[» совпадает."
+        },
+        {
+          "atSegment": "idea4b",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": "]",
+              "accent": "green"
+            },
+            {
+              "label": "действие",
+              "value": "pop",
+              "accent": "green"
+            }
+          ],
+          "caption": "Снимаем вершину со стека: осталась круглая."
+        },
+        {
+          "atSegment": "idea5a",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": ")",
+              "accent": "green"
+            },
+            {
+              "label": "действие",
+              "value": "проверка",
+              "accent": "green"
+            }
+          ],
+          "caption": "Символ 3 — закрывающая круглая: вершина «(» совпадает."
+        },
+        {
+          "atSegment": "idea5b",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": ")",
+              "accent": "green"
+            },
+            {
+              "label": "действие",
+              "value": "pop",
+              "accent": "green"
+            }
+          ],
+          "caption": "Снимаем вершину: стек пуст."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "Строка закончилась, стек пуст: все скобки закрыты правильно, ответ true."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Возьмём пример со вложенными скобками: круглая, квадратная, закрывающая квадратная, закрывающая круглая. Идём по строке слева направо и держим стек открытых скобок."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый символ — открывающая круглая скобка. Открывающие скобки просто кладём на вершину стека: теперь там одна круглая."
+        },
+        {
+          "id": "idea3",
+          "text": "Второй символ — открывающая квадратная скобка. Тоже кладём её в стек. Теперь на вершине квадратная, а под ней круглая."
+        },
+        {
+          "id": "idea4a",
+          "text": "Третий символ — закрывающая квадратная. Смотрим на вершину стека: там квадратная, значит пара верная."
+        },
+        {
+          "id": "idea4b",
+          "text": "Снимаем её с вершины — в стеке осталась круглая."
+        },
+        {
+          "id": "idea5a",
+          "text": "Четвёртый символ — закрывающая круглая. На вершине круглая, снова совпадение."
+        },
+        {
+          "id": "idea5b",
+          "text": "Снимаем её — и стек становится пустым."
+        },
+        {
+          "id": "idea6",
+          "text": "Строка закончилась, стек пуст — значит все скобки закрыты правильно. Возвращаем истину. Если бы стек остался непустым, ответ был бы ложью."
+        }
+      ],
+      "stateTiming": "after"
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "stack.peek() == открывающая для текущей закрывающей",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "В стеке лежат только открытые скобки, которые ещё ждут пару, в порядке открытия: вершина — самая последняя.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "LIFO"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Каждый символ обрабатывается один раз: push, peek и pop для ArrayDeque выполняются за O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(n)",
+          "text": "В худшем случае строка состоит из одних открывающих скобок, и в стек попадут все n символов.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Лишняя закрывающая при пустом стеке, незакрытые открывающие в конце и посторонний символ в строке.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Инвариант простой: в стеке лежат открытые скобки, которые ещё ждут свою закрывающую, и вершина — самая последняя из них. Поэтому закрывающая всегда должна совпадать именно с вершиной."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эн: каждый символ мы обрабатываем один раз, а операции со стеком выполняются за константное время."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от эн: в худшем случае все символы открывающие, и стек вырастет до размера строки. Для строки из 10000 символов это совсем немного."
+        },
+        {
+          "id": "inv4",
+          "text": "Не забываем про крайние случаи: закрывающая скобка при пустом стеке, незакрытые открывающие в конце и посторонний символ, которого по условию быть не должно. Его мы тоже проверим тестом."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1And2_simplePairs() {\n        assertTrue(solution.isValid(\"()\"));\n        assertTrue(solution.isValid(\"()[]{}\"));\n    }\n\n    @Test\n    void example3_wrongType() {\n        assertFalse(solution.isValid(\"(]\"));\n    }\n\n    @Test\n    void example4_nested() {\n        assertTrue(solution.isValid(\"([])\"));\n    }\n\n    @Test\n    void example5_wrongOrder() {\n        assertFalse(solution.isValid(\"([)]\"));\n    }\n\n    @Test\n    void unclosedAndStrayClosing() {\n        assertFalse(solution.isValid(\"([{\"));\n        assertFalse(solution.isValid(\")(\"));\n    }\n\n    @Test\n    void invalidCharacterThrows() {\n        assertThrows(IllegalArgumentException.class,\n            () -> solution.isValid(\"(a)\"));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Простые примеры из условия — одна пара и несколько пар подряд → true",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Разные типы скобок в паре → false",
+          "accent": "amber",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Вложенные скобки закрываются по порядку → true",
+          "accent": "green",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Перепутанный порядок закрытия → false",
+          "accent": "blue",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Крайние случаи: незакрытые скобки и лишняя закрывающая → false",
+          "accent": "violet",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Защитная ветка: посторонний символ → исключение о недопустимом аргументе",
+          "accent": "red",
+          "atSegment": "ts6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и лишь затем решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Контракт известен: метод isValid принимает строку и возвращает логическое значение. Первый тест проверяет два простых примера: одна пара круглых скобок и три пары подряд."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест — пример 3: открывающая круглая скобка, а закрывающая квадратная. Типы не совпадают, поэтому метод должен вернуть ложь."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест проверяет пример 4: вложенная пара. Круглая скобка открывается, внутри квадратная, затем обе закрываются по порядку. Ожидаем истину."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — пример 5: круглые и квадратные скобки перепутаны по порядку. Закрывающая круглая не совпадает с вершиной, поэтому ожидаем ложь."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест — крайние случаи: незакрытые открывающие скобки и лишняя закрывающая в самом начале. В обоих случаях ответ должен быть ложью."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест проверяет защитную ветку: если в строке встретился посторонний символ, метод должен бросить исключение о недопустимом аргументе. По ограничениям такого входа не будет, но код должен быть надёжным."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 6 из 6 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. Решения ещё нет: в файле решения пока заглушка — сигнатура метода из условия, а вместо тела стоит выброс исключения о неподдерживаемой операции. Поэтому каждый тест должен упасть."
+        },
+        {
+          "id": "red2",
+          "text": "Все 6 тестов падают: пять с ошибкой и один с проваленной проверкой исключения. Это красная фаза TDD — тесты действительно проверяют будущее решение."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public boolean isValid(String s) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : s.toCharArray()) {\n            int idx = \"()[]{}\".indexOf(c);\n            if (idx < 0) {\n                throw new IllegalArgumentException(\"Unexpected character: \" + c);\n            }\n            if (idx % 2 == 0) {\n                stack.push(c);\n            } else if (stack.isEmpty() || stack.pop() != \"()[]{}\".charAt(idx - 1)) {\n                return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 6,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 7,
+          "toLine": 8,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 9,
+          "toLine": 11,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 12,
+          "toLine": 13,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 14,
+          "toLine": 20,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Стек",
+          "detail": "Deque<Character> stack = new ArrayDeque<>()",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Один проход",
+          "detail": "for (char c : s.toCharArray()), ищем idx",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Защитная ветка",
+          "detail": "неизвестный символ → IllegalArgumentException",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Открывающая скобка",
+          "detail": "чётный idx → stack.push(c)",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Закрывающая скобка",
+          "detail": "pop() и сверка с парой; в конце stack.isEmpty()",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Создаём пустой стек на основе ArrayDeque. В нём будем хранить открытые скобки, которые ещё ждут свою пару."
+        },
+        {
+          "id": "sol2",
+          "text": "Идём по символам строки циклом. Для каждого символа находим его позицию в строке из шести скобок: круглые, квадратные, фигурные."
+        },
+        {
+          "id": "sol3",
+          "text": "Если позиция отрицательная, значит символ не из нашего набора. Это защитная ветка: бросаем исключение о недопустимом символе."
+        },
+        {
+          "id": "sol4",
+          "text": "У открывающих скобок позиция чётная: ноль, два или четыре. Просто кладём такую скобку на вершину стека."
+        },
+        {
+          "id": "sol5",
+          "text": "У закрывающих позиция нечётная. Если стек пуст или снятая вершина не совпадает с нужной открывающей, возвращаем ложь. Иначе снимаем скобку и идём дальше. В конце проверяем, что стек пуст."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "s = \"([])\"",
+      "arrayLabel": "s",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public boolean isValid(String s) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : s.toCharArray()) {\n            int idx = \"()[]{}\".indexOf(c);\n            if (idx < 0) {\n                throw new IllegalArgumentException(\"Unexpected character: \" + c);\n            }\n            if (idx % 2 == 0) {\n                stack.push(c);\n            } else if (stack.isEmpty() || stack.pop() != \"()[]{}\".charAt(idx - 1)) {\n                return false;\n            }\n        }\n        return stack.isEmpty();\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 7,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt4a"
+          },
+          {
+            "from": 14,
+            "to": 16,
+            "atSegment": "wt4a"
+          },
+          {
+            "from": 14,
+            "to": 16,
+            "atSegment": "wt4b"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt5a"
+          },
+          {
+            "from": 14,
+            "to": 16,
+            "atSegment": "wt5a"
+          },
+          {
+            "from": 14,
+            "to": 16,
+            "atSegment": "wt5b"
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "atSegment": "wt6"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Строка «([])»: стек пуст, начинаем с i = 0."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "c",
+              "value": "(",
+              "accent": "violet"
+            },
+            {
+              "label": "idx",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "idx = 0 (чётный) → stack.push('(')."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "(",
+              "["
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "c",
+              "value": "[",
+              "accent": "cyan"
+            },
+            {
+              "label": "idx",
+              "value": "2",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "idx = 2 (чётный) → stack.push('[')."
+        },
+        {
+          "atSegment": "wt4a",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "(",
+              "["
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": "]",
+              "accent": "green"
+            },
+            {
+              "label": "idx",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "нужная",
+              "value": "[",
+              "accent": "green"
+            }
+          ],
+          "caption": "idx = 3 → нужная открывающая «[» совпадает с вершиной."
+        },
+        {
+          "atSegment": "wt4b",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": "]",
+              "accent": "green"
+            },
+            {
+              "label": "idx",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "нужная",
+              "value": "[",
+              "accent": "green"
+            }
+          ],
+          "caption": "stack.pop(): снимаем «[», в стеке осталась круглая."
+        },
+        {
+          "atSegment": "wt5a",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "("
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": ")",
+              "accent": "green"
+            },
+            {
+              "label": "idx",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "нужная",
+              "value": "(",
+              "accent": "green"
+            }
+          ],
+          "caption": "idx = 1 → нужная открывающая «(» совпадает с вершиной."
+        },
+        {
+          "atSegment": "wt5b",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "c",
+              "value": ")",
+              "accent": "green"
+            },
+            {
+              "label": "idx",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "нужная",
+              "value": "(",
+              "accent": "green"
+            }
+          ],
+          "caption": "stack.pop(): снимаем «(», стек пуст."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              "(",
+              "[",
+              "]",
+              ")"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "ответ",
+              "value": "true",
+              "accent": "green"
+            }
+          ],
+          "caption": "Стек пуст → return true."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на примере «([])». Изначально стек пуст, а индекс i равен нулю. Начинаем перебирать символы строки."
+        },
+        {
+          "id": "wt2",
+          "text": "Шаг первый: i равен нулю, символ — открывающая круглая скобка. Позиция в наборе скобок чётная, поэтому кладём её в стек."
+        },
+        {
+          "id": "wt3",
+          "text": "Шаг второй: i равен единице, символ — открывающая квадратная скобка. Её позиция тоже чётная, кладём в стек. Теперь на вершине квадратная."
+        },
+        {
+          "id": "wt4a",
+          "text": "Шаг третий: i равен двум, символ — закрывающая квадратная скобка. Проверяем вершину: там квадратная, совпадение."
+        },
+        {
+          "id": "wt4b",
+          "text": "Убираем квадратную из стека: на вершине теперь круглая."
+        },
+        {
+          "id": "wt5a",
+          "text": "Шаг четвёртый: i равен трём, символ — закрывающая круглая скобка. На вершине круглая, снова совпадение."
+        },
+        {
+          "id": "wt5b",
+          "text": "Убираем круглую из стека — он становится пустым."
+        },
+        {
+          "id": "wt6",
+          "text": "Цикл завершён. Все четыре символа обработаны, стек пуст, значит метод возвращает истину. На этом трассировка закончена."
+        }
+      ],
+      "stateTiming": "after"
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "mvn -Dtest=SolutionTest test",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 6 из 6 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат выполнения."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 6 тестов зелёные. Решение проходит все примеры из условия, крайние случаи с лишними скобками и защитную ветку с исключением для постороннего символа."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Valid Parentheses · LeetCode #20 · Easy",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход, push и pop за O(1)",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(n)",
+          "detail": "в стеке до n открытых скобок",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "стек LIFO",
+          "detail": "закрывающая скобка должна совпасть с вершиной",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "6 тестов: примеры, крайние случаи и исключение",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, память — о от эн. Ключевая идея — стек: открывающие скобки кладём сверху, а закрывающая обязана совпасть с вершиной."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

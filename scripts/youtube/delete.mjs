@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Deletes a video from the channel and cleans up "Deleted video" placeholders
+// that YouTube leaves in playlists after videos.delete.
+//
+// Usage:
+//   npm run youtube-delete -- <videoId>                  # dry run: show video + plan
+//   npm run youtube-delete -- <videoId> --apply          # delete video + clean playlists
+//   npm run youtube-delete -- <videoId> --apply --playlist=PL...   # scan only this playlist
+//
+// Quota: videos.delete 50; cleanup scans playlists (~1 unit per request), playlistItems.delete 50 each.
+// See docs/YOUTUBE.md.
+
+import { getConfig, getAccessToken, apiGet } from "./config.mjs";
+
+function parseCli(argv) {
+  const flags = new Map();
+  const positional = [];
+  for (const a of argv) {
+    if (!a.startsWith("--")) {
+      positional.push(a);
+      continue;
+    }
+    const eq = a.indexOf("=");
+    if (eq < 0) flags.set(a.slice(2), true);
+    else flags.set(a.slice(2, eq), a.slice(eq + 1));
+  }
+  return { flags, positional };
+}
+
+async function listAll(token, url, params) {
+  let items = [];
+  let pageToken = "";
+  do {
+    const b = await apiGet(url, { ...params, maxResults: 50, pageToken: pageToken || undefined }, token);
+    items = items.concat(b.items || []);
+    pageToken = b.nextPageToken || "";
+  } while (pageToken);
+  return items;
+}
+
+async function main() {
+  const { flags, positional } = parseCli(process.argv.slice(2));
+  const videoId = positional[0];
+  if (!videoId) {
+    console.error("Usage: npm run youtube-delete -- <videoId> [--apply] [--playlist=PL...]");
+    process.exit(2);
+  }
+  const apply = flags.has("apply");
+  const cfg = getConfig();
+  const token = await getAccessToken(cfg);
+
+  const info = await apiGet("https://www.googleapis.com/youtube/v3/videos", { part: "snippet,status", id: videoId }, token);
+  const v = (info.items || [])[0];
+  if (v) {
+    console.log("VIDEO:", v.id, "|", v.snippet.title, "| privacy:", v.status.privacyStatus, "| publishedAt:", v.snippet.publishedAt);
+  } else {
+    console.log("VIDEO:", videoId, "- not found on channel (already deleted?)");
+  }
+  console.log("PLAN: delete video" + (v ? "" : " (skip, already gone)") + " and remove its «Deleted video» placeholders from playlists.");
+
+  if (!apply) {
+    console.log("DRY RUN: nothing changed. Re-run with --apply.");
+    return;
+  }
+
+  if (v) {
+    const res = await fetch("https://www.googleapis.com/youtube/v3/videos?id=" + encodeURIComponent(videoId), {
+      method: "DELETE",
+      headers: { authorization: "Bearer " + token },
+    });
+    if (!res.ok && res.status !== 404) {
+      console.log("FAILED videos.delete HTTP " + res.status + ": " + (await res.text()).slice(0, 400));
+      process.exit(1);
+    }
+    console.log("VIDEO DELETED:", videoId, "| HTTP", res.status);
+  }
+
+  // videos.delete leaves an item titled "Deleted video" in every playlist the video was in.
+  let playlists;
+  if (flags.has("playlist")) {
+    const pid = String(flags.get("playlist"));
+    const b = await apiGet("https://www.googleapis.com/youtube/v3/playlists", { part: "snippet,status", id: pid }, token);
+    playlists = b.items || [];
+  } else {
+    playlists = await listAll(token, "https://www.googleapis.com/youtube/v3/playlists", { part: "snippet,status", mine: "true" });
+  }
+
+  let removed = 0;
+  for (const p of playlists) {
+    const items = await listAll(token, "https://www.googleapis.com/youtube/v3/playlistItems", {
+      part: "snippet,contentDetails",
+      playlistId: p.id,
+    });
+    const dead = items.filter((it) => it.contentDetails.videoId === videoId);
+    for (const d of dead) {
+      const r = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?id=" + encodeURIComponent(d.id), {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + token },
+      });
+      if (r.ok) {
+        removed++;
+        console.log("PLAYLIST ITEM REMOVED:", p.snippet.title, "(" + p.id + ")", "| pos:", d.snippet.position, "| title:", JSON.stringify(d.snippet.title));
+      } else {
+        console.log("PLAYLIST ITEM DELETE FAILED:", p.snippet.title, "HTTP", r.status, (await r.text()).slice(0, 200));
+      }
+    }
+  }
+  console.log("CLEANUP DONE: scanned", playlists.length, "playlists, removed", removed, "placeholder item(s) for", videoId);
+}
+
+main().catch((e) => {
+  console.error("FAILED:", e.message);
+  process.exit(1);
+});

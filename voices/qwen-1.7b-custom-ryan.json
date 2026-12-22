@@ -1,0 +1,10 @@
+{
+  "label": "qwen-1.7b-custom-ryan",
+  "engine": "qwen-custom",
+  "qwen": {
+    "model": "models/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    "speaker": "Ryan",
+    "language": "Russian",
+    "instruct": "Спокойный, уверенный голос ведущего технического видео. Естественная русская речь, чёткая дикция, умеренный темп, без лишних эмоций."
+  }
+}
