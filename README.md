@@ -36,7 +36,7 @@ There are **5 finished videos**, all uploaded to YouTube:
 
 **Deleted video:** `longest-substring-without-repeating-characters` — content is ready, the `out/longest-substring-without-repeating-characters/` directory was removed. The other 20 tasks do not have videos yet.
 
-**In progress:** `project-overview` — the project video “YouTube Video Factory — How a task becomes a video” (22 scenes, 14:45). A draft is assembled in `out/project-overview/`, but it needs more work and has not been uploaded to YouTube.
+**In progress:** `project-overview` — the project video “YouTube Video Factory — How a task becomes a video”. A draft is assembled in `out/project-overview/`, but it needs more work and has not been uploaded to YouTube.
 
 Parameters of the finished videos:
 

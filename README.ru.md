@@ -37,7 +37,7 @@
 
 **Видео удалено:** `longest-substring-without-repeating-characters` — контент готов, папка `out/longest-substring-without-repeating-characters/` удалена. У остальных 20 задач видео ещё нет.
 
-**В работе:** `project-overview` — проектное видео «YouTube Video Factory — Как задача превращается в видео» (22 сцены, 14:45). Черновик собран в `out/project-overview/`, требует доработки и на YouTube не загружен.
+**В работе:** `project-overview` — проектное видео «YouTube Video Factory — Как задача превращается в видео». Черновик собран в `out/project-overview/`, требует доработки и на YouTube не загружен.
 
 Параметры готовых роликов:
 
