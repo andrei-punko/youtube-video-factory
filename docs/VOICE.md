@@ -15,7 +15,7 @@ Configured by `voice.json`. The repository default uses the bundled stock Dmitry
     "language": "Russian",
     "refAudio": "voice/stock/dmitry-edge.mp3",
     "refTextFile": "voice/stock/dmitry-edge.txt",
-    "batchSize": 8,
+    "batchSize": 4,
     "dtype": "fp16"
   }
 }
@@ -38,7 +38,7 @@ Measurements on an RTX 3060 12 GB (Qwen clone, `Qwen3-TTS-12Hz-1.7B-Base`): 2 se
 | 4 | fp16 | 8 | 71.8 | 60.30 | 0.84 | 6.72 |
 | **8** | **fp16** | **8** | **71.3** | **39.46** | **0.55** | **9.47** |
 
-WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). The main voice uses `batchSize: 8` and `dtype: fp16`; on a GPU with less memory, reduce `batchSize` to 4 (~6.7 GB). The full report with benchmark commands is in `out/bakeoff/README.md`.
+WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). The main voice uses `batchSize: 4` and `dtype: fp16` (~6.7 GB peak) to keep VRAM headroom on 12-GB cards; `batchSize: 8` peaks at ~9.5 GB and can be tight with the desktop and other GPU processes, so use 8 on GPUs with more memory. The full report with benchmark commands is in `out/bakeoff/README.md`.
 
 **RTF variance.** The 0.55 value from a single run does not reproduce: three repeats of the same 8-segment job on `fp16`/batch 8 gave RTF **0.69 / 0.69 / 0.75** (gen 50.6 / 50.3 / 55.7 s, audio 73.1 / 72.5 / 73.8 s), matching real full runs (0.71–0.77). The reason is stochastic sampling: batch time is determined by the longest sequence in the batch, and durations and spread within the batch vary from run to run. GPU telemetry during generation: temperature 48–49 °C, SM ~1.7 GHz, 58–60 W, utilization ~46% — no throttling, but the GPU is not fully saturated either (sequential autoregressive decoding). For planning, use RTF ~0.69–0.77; batching itself provides the main gain (batch 1 — RTF ~2.8–3.4).
 
@@ -53,7 +53,7 @@ Voice finalization (mp3 conversion and `ffprobe` per segment) runs in a parallel
 | 8 | 7,7,6 | 137.19 | 0.74 | 8.79 |
 | 10 | 10,10 | 120.89 | 0.67 | 10.86 |
 
-`batchSize: 10` is about 12% faster, but on a 12-GB GPU it leaves the OS less than ~1.2 GB VRAM — so `voice.json` stays at **8** (~2.5 GB headroom); 10+ makes sense only on GPUs with more memory.
+`batchSize: 10` is about 12% faster, but on a 12-GB GPU it leaves the OS less than ~1.2 GB VRAM; `batchSize: 8` peaks at ~9.5 GB and can be tight with the desktop and other GPU processes. `voice.json` therefore uses **4** (~6.7 GB peak, RTF ~0.84); 8 and 10 make sense on GPUs with more memory.
 
 **Whisper: `beam_size`** — 10 segments from `binary-search`, `large-v3`, `float16`:
 
