@@ -140,7 +140,3 @@ Uploaded and fully formatted (thumbnail, `standard/ru` subtitles, “Algorithms 
 Deleted drafts/old versions: `wtZmWcxdDlc`, `2C8urbiZAUk`, `V2gkcJock-k`, `PAnIAmqQMW0`, `W9UCOpcVSMM`, `p7B4pkhCZ8w`, `CQtmelPlZAQ`, `2CPj3z9gLfY`, `YiP4U9vgygs`.
 
 Video deleted: `longest-substring-without-repeating-characters` (#3) — content is ready. The other 20 tasks do not have videos yet (content is ready).
-
-## Relation to the old `youtube-promotion`
-
-Materials from previous sessions are in `<local-notes>\` (`RUNBOOK.md`, `upload-video.js`, `upload-log.csv`, `thumb-log.csv`, `token.json`, `client_secret_*.json`, `videos-backup.json`, backups, baseline snapshots, `thumbs/`). This repository is the primary upload tool; `token.json` there is not needed. If you reissue the refresh token (`npm run youtube-auth` here), update `.env` — the old scripts in `youtube-promotion` read their own `token.json` and may lag behind.

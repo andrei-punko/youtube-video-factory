@@ -13,7 +13,7 @@ test("assertSlug validates slug names", () => {
 });
 
 test("sanitizeLabel strips path escape characters", () => {
-  assert.equal(sanitizeLabel("qwen-1.7b-base-clone-andrei"), "qwen-1.7b-base-clone-andrei");
+  assert.equal(sanitizeLabel("qwen-1.7b-base-clone-stock-dmitry"), "qwen-1.7b-base-clone-stock-dmitry");
   assert.equal(sanitizeLabel("../x/y"), "__x_y");
   assert.equal(sanitizeLabel(".."), "_");
   assert.equal(sanitizeLabel(""), "_");

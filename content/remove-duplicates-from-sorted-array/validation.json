@@ -1,6 +1,6 @@
 {
   "slug": "remove-duplicates-from-sorted-array",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T19:18:57.360Z",
   "testClass": "SolutionTest",
   "red": {

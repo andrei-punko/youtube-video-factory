@@ -14,6 +14,7 @@ The repository code and documentation are in English. The sample content under `
 
 - [What is ready](#what-is-ready)
 - [How a video is built](#how-a-video-is-built)
+- [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Documentation](#documentation)
 - [YouTube upload](#youtube-upload)
@@ -39,7 +40,7 @@ There are **5 finished videos**, all uploaded to YouTube:
 
 Parameters of the finished videos:
 
-- **voice** — Qwen clone of Andrei (`qwen-1.7b-base-clone-andrei`);
+- **voice** — Qwen voice clone (author's local reference; not included in the repository);
 - **video** — 1920×1080, 30 fps, H.264 + AAC 48 kHz stereo, `+faststart`;
 - **audio** — mastered to **−16 LUFS**, TP ≤ −1.5 dBTP;
 - **subtitles** are not burned in; `subtitles.srt` next to the video is for YouTube (Russian, original script text with normal spelling, short cues aligned to word timings, up to 44 characters per line);
@@ -65,9 +66,24 @@ A LeetCode breakdown has 11 scenes in TDD style:
 
 **Project videos** (`kind: "project"`) use the same scenes but have no LeetCode badge or tests/solution flow. They support `flow` (pipeline or step-by-step diagram) and `compare` (two columns with a takeaway) scenes, and `description.md` is generated as a regular description with chapters and a repository link. See `content/project-overview` for an example.
 
-## Quick start
+## Requirements
 
-Requirements: Node 24+, Python 3.12 (`.venv`), JDK 21 (looked up via `JDK_HOME` / `JAVA_HOME` / `~/.jdks/*21*`, and on Linux/macOS also `/usr/lib/jvm/*21*` and standard Homebrew paths), Maven, ffmpeg/ffprobe. The Python venv is detected automatically: `.venv/Scripts/python.exe` on Windows and `.venv/bin/python` on Linux/macOS (override with `VOICE_PYTHON`). Local TTS and GPU alignment require an NVIDIA CUDA GPU: **8 GB VRAM or more is recommended** (tested on an RTX 3060 12 GB; see [`docs/VOICE.md`](docs/VOICE.md#models-and-environment) for CPU-mode limitations). On Linux with NVIDIA, `align_whisper.py` loads the CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically. Models take about 12 GB on disk.
+| Component | Requirement | Notes |
+|---|---|---|
+| OS | Windows, Linux, macOS | CI runs on Ubuntu and Windows |
+| Node.js | 24+ | CLI, Remotion, TypeScript tooling |
+| Python | 3.12 in `.venv` | Qwen/Whisper/Silero/edge TTS workers; venv is detected automatically (override with `VOICE_PYTHON`) |
+| Java | JDK 21 | Maven/JUnit validation; looked up via `JDK_HOME`, `JAVA_HOME`, `~/.jdks/*21*`, and on Linux/macOS `/usr/lib/jvm/*21*` / Homebrew paths |
+| Maven | 3.x | `validate` step |
+| ffmpeg / ffprobe | recent | audio conversion, loudness mastering, video post-processing |
+| NVIDIA GPU | optional; **8+ GB VRAM recommended** for local Qwen TTS and GPU alignment | tested on RTX 3060 12 GB; Qwen3-TTS 1.7B peaks at ~4.6 GB, plus faster-whisper large-v3. Rendering, Maven, and timeline work on CPU; Whisper alignment can run on CPU (`align.device: "cpu"`), but slower; `edge-tts` and Silero need no GPU |
+| Disk | ~12 GB for models + space for renders and audio cache | models live in `models/` |
+| RAM | 16 GB+ recommended for parallel renders | benchmarks were run on 64 GB |
+| Network | needed for `npm install`, `fetch`, `generate`, and `edge-tts` | local Qwen/Whisper/Remotion work offline once models and dependencies are installed |
+
+See [`docs/VOICE.md`](docs/VOICE.md#models-and-environment) for model sizes, VRAM details, and CPU-mode limitations. On Linux with NVIDIA, `align_whisper.py` loads CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically.
+
+## Quick start
 
 ```bash
 npm install
@@ -142,6 +158,6 @@ MIT — see [`LICENSE`](LICENSE). Attribution information is in [`NOTICE`](NOTIC
 ## Notes and limitations
 
 - **OpenCode and the generation model (important for billing).** The repository root contains `opencode.json` with `"model": "opencode-go/deepseek-v4.1-flash"` — the default model for any `opencode run` in this directory, tied to the OpenCode Go subscription. The generator also passes `-m opencode-go/deepseek-v4.1-flash` explicitly (`GENERATION_MODEL` in `src/generate/opencode.ts`) and logs the model. It can only be overridden deliberately via `OPENCODE_MODEL`; if the model does not start with `opencode-go/`, the generator warns about pay-as-you-go (OpenCode Zen) and requires `OPENCODE_ALLOW_NON_GO=1`. The `cost` field in events is an estimate based on the model price list, not confirmation of a charge; actual charges are in OpenCode billing. The V2 SDK (`@opencode/sdk`) from Node hit free-model limits / unavailable paid models without credentials, so generation goes through the CLI (the same OpenCode).
-- **JDK.** We do not rely on an inherited `JAVA_HOME`: `findJdk()` checks `JDK_HOME`, then an existing `JAVA_HOME`, then `~/.jdks/*21*` (currently `C:\Users\Andrei\.jdks\corretto-21.0.13.1`).
+- **JDK.** We do not rely on an inherited `JAVA_HOME`: `findJdk()` checks `JDK_HOME`, then an existing `JAVA_HOME`, then `~/.jdks/*21*` (for example, `~/.jdks/corretto-21.0.13.1`).
 - **edge-tts.** Unofficial and unstable; not used for production narration.
 - **Rights.** Only clone your own voice or a voice with explicit consent; Qwen3-TTS weights are Apache 2.0, Silero TTS is covered by the `silero` package license, and XTTS-v2 has a non-commercial license.

@@ -1,6 +1,6 @@
 {
   "slug": "string-to-integer-atoi",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T19:36:06.586Z",
   "testClass": "SolutionTest",
   "red": {

@@ -1,6 +1,6 @@
 {
   "slug": "best-time-to-buy-and-sell-stock",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T18:40:38.415Z",
   "testClass": "SolutionTest",
   "red": {

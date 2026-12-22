@@ -14,6 +14,7 @@
 
 - [Что готово](#что-готово)
 - [Как устроено видео](#как-устроено-видео)
+- [Требования](#требования)
 - [Быстрый старт](#быстрый-старт)
 - [Документация](#документация)
 - [Заливка на YouTube](#заливка-на-youtube)
@@ -40,7 +41,7 @@
 
 Параметры готовых роликов:
 
-- **голос** — Qwen-клон Andrei (`qwen-1.7b-base-clone-andrei`);
+- **голос** — Qwen-клон голоса автора (локальный референс в репозиторий не входит);
 - **видео** — 1920×1080, 30 fps, H.264 + AAC 48 кГц stereo, `+faststart`;
 - **звук** — mastering до **−16 LUFS**, TP ≤ −1.5 dBTP;
 - **субтитры** не запекаются; рядом лежит `subtitles.srt` для YouTube (русский, оригинальный текст сценария с нормальной орфографией, короткие реплики по таймингам слов, до 44 символов в строке);
@@ -66,9 +67,24 @@ LeetCode-разбор — 11 сцен в стиле TDD:
 
 **Проектные видео** (`kind: "project"`) собираются из тех же сцен, но без LeetCode-плашки и сценария с тестами/решением. В них доступны сцены `flow` (пайплайн или пошаговая схема) и `compare` (две колонки с выводом), а `description.md` генерируется как обычное описание с главами и ссылкой на репозиторий. Пример — `content/project-overview`.
 
-## Быстрый старт
+## Требования
 
-Требования: Node 24+, Python 3.12 (`.venv`), JDK 21 (ищется в `JDK_HOME` / `JAVA_HOME` / `~/.jdks/*21*`, а на Linux/macOS также в `/usr/lib/jvm/*21*` и стандартных путях Homebrew), Maven, ffmpeg/ffprobe. Python venv определяется автоматически: `.venv/Scripts/python.exe` на Windows и `.venv/bin/python` на Linux/macOS (переопределяется `VOICE_PYTHON`). Для локального TTS и выравнивания на GPU — NVIDIA CUDA-видеокарта: **рекомендуется от 8 ГБ VRAM** (проверено на RTX 3060 12 ГБ; подробности и ограничения CPU-режима — в [`docs/VOICE.md`](docs/VOICE.md#models-and-environment)). На Linux с NVIDIA `align_whisper.py` сам подгружает CUDA/cuDNN-библиотеки из `torch/lib` и `site-packages/nvidia/*/lib`. Модели занимают ~12 ГБ на диске.
+| Компонент | Требование | Примечания |
+|---|---|---|
+| ОС | Windows, Linux, macOS | CI проверяет Ubuntu и Windows |
+| Node.js | 24+ | CLI, Remotion, TypeScript-инструменты |
+| Python | 3.12 в `.venv` | воркеры Qwen/Whisper/Silero/edge TTS; venv определяется автоматически (переопределяется `VOICE_PYTHON`) |
+| Java | JDK 21 | Maven/JUnit-валидация; ищется в `JDK_HOME`, `JAVA_HOME`, `~/.jdks/*21*`, а на Linux/macOS — в `/usr/lib/jvm/*21*` и путях Homebrew |
+| Maven | 3.x | шаг `validate` |
+| ffmpeg / ffprobe | актуальные | конвертация аудио, loudnorm-мастеринг, постобработка видео |
+| NVIDIA GPU | опционально; **рекомендуется от 8 ГБ VRAM** для локального Qwen TTS и GPU-выравнивания | проверено на RTX 3060 12 ГБ; Qwen3-TTS 1.7B занимает пик ~4,6 ГБ плюс faster-whisper large-v3. Рендер, Maven и timeline работают на CPU; выравнивание Whisper можно запустить на CPU (`align.device: "cpu"`), но медленнее; `edge-tts` и Silero GPU не требуют |
+| Диск | ~12 ГБ под модели + место под рендеры и аудио-кэш | модели лежат в `models/` |
+| RAM | рекомендуется 16 ГБ+ для параллельных рендеров | замеры проводились на 64 ГБ |
+| Сеть | нужна для `npm install`, `fetch`, `generate` и `edge-tts` | локальные Qwen/Whisper/Remotion после установки моделей и зависимостей работают офлайн |
+
+Подробности о размерах моделей, VRAM и ограничениях CPU-режима — в [`docs/VOICE.md`](docs/VOICE.md#models-and-environment). На Linux с NVIDIA `align_whisper.py` сам подгружает CUDA/cuDNN-библиотеки из `torch/lib` и `site-packages/nvidia/*/lib`.
+
+## Быстрый старт
 
 ```bash
 npm install
@@ -143,6 +159,6 @@ MIT — см. [`LICENSE`](LICENSE). Информация об атрибуции
 ## Замечания и ограничения
 
 - **OpenCode и модель генерации (важно для биллинга).** В корне проекта лежит `opencode.json` с `"model": "opencode-go/deepseek-v4.1-flash"` — это дефолтная модель для любых `opencode run` в этой папке, привязанная к подписке OpenCode Go. Дополнительно генератор сам передаёт `-m opencode-go/deepseek-v4.1-flash` (константа `GENERATION_MODEL` в `src/generate/opencode.ts`) и печатает модель в логе. Переопределить её можно только осознанно через `OPENCODE_MODEL`; если модель не начинается с `opencode-go/`, генератор выводит предупреждение про pay-as-you-go (OpenCode Zen) и требует `OPENCODE_ALLOW_NON_GO=1`. Поле `cost` в событиях — расчётная стоимость по прайсу модели, а не подтверждение списания; фактические списания — в биллинге OpenCode. V2 SDK (`@opencode/sdk`) из Node упирался в лимит бесплатной модели/недоступность платных моделей без credentials, поэтому генерация идёт через CLI (тот же OpenCode).
-- **JDK.** В проекте не полагаемся на унаследованный `JAVA_HOME`: `findJdk()` берёт `JDK_HOME`, затем существующий `JAVA_HOME`, затем `~/.jdks/*21*` (сейчас — `C:\Users\Andrei\.jdks\corretto-21.0.13.1`).
+- **JDK.** В проекте не полагаемся на унаследованный `JAVA_HOME`: `findJdk()` берёт `JDK_HOME`, затем существующий `JAVA_HOME`, затем `~/.jdks/*21*` (например, `~/.jdks/corretto-21.0.13.1`).
 - **edge-tts.** Неофициальный и нестабильный; для продакшена озвучки не используется.
 - **Права.** Для клонирования используйте только свой голос или голос с явным согласием; веса Qwen3-TTS — Apache 2.0, Silero TTS — см. лицензию пакета `silero`, XTTS-v2 — некоммерческая лицензия.

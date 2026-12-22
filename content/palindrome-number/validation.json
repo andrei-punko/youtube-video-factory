@@ -1,6 +1,6 @@
 {
   "slug": "palindrome-number",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T19:08:30.379Z",
   "testClass": "SolutionTest",
   "red": {

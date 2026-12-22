@@ -193,9 +193,10 @@ export async function validateJava(opts: {
     if (green.summary.run < 2) problems.push("GREEN phase: expected at least 2 tests");
   }
 
+  const home = os.homedir();
   const result: ValidationResult = {
     slug,
-    jdkHome,
+    jdkHome: jdkHome.startsWith(home) ? "~" + jdkHome.slice(home.length) : jdkHome,
     ranAt: new Date().toISOString(),
     testClass,
     red,

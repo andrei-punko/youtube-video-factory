@@ -1,6 +1,6 @@
 {
   "slug": "single-number",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T19:32:35.214Z",
   "testClass": "SolutionTest",
   "red": {

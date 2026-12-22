@@ -1,6 +1,6 @@
 {
   "slug": "longest-palindromic-substring",
-  "jdkHome": "C:\\Users\\Andrei\\.jdks\\corretto-21.0.13.1",
+  "jdkHome": "~/.jdks/corretto-21.0.13.1",
   "ranAt": "2026-12-21T18:35:02.106Z",
   "testClass": "SolutionTest",
   "red": {
