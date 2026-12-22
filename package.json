@@ -19,6 +19,7 @@
     "@opencode/client": "^2.6.4",
     "@opencode/sdk": "^2.6.4",
     "@remotion/cli": "^4.0.550",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "remotion": "^4.0.550",
