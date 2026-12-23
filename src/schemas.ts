@@ -333,3 +333,54 @@ export type ProblemJson = {
   hints: string[];
   fetchedAt: string;
 };
+
+// ---------- Voice config ----------
+
+export const VoiceConfigSchema = z
+  .object({
+    label: z.string().min(1),
+    engine: z.enum(["edge", "qwen-clone", "qwen-custom", "silero"]),
+    edge: z.object({ voice: z.string().min(1), rate: z.string().optional() }).optional(),
+    qwen: z
+      .object({
+        model: z.string(),
+        speaker: z.string().optional(),
+        language: z.string().optional(),
+        instruct: z.string().optional(),
+        refAudio: z.string().optional(),
+        refTextFile: z.string().optional(),
+        device: z.string().optional(),
+        batchSize: z.number().int().positive().optional(),
+        dtype: z.enum(["bf16", "fp16", "fp32"]).optional(),
+        boundaryGuard: z.boolean().optional(),
+      })
+      .optional(),
+    align: z.object({ device: z.string().optional() }).optional(),
+    silero: z
+      .object({
+        speaker: z.string().min(1),
+        sampleRate: z.number().int().positive().optional(),
+        useManualAccents: z.boolean().optional(),
+      })
+      .optional(),
+  })
+  .passthrough()
+  .superRefine((cfg, ctx) => {
+    const requireField = (ok: unknown, path: (string | number)[], message: string) => {
+      if (!ok) ctx.addIssue({ code: "custom", path, message });
+    };
+    if (cfg.engine === "qwen-clone" || cfg.engine === "qwen-custom") {
+      requireField(cfg.qwen?.model, ["qwen", "model"], `${cfg.engine} requires qwen.model`);
+    }
+    if (cfg.engine === "qwen-clone") {
+      requireField(cfg.qwen?.refAudio, ["qwen", "refAudio"], "qwen-clone requires qwen.refAudio");
+      requireField(cfg.qwen?.refTextFile, ["qwen", "refTextFile"], "qwen-clone requires qwen.refTextFile");
+    }
+    if (cfg.engine === "qwen-custom") {
+      requireField(cfg.qwen?.speaker, ["qwen", "speaker"], "qwen-custom requires qwen.speaker");
+    }
+    if (cfg.engine === "silero") {
+      requireField(cfg.silero?.speaker, ["silero", "speaker"], "silero requires silero.speaker");
+    }
+  });
+export type VoiceConfigInput = z.infer<typeof VoiceConfigSchema>;

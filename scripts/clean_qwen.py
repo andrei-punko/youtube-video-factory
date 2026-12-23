@@ -25,7 +25,7 @@ def atomic_json(path: Path, value: dict) -> None:
     os.replace(tmp, path)
 
 
-def clean_segment(seg: dict) -> dict:
+def clean_segment(seg: dict, clean_rev: int = CLEAN_REV) -> dict:
     audio_path = Path(seg["audio"])
     output_path = Path(seg["output"])
     out_alignment_path = Path(seg["outAlignment"])
@@ -100,7 +100,7 @@ def clean_segment(seg: dict) -> dict:
         "recognized": recognized,
         "wer": wer(seg["text"], recognized),
         "boundaryGuard": {
-            "cleanRev": CLEAN_REV,
+            "cleanRev": clean_rev,
             "sourceDurationMs": source_duration_ms,
             "cutStartMs": start_ms,
             "cutEndMs": end_ms,
@@ -134,11 +134,13 @@ def main() -> None:
     ap.add_argument("--job", required=True)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    segments = json.loads(Path(args.job).read_text(encoding="utf-8"))["segments"]
+    job = json.loads(Path(args.job).read_text(encoding="utf-8"))
+    segments = job["segments"]
+    clean_rev = int(job.get("cleanRev", CLEAN_REV))
     result = {"segments": {}}
     for seg in segments:
         try:
-            result["segments"][seg["id"]] = clean_segment(seg)
+            result["segments"][seg["id"]] = clean_segment(seg, clean_rev)
             info = result["segments"][seg["id"]]
             print(
                 f"CLEAN {seg['id']} cut={info['cutStartMs']}..{info['cutEndMs']}ms "

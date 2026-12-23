@@ -10,6 +10,7 @@ export type { TtsEngine } from "./pronunciation.js";
 import { copyFileAtomic, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
 import {
   AudioManifestSchema,
+  VoiceConfigSchema,
   type AudioManifest,
   type SegmentAudio,
   type WordTiming,
@@ -400,16 +401,28 @@ export function collectSegments(script: { scenes: { segments: SegmentWithId[] }[
   return script.scenes.flatMap((s) => s.segments);
 }
 
+function parseVoiceConfig(raw: unknown, source: string): VoiceConfig {
+  const parsed = VoiceConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("\n - ");
+    throw new Error(`voice config ${source} is invalid:\n - ${issues}`);
+  }
+  return parsed.data as VoiceConfig;
+}
+
 export async function loadVoiceConfig(file = "voice.json", overrides: Partial<VoiceConfig> = {}): Promise<VoiceConfig> {
   let base: VoiceConfig = {
     label: "edge-ru-RU-DmitryNeural",
     engine: "edge",
     edge: { voice: "ru-RU-DmitryNeural", rate: "+0%" },
   };
-  if (existsSync(file)) base = JSON.parse(await readFile(file, "utf8")) as VoiceConfig;
+  if (existsSync(file)) {
+    const raw = JSON.parse(await readFile(file, "utf8"));
+    base = parseVoiceConfig(raw, file);
+  }
   const edge = { ...(base.edge ?? { voice: "ru-RU-DmitryNeural", rate: "+0%" }), ...(overrides.edge ?? {}) };
   const qwen = base.qwen || overrides.qwen ? { ...(base.qwen ?? { model: "" }), ...(overrides.qwen ?? {}) } : undefined;
-  return { ...base, ...overrides, edge, ...(qwen ? { qwen } : {}) };
+  return parseVoiceConfig({ ...base, ...overrides, edge, ...(qwen ? { qwen } : {}) }, file);
 }
 
 export async function runVoice(opts: {
@@ -671,6 +684,7 @@ export async function runVoice(opts: {
           cleanJobPath,
           JSON.stringify(
             {
+              cleanRev: QWEN_CLEAN_REV,
               segments: toClean.map((m) => ({
                 id: m.hash,
                 audio: rawPath(m.hash, "wav"),
