@@ -2,7 +2,7 @@
 
 Everything needed to publish videos from `out/<slug>/` to the **Java coding interview** channel (`UCklWL_zSjeesmnx81aYUCbQ`, uploads playlist `UUklWL_zSjeesmnx81aYUCbQ`) lives in this repository: scripts are in `scripts/youtube/`, connection settings are in `.env` (local, gitignored), and the template is `.env.example`.
 
-The hub playlist **“Algorithms by Topic”** is `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ` (formerly the `leetcode` playlist, renamed; public).
+In the author's channel the hub playlist **“Algorithms by Topic”** is `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ` (formerly the `leetcode` playlist, renamed; public). For your own channel set your playlist in `.env`.
 
 Current channel state (published and scheduled videos) is tracked in [`YOUTUBE_CHANNEL_STATE.md`](YOUTUBE_CHANNEL_STATE.md).
 
@@ -16,21 +16,21 @@ All variables and their defaults are listed in [`ENV.md#youtube`](ENV.md#youtube
 
 - `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` — OAuth 2.0 **Desktop client** from Google Cloud Console (project with YouTube Data API v3 enabled);
 - `YOUTUBE_REFRESH_TOKEN` — long-lived refresh token; issued by `npm run youtube-auth`;
-- `YOUTUBE_PLAYLIST_ID` — playlist to add videos to (`PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ`); override with `--playlist=` or disable with `--no-playlist`;
+- `YOUTUBE_PLAYLIST_ID` — playlist to add videos to (empty in `.env.example`; set your own `PL...`); override with `--playlist=` or disable with `--no-playlist`;
 - `YOUTUBE_CATEGORY_ID`, `YOUTUBE_LANGUAGE`, `YOUTUBE_PRIVACY`, `YOUTUBE_CAPTION_NAME` — optional defaults.
 
 `YOUTUBE_*` process environment variables take precedence over the file. `.env` is **never committed** (`.gitignore`: `.env`, `.env.*`, except `.env.example`).
 
 ### Authorization: `npm run youtube-auth`
 
-The script `scripts/youtube/oauth.mjs` starts `http://localhost:<port>`, opens the Google consent screen, exchanges the code for tokens, and writes `YOUTUBE_REFRESH_TOKEN` to `.env`. Requested scopes:
+The script `scripts/youtube/oauth.mjs` starts a loopback-only server on `http://127.0.0.1:<port>`, opens the Google consent screen, exchanges the code for tokens, and writes `YOUTUBE_REFRESH_TOKEN` to `.env` atomically (owner-only permissions on POSIX). Requested scopes:
 
 - `https://www.googleapis.com/auth/youtube.force-ssl` — video upload, metadata, playlists, subtitles;
 - `https://www.googleapis.com/auth/yt-analytics.readonly` — analytics (kept for compatibility with the old token).
 
 If the OAuth app is in **Testing** mode, the refresh token lives for ~7 days: on `invalid_grant` / `Token has been expired or revoked`, simply run `npm run youtube-auth` again. Exchanging a refresh token for an access token does not consume YouTube Data API quota.
 
-**Platform notes for `youtube-auth`:** on Linux, binding the default port `80` requires root or `CAP_NET_BIND_SERVICE`; as a regular user the script fails with `EACCES`/`SERVER ERROR`. Set `YOUTUBE_OAUTH_PORT=8080` in `.env` (or the process environment) — the script then listens on `http://localhost:8080` and uses that as `redirect_uri`. On a headless Linux machine without `xdg-open`, open the `AUTH_URL` printed by the script manually in a browser; the loopback listener still finishes the exchange. On Windows the default port can normally be used unless it is busy.
+**Platform notes for `youtube-auth`:** on Linux, binding the default port `80` requires root or `CAP_NET_BIND_SERVICE`; as a regular user the script fails with `EACCES`/`SERVER ERROR`. Set `YOUTUBE_OAUTH_PORT=8080` in `.env` (or the process environment) — the script then listens on `http://127.0.0.1:8080` and uses that as `redirect_uri`. On a headless Linux machine without `xdg-open`, open the `AUTH_URL` printed by the script manually in a browser; the loopback listener still finishes the exchange. On Windows the default port can normally be used unless it is busy.
 
 ## Scripts
 

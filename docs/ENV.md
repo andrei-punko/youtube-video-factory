@@ -51,11 +51,11 @@ Read by `scripts/youtube/*` from `.env` (template: `.env.example`); process `YOU
 |---|---|---|
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | — | OAuth 2.0 Desktop client from Google Cloud Console (YouTube Data API v3 enabled) |
 | `YOUTUBE_REFRESH_TOKEN` | — | Long-lived refresh token issued by `npm run youtube-auth` |
-| `YOUTUBE_PLAYLIST_ID` | — (`.env.example` sets `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ`) | Playlist hub “Algorithms by Topic”; override with `--playlist=` or disable with `--no-playlist` |
+| `YOUTUBE_PLAYLIST_ID` | — (empty in `.env.example`) | Playlist to add videos to (for example `PL...`); empty means skip playlist insertion; override with `--playlist=` or disable with `--no-playlist` |
 | `YOUTUBE_CATEGORY_ID` | `28` | YouTube category (Science & Technology) |
 | `YOUTUBE_LANGUAGE` | `ru` | Video/subtitle language |
 | `YOUTUBE_PRIVACY` | `private` | Privacy of a new video |
 | `YOUTUBE_CAPTION_NAME` | `Русский` | Display name of the subtitle track |
-| `YOUTUBE_OAUTH_PORT` | `80` | Loopback server port for `youtube-auth` (`redirect_uri = http://localhost`). On Linux a non-root user cannot bind port 80 — set e.g. `8080` (`redirect_uri = http://localhost:8080`) |
+| `YOUTUBE_OAUTH_PORT` | `80` | Loopback server port for `youtube-auth`; binds only `127.0.0.1` (`redirect_uri = http://127.0.0.1:<port>`). On Linux a non-root user cannot bind port 80 — set e.g. `8080` |
 | `YOUTUBE_TOKEN_URI` | `https://oauth2.googleapis.com/token` | OAuth token endpoint |
 | `YOUTUBE_ENV_FILE` | `.env` at the repository root | Path to another `.env` file |

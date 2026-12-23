@@ -22,7 +22,9 @@ const SCOPES = [
 ];
 
 function upsertEnvValue(file, key, value) {
-  const lines = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split(/\r?\n/) : [];
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = text ? text.split(/\r?\n/) : [];
   let replaced = false;
   const out = lines.map((line) => {
     if (new RegExp("^\\s*(?:export\\s+)?" + key + "\\s*=").test(line)) {
@@ -35,7 +37,16 @@ function upsertEnvValue(file, key, value) {
     if (out.length && out[out.length - 1] === "") out.pop();
     out.push(key + "=" + value, "");
   }
-  fs.writeFileSync(file, out.join("\n"), "utf8");
+  // Write atomically and keep the secret readable only by the owner on POSIX.
+  const tmp = file + ".tmp-" + process.pid;
+  try {
+    fs.writeFileSync(tmp, out.join(eol), { encoding: "utf8", mode: 0o600 });
+    if (process.platform !== "win32") fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    throw e;
+  }
 }
 
 function page(title, text) {
@@ -52,7 +63,7 @@ if (!cfg.clientId || !cfg.clientSecret) {
   process.exit(1);
 }
 const port = cfg.oauthPort;
-const REDIRECT_URI = port === 80 ? "http://localhost" : "http://localhost:" + port;
+const REDIRECT_URI = "http://127.0.0.1:" + port;
 const state = crypto.randomBytes(16).toString("hex");
 
 const authUrl =
@@ -146,7 +157,8 @@ server.on("error", (e) => {
   process.exit(1);
 });
 
-server.listen(port, () => {
+// Loopback only: never expose the OAuth callback listener to the LAN.
+server.listen(port, "127.0.0.1", () => {
   console.log("AUTH_URL:" + authUrl);
   console.log("LISTENING", REDIRECT_URI);
   openBrowser(authUrl);

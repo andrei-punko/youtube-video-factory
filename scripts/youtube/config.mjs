@@ -25,10 +25,23 @@ export function parseEnvFile(text) {
     const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
     if (!m) continue;
     let v = m[2].trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-      const q = v[0];
-      v = v.slice(1, -1);
-      if (q === '"') v = v.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+    const q = v[0];
+    if (q === '"' || q === "'") {
+      let end = -1;
+      for (let i = 1; i < v.length; i++) {
+        if (v[i] === q && (q === "'" || v[i - 1] !== "\\")) {
+          end = i;
+          break;
+        }
+      }
+      if (end > 0) {
+        v = v.slice(1, end);
+        if (q === '"') v = v.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+      }
+    } else {
+      // Unquoted values may end with an inline comment: KEY=value # comment
+      const hash = v.search(/\s+#/);
+      if (hash >= 0) v = v.slice(0, hash).trim();
     }
     out[m[1]] = v;
   }
