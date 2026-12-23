@@ -1,6 +1,6 @@
 # Rules and conventions
 
-Normative rules accumulated after reviews and video walkthroughs. This is the single source of truth for content rules; [`AUTHORING.md`](AUTHORING.md) explains the `script.json` schema and scene structure, [`DECISIONS.md`](DECISIONS.md) records the rationale, and the generator prompt (`authorPrompt` in `src/generate/opencode.ts`) mirrors the key rules for automatic generation. `tests/rules-sync.test.ts` checks that the rules shared between this file and `authorPrompt` do not drift apart.
+Normative rules accumulated after reviews and video walkthroughs. This is the single source of truth for content rules; [`AUTHORING.md`](AUTHORING.md) explains the `script.json` schema and scene structure, [`DECISIONS.md`](DECISIONS.md) records the rationale, and the generator prompt (`authorPrompt` in `src/generate/opencode.ts`) is built from the sections below, so edits here automatically reach automatic generation. `tests/prompt.test.ts` checks that `authorPrompt` embeds this file's rules, and behavioral tests cover `checkScript`/`validateJava`/`buildTimeline` fixtures.
 
 ## Tests
 
@@ -33,7 +33,7 @@ Normative rules accumulated after reviews and video walkthroughs. This is the si
 - **Title and TDD roadmap.** On the `title` scene say only the greeting, task name, and difficulty (`t1`). Say the TDD phrase «Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске.» as the first segment (`ts0`) of the `tests` scene, not on the title.
 - **Closing phrase.** End the `summary` scene with «Всего хорошего, до новых встреч!» (instead of «До следующего видео!» or «До встречи в следующей задаче!»).
 - **Scene introduction.** The first segment of a scene should introduce what is on screen; later segments align with `atSegment` reveals.
-- **Worked examples.** The `statement` scene must explain **every** example from the statement (each example gets its own segment and `atSegment`). For the `idea` and `walkthrough` scenes pick a non-trivial example where the answer does **not** consist of the first two elements (for Two Sum use Example 2: `nums = [3, 2, 4], target = 6 → [1, 2]`), so the trace actually shows misses and several `put`s before the hit.
+- **Worked examples.** The `statement` scene must explain **every** example from the statement (each example gets its own segment and `atSegment`). For the `idea` and `walkthrough` scenes pick a non-trivial example that requires several steps or state changes (for pair-finding tasks avoid answers made up of the first two elements), so the trace actually shows misses and updates before the result.
 - **Tests narration.** Describe test cases conceptually: what situation/edge case it covers and what we expect (e.g. «оба списка пустые → null», «первый список короче — остаток второго прицепляется целиком»). Do not monotonously read out exact input/output number sequences in the `tests` narration or bullets — the concrete values are already visible in the test code.
 - **Statement translation.** Translate the statement to Russian; keep `input`/`output` in LeetCode notation. Show every example from the statement (each example gets its own segment); the `statement` scene needs one extra segment per example (e.g. 4 segments: condition + 3 examples).
 
