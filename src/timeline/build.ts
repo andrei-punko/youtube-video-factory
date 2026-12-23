@@ -196,7 +196,7 @@ function autoTerminalLines(phase: "red" | "green", validation: ValidationResult)
       lines.push({ text: `${validation.testClass ?? "SolutionTest"} > tests PASSED`, tone: "green" });
     }
     lines.push({ text: `${s.run} tests completed, ${passed} passed${s.skipped ? `, ${s.skipped} skipped` : ""}`, tone: "bold" });
-    lines.push({ text: "BUILD SUCCESSFUL in 2s", tone: "green" });
+    lines.push({ text: "BUILD SUCCESSFUL", tone: "green" });
     return lines;
   }
   const s = validation.red.summary!;
@@ -212,7 +212,7 @@ function autoTerminalLines(phase: "red" | "green", validation: ValidationResult)
     lines.push({ text: "    UnsupportedOperationException: not implemented yet", tone: "red" });
   }
   lines.push({ text: `${s.run} tests completed, ${failed} failed`, tone: "bold" });
-  lines.push({ text: "BUILD FAILED in 2s", tone: "red" });
+  lines.push({ text: "BUILD FAILED", tone: "red" });
   return lines;
 }
 

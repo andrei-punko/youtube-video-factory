@@ -6,7 +6,7 @@ This document records the main decisions behind the pipeline and video format an
 
 - **Use `HashSet` for membership, `HashMap` for key → value/index.** When only uniqueness or membership matters, use `Set<Integer> seen = new HashSet<>()` and `seen.add(x)`. Use `HashMap` when values or indices must be stored and explained.
 - **No fixed number of tests.** Coverage is driven by examples, edge cases, and testable guards rather than a target count; normative details are in [`RULES.md#tests`](RULES.md#tests).
-- **TDD validation is real.** `validate` runs Maven/JUnit: the stub must fail (RED) and `Solution.java` must pass (GREEN); `validation.json` stores the real output used by RED/GREEN scenes.
+- **TDD validation is real.** `validate` runs Maven/JUnit: every test must fail on the stub (RED) and `Solution.java` must pass (GREEN); `validation.json` stores the real output from which the Gradle-style RED/GREEN terminal scenes are derived (no invented durations or exceptions).
 
 ## Visuals and timing
 

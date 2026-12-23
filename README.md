@@ -45,10 +45,10 @@ A LeetCode breakdown has 11 scenes in TDD style:
 | 4 | Idea in one pass | Array diagram and `seen` (HashMap) |
 | 5 | Invariant and complexity | Invariant statement and complexity estimate |
 | 6 | Writing `SolutionTest.java` | JUnit 5, code is typed in sync with narration |
-| 7 | RED | Tests run against the stub, real Maven output |
+| 7 | RED | Tests run against the stub (Gradle-style terminal derived from real Maven/JUnit results) |
 | 8 | Writing `Solution.java` | Solution blocks typed in sync with narration |
 | 9 | Trace | Code and diagram on a worked example |
-| 10 | GREEN | Tests run, real Maven output |
+| 10 | GREEN | Tests run (Gradle-style terminal derived from real Maven/JUnit results) |
 | 11 | Summary | Short recap |
 
 **Project videos** (`kind: "project"`) use the same scenes without the LeetCode badge or tests/solution flow; see [`docs/PIPELINE.md`](docs/PIPELINE.md#project-videos).
@@ -82,7 +82,7 @@ npm run models:check                       # verify Qwen3-TTS / faster-whisper f
 
 npx tsx src/cli.ts fetch two-sum          # statement → content/two-sum/problem.json, statement.md
 npx tsx src/cli.ts generate two-sum       # OpenCode writes script.json, Solution.java, SolutionTest.java (with auto-fixes)
-npx tsx src/cli.ts check two-sum          # zod schema + atSegment references + block coverage
+npx tsx src/cli.ts check two-sum          # zod schema, atSegment references, blocks/plan, code matches Solution*.java
 npx tsx src/cli.ts stress two-sum         # Silero Stress: accents in all segments + homograph flags → content/two-sum/stress/
 npx tsx src/cli.ts validate two-sum       # Maven: RED against stub, GREEN solution → validation.json
 npx tsx src/cli.ts voice two-sum          # narration + word timestamps (cached) → manifest.json, public/audio/two-sum/
