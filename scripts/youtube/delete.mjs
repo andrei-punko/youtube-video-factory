@@ -16,6 +16,7 @@ function parseCli(argv) {
   const flags = new Map();
   const positional = [];
   for (const a of argv) {
+    if (a === "--") continue;
     if (!a.startsWith("--")) {
       positional.push(a);
       continue;
@@ -47,8 +48,15 @@ async function main() {
   }
   const apply = flags.has("apply");
   const cfg = getConfig();
-  const token = await getAccessToken(cfg);
 
+  if (!apply) {
+    console.log("VIDEO:", videoId);
+    console.log("PLAN: delete video and remove its «Deleted video» placeholders from playlists.");
+    console.log("DRY RUN: nothing changed (no API calls, no OAuth). Re-run with --apply.");
+    return;
+  }
+
+  const token = await getAccessToken(cfg);
   const info = await apiGet("https://www.googleapis.com/youtube/v3/videos", { part: "snippet,status", id: videoId }, token);
   const v = (info.items || [])[0];
   if (v) {
@@ -57,11 +65,6 @@ async function main() {
     console.log("VIDEO:", videoId, "- not found on channel (already deleted?)");
   }
   console.log("PLAN: delete video" + (v ? "" : " (skip, already gone)") + " and remove its «Deleted video» placeholders from playlists.");
-
-  if (!apply) {
-    console.log("DRY RUN: nothing changed. Re-run with --apply.");
-    return;
-  }
 
   if (v) {
     const res = await fetch("https://www.googleapis.com/youtube/v3/videos?id=" + encodeURIComponent(videoId), {

@@ -4,8 +4,8 @@
 //
 // Usage:
 //   npm run youtube-upload -- <slug>                          # dry run: show metadata and plan
-//   npm run youtube-upload -- <slug> -- --apply               # upload + format everything
-//   npm run youtube-upload -- <slug> -- --apply --id=<videoId> # update an existing manual upload
+//   npm run youtube-upload -- <slug> --apply                  # upload + format everything
+//   npm run youtube-upload -- <slug> --apply --id=<videoId>   # update an existing manual upload
 //
 // Flags:
 //   --apply                    actually call the API (without it nothing is uploaded)
@@ -101,11 +101,14 @@ async function insertSnippet(token, id, snippet, privacy) {
   return j;
 }
 
-async function uploadCaptions(token, videoId, srtFile, language, name) {
+async function uploadCaptions(token, videoId, srtFile, language, name, captionId = null) {
+  const metadata = captionId
+    ? { id: captionId, snippet: { videoId, language, name, isDraft: false } }
+    : { snippet: { videoId, language, name, isDraft: false } };
   const mp = multipartBody([
     {
       headers: [["Content-Type", "application/json; charset=UTF-8"]],
-      body: Buffer.from(JSON.stringify({ snippet: { videoId, language, name, isDraft: false } }), "utf8"),
+      body: Buffer.from(JSON.stringify(metadata), "utf8"),
     },
     {
       headers: [["Content-Type", "application/octet-stream"]],
@@ -115,7 +118,7 @@ async function uploadCaptions(token, videoId, srtFile, language, name) {
   const res = await fetch(
     "https://www.googleapis.com/upload/youtube/v3/captions?part=snippet&uploadType=multipart",
     {
-      method: "POST",
+      method: captionId ? "PUT" : "POST",
       headers: {
         authorization: "Bearer " + token,
         "content-type": mp.contentType,
@@ -126,7 +129,10 @@ async function uploadCaptions(token, videoId, srtFile, language, name) {
   );
   const body = await res.json();
   if (!res.ok) {
-    throw new Error("captions.insert HTTP " + res.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+    throw new Error(
+      (captionId ? "captions.update" : "captions.insert") +
+        " HTTP " + res.status + ": " + JSON.stringify(body.error || body).slice(0, 500)
+    );
   }
   return body;
 }
@@ -151,7 +157,10 @@ function appendLog(row) {
       fs.writeFileSync(LOG_FILE, "time,slug,video_id,privacy,title,status,error\n");
     }
     const q = (s) => '"' + String(s || "").replace(/"/g, '""') + '"';
-    fs.appendFileSync(LOG_FILE, [new Date().toISOString(), row.slug, row.videoId, row.privacy, q(row.title), row.status, q(row.error)].join(",") + "\n");
+    fs.appendFileSync(
+      LOG_FILE,
+      [new Date().toISOString(), q(row.slug), q(row.videoId), q(row.privacy), q(row.title), q(row.status), q(row.error)].join(",") + "\n"
+    );
   } catch (e) {
     console.warn("WARN: could not write log:", e.message);
   }
@@ -169,6 +178,7 @@ function parseCli(argv) {
   const flags = new Map();
   const positional = [];
   for (const a of argv) {
+    if (a === "--") continue; // tolerate `npm run ... -- <args> -- --apply`
     if (!a.startsWith("--")) {
       positional.push(a);
       continue;
@@ -323,9 +333,22 @@ async function main() {
     }
 
     if (!noCaptions) {
-      const cb = await uploadCaptions(token, videoId, srtFile, cfg.language, cfg.captionName);
+      // YouTube creates a new track on captions.insert even if a track with the same language/name exists,
+      // so for an existing video look for that track first and update it in place.
+      let captionId = null;
+      if (targetId) {
+        const list = await apiGet("https://www.googleapis.com/youtube/v3/captions", { part: "snippet", videoId }, token);
+        const existing = (list.items || []).find(
+          (it) => it.snippet && it.snippet.language === cfg.language && it.snippet.name === cfg.captionName
+        );
+        if (existing) captionId = existing.id;
+      }
+      const cb = await uploadCaptions(token, videoId, srtFile, cfg.language, cfg.captionName, captionId);
       const s = cb.snippet || {};
-      console.log("CAPTIONS OK:", cb.id, "| kind:", s.trackKind, "| lang:", s.language, "| name:", s.name, "| cc:", s.isCC);
+      console.log(
+        (captionId ? "CAPTIONS UPDATED:" : "CAPTIONS OK:"),
+        cb.id, "| kind:", s.trackKind, "| lang:", s.language, "| name:", s.name, "| cc:", s.isCC
+      );
     }
 
     if (playlistId) {

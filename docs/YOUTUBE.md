@@ -34,7 +34,7 @@ If the OAuth app is in **Testing** mode, the refresh token lives for ~7 days: on
 
 ## Scripts
 
-All commands are run from the root of `youtube-video-factory`. By default they are **dry-run** (nothing is sent, no quota is spent); real actions require `-- --apply`.
+All commands are run from the root of `youtube-video-factory`. By default they are **dry-run** (nothing is sent, no quota is spent); real actions require `--apply`.
 
 ### `npm run youtube-upload -- <slug> [--apply]`
 
@@ -42,20 +42,20 @@ Reads `out/<slug>/`: `video.mp4`, `description.md`, and `thumbnail.png` / `subti
 
 ```bash
 npm run youtube-upload -- two-sum                      # dry-run: show title, description, chapters, tags, playlist
-npm run youtube-upload -- two-sum -- --apply           # upload as a private draft + format everything
-npm run youtube-upload -- two-sum -- --apply --privacy=unlisted
-npm run youtube-upload -- two-sum -- --apply --playlist=PL...   # different playlist (or --no-playlist)
-npm run youtube-upload -- two-sum -- --apply --no-captions      # skip subtitles
-npm run youtube-upload -- two-sum -- --apply --no-thumbnail     # skip thumbnail
+npm run youtube-upload -- two-sum --apply              # upload as a private draft + format everything
+npm run youtube-upload -- two-sum --apply --privacy=unlisted
+npm run youtube-upload -- two-sum --apply --playlist=PL...   # different playlist (or --no-playlist)
+npm run youtube-upload -- two-sum --apply --no-captions      # skip subtitles
+npm run youtube-upload -- two-sum --apply --no-thumbnail     # skip thumbnail
 ```
 
 **Formatting a video already uploaded manually** (Studio → uploaded `video.mp4`, then everything through the API):
 
 ```bash
-npm run youtube-upload -- two-sum -- --apply --id=<videoId>
+npm run youtube-upload -- two-sum --apply --id=<videoId>
 ```
 
-With `--id`, the video is not re-uploaded: title, description, tags, category, language (`videos.update`), thumbnail, subtitles, and playlist membership are updated (if the video is already in the playlist, it is not added again). The privacy of an existing video is left untouched unless `--privacy=` is explicitly passed.
+With `--id`, the video is not re-uploaded: title, description, tags, category, language (`videos.update`), thumbnail, subtitles, and playlist membership are updated (if the video is already in the playlist, it is not added again). For subtitles, `captions.list` is checked first: a track with the same language and name is updated in place with `captions.update`; otherwise a new track is inserted. The privacy of an existing video is left untouched unless `--privacy=` is explicitly passed.
 
 **What is populated from `description.md`:**
 
@@ -71,7 +71,7 @@ With `--id`, the video is not re-uploaded: title, description, tags, category, l
 - **Tags:** `leetcode, java, tdd, алгоритмы, <slug with spaces>`.
 - **Category** `28`, `defaultLanguage`/`defaultAudioLanguage` = `YOUTUBE_LANGUAGE` (`ru`).
 - **Thumbnail:** `thumbnail.png` via `thumbnails.set` (all sizes up to `maxres`/`fhd`).
-- **Subtitles:** `subtitles.srt` via `captions.insert` (multipart, `standard`, `ru`, name `Русский`, `isDraft: false`).
+- **Subtitles:** `subtitles.srt` via `captions.insert` (multipart, `standard`, `ru`, name `Русский`, `isDraft: false`); for an existing video (`--id`) a track with the same language and name is updated via `captions.update` instead of creating a duplicate.
 - **Playlist:** `playlistItems.insert` (default `YOUTUBE_PLAYLIST_ID`).
 - **Privacy:** `private` by default — nothing is published automatically.
 
@@ -84,8 +84,8 @@ Applied operations are logged to `logs/youtube-uploads.csv` (`logs/` is gitignor
 Deletes a video from the channel and **cleans playlists of “Deleted video” placeholders** (`videos.delete` does not remove the playlist item — an item with the same `videoId` and title `Deleted video` remains; it must be removed via `playlistItems.delete`; the script walks all channel playlists or a single `--playlist=`).
 
 ```bash
-npm run youtube-delete -- <videoId>              # dry-run: show video and plan
-npm run youtube-delete -- <videoId> -- --apply    # delete + clean playlists
+npm run youtube-delete -- <videoId>              # dry-run: show plan (no API/OAuth calls)
+npm run youtube-delete -- <videoId> --apply      # delete + clean playlists
 ```
 
 ## YouTube Data API quota
@@ -99,6 +99,7 @@ npm run youtube-delete -- <videoId> -- --apply    # delete + clean playlists
 | `videos.delete` | 50 |
 | `thumbnails.set` — thumbnail | 50 |
 | `captions.insert` — subtitles | 400 |
+| `captions.update` — replace an existing subtitle track | 50 |
 | `captions.list` / `captions.download` | 50 / 200 |
 | `playlistItems.insert` / `.delete` | 50 / 50 |
 | `playlistItems.update` — change playlist position | 50 |
@@ -107,7 +108,7 @@ npm run youtube-delete -- <videoId> -- --apply    # delete + clean playlists
 Strategies:
 
 - **Full API upload** (video + thumbnail + subtitles + playlist): `1600 + 50 + 400 + 50 = 2100` units per video → **4 videos per day**, the fifth does not fit (10,500 > 10,000).
-- **Manual Studio upload** (no quota) + `--id=<videoId> --apply` for the rest: `50 (update) + 50 (thumbnail) + 400 (subtitles) + 50 (playlist) = 550` → **~18 videos per day**. If subtitles are also uploaded manually in Studio (language **Русский**, `.srt`, with timestamps), 150 units remain per video.
+- **Manual Studio upload** (no quota) + `--id=<videoId> --apply` for the rest: `50 (update) + 50 (thumbnail) + 400 (subtitles insert) + 50 (playlist) + 50 (captions.list) = 600` per video → **~16 videos per day**; if the subtitle track already exists and is updated in place, `50 (update) + 50 (thumbnail) + 50 (captions.list) + 50 (captions.update) + 50 (playlist) = 250` → **~40 videos per day** (plus 1 unit for `playlistItems.list`). If subtitles are also uploaded manually in Studio (language **Русский**, `.srt`, with timestamps) and the script is run with `--no-captions`, it spends `50 (update) + 50 (thumbnail) + 50 (playlist) = 150` units per video (≈66 videos fit in 10,000 units).
 - Quota is spent on checks (`captions.list` 50, `captions.download` 200) — do not run them unnecessarily; `videos.list`/`playlistItems.list` cost 1 unit each.
 
 ## Pitfalls and verified rules
