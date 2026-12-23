@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import { loadScript } from "../content/script.js";
 import { slugPaths } from "../paths.js";
@@ -78,10 +79,13 @@ export function authorPrompt(slug: string): string {
   ].join("\n");
 }
 
-function opencodeBin(): string {
+function opencodeBin(projectRoot: string): string {
+  // Prefer the exact CLI version pinned in package.json (@opencode/cli) and installed by npm ci.
+  const localBin = path.join(projectRoot, "node_modules", "@opencode", "cli", "bin", "opencode.exe");
+  if (existsSync(localBin)) return localBin;
   if (process.platform === "win32") {
     const candidates = [
-      "C:/ProgramData/chocolatey/bin/opencode.exe",
+      path.join(homedir(), ".opencode", "bin", "opencode.exe"),
       path.join(process.env.APPDATA ?? "", "npm", "opencode.cmd"),
       "opencode.exe",
       "opencode.cmd",
@@ -117,12 +121,12 @@ export function runOpenCode(opts: {
   else if (opts.title) args.push("--title", opts.title);
   args.push(opts.prompt);
 
-  const res = spawnSync(opencodeBin(), args, {
+  const res = spawnSync(opencodeBin(opts.projectRoot), args, {
     cwd: opts.projectRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    // OpenCode v2 resolves the workspace from PWD (v1 used the removed --dir flag);
-    // keep cwd and PWD aligned so both CLI generations open the right directory.
+    // OpenCode v2 resolves the workspace from PWD (not only the process cwd);
+    // keep cwd and PWD aligned so it opens the right directory.
     env: { ...process.env, PWD: opts.projectRoot },
   });
   if (res.error) throw res.error;

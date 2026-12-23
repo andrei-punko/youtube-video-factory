@@ -52,11 +52,15 @@ The remaining pinned packages live in [`requirements.txt`](../requirements.txt).
 
 ## OpenCode CLI (`generate`)
 
-`generate` works with both OpenCode CLI generations on `PATH`: **v2** (`@opencode/cli`, tested 2.6.7 on Linux) and **v1** (`opencode-ai`, tested 1.19.1/1.19.6; the Windows Chocolatey install is v1.19.1). On a fresh Linux machine install v2:
+`generate` uses OpenCode CLI **v2.6.7**, pinned as the exact project dependency `@opencode/cli@2.6.7` in `package.json` and `package-lock.json`. `npm ci` installs the platform binary into `node_modules/@opencode/cli/bin/opencode.exe` on both Windows and Linux; the generator prefers that local binary and falls back to a global `opencode` on `PATH` only if the local package is missing. No global install is needed for `generate`.
+
+**Tested baseline:** OpenCode CLI **v2.6.7** on Windows and Linux. `generate` depends on the `opencode run --format json --auto` flags and JSON event schema (`sessionID`, `text`, `step_finish`). Upgrade `@opencode/cli` deliberately by changing the exact version in `package.json`, running `npm install`, and verifying `generate`; keeping `2.6.7` in `package.json`/`package-lock.json` reproduces the tested setup.
+
+For interactive CLI use outside this project, install the same version globally if desired:
 
 ```bash
-npm install -g @opencode/cli
-opencode --version   # 2.x
+npm install -g @opencode/cli@2.6.7                                      # Linux
+curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7  # Windows (Git Bash)
 ```
 
 `src/generate/opencode.ts` invokes:
@@ -65,9 +69,9 @@ opencode --version   # 2.x
 opencode run --format json --auto -m <model>
 ```
 
-with both `cwd` and `PWD` set to the project root, because OpenCode v2 resolves the workspace from `$PWD` (not only from the process working directory). No `--dir` flag is passed: v1 accepted it (added by anomalyco/opencode PR #12443) and is why it worked on Windows, while v2 removed `--dir` from `run` (the official v2 docs at <https://opencode.ai/docs/cli/commands/> no longer list it; v2.6.7 fails with `Unrecognized flag: --dir in command opencode run`). Without `--dir` and with `cwd`/`PWD` set, both v1 (1.19.1/1.19.6) and v2 (2.6.7) open the project root.
+with both `cwd` and `PWD` set to the project root, because OpenCode v2 resolves the workspace from `$PWD` (not only from the process working directory). No `--dir` flag is passed: OpenCode v2 removed `--dir` from `run` (the official v2 docs at <https://opencode.ai/docs/cli/commands/> no longer list it; v2.6.7 fails with `Unrecognized flag: --dir in command opencode run`). With `cwd`/`PWD` set, v2 opens the project root.
 
-If both v1 and v2 were used on the same machine, their `opencode.db` schemas conflict in the shared data directory (`Database is not empty and has no session table`); use one CLI generation or a separate `XDG_DATA_HOME`.
+The embedded SDK probe (`npm run probe-sdk -- opencode-go/deepseek-v4.1-flash`) still fails with `Model unavailable` on SDK 2.6.7 while the CLI works, so keep generation on the CLI.
 
 The CLI must be authenticated for OpenCode Go (or have `OPENCODE_API_KEY` set) so the `opencode-go/...` model is available; without credentials the provider is absent from `opencode models`. Billing/model details are in the root README.
 

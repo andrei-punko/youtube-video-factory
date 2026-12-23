@@ -11,13 +11,15 @@
     "studio": "remotion studio remotion/index.tsx",
     "youtube-auth": "node scripts/youtube/oauth.mjs",
     "youtube-upload": "node scripts/youtube/upload.mjs",
-    "youtube-delete": "node scripts/youtube/delete.mjs"
+    "youtube-delete": "node scripts/youtube/delete.mjs",
+    "probe-sdk": "tsx scripts/probe-sdk.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@opencode/client": "^2.6.4",
-    "@opencode/sdk": "^2.6.4",
+    "@opencode/cli": "2.6.7",
+    "@opencode/client": "^2.6.7",
+    "@opencode/sdk": "^2.6.7",
     "@remotion/cli": "^4.0.550",
     "qrcode-generator": "^2.0.4",
     "react": "^19.0.0",

@@ -17,7 +17,7 @@ Pipeline steps, script schema, project mode, and post-render checks. For the qui
 
 Platform prerequisites (details for Linux in [`docs/LINUX.md`](LINUX.md) and [`docs/VOICE.md`](VOICE.md#python-environment-linux)):
 
-- `generate` needs OpenCode CLI (v1 or v2; tested v2.6.7 on Linux and v1.19.1 on Windows) on `PATH`; `src/generate/opencode.ts` calls `opencode run --format json --auto -m <model>` with `cwd`/`PWD` set to the project root and no `--dir`; see [`docs/LINUX.md`](LINUX.md#opencode-cli-generate).
+- `generate` uses OpenCode CLI v2.6.7, pinned as the exact project dependency `@opencode/cli@2.6.7` and installed by `npm ci` into `node_modules/@opencode/cli/bin/opencode.exe` (global `opencode` on `PATH` is only a fallback on Windows); `src/generate/opencode.ts` calls `opencode run --format json --auto -m <model>` with `cwd`/`PWD` set to the project root and no `--dir`; see [`docs/LINUX.md`](LINUX.md#opencode-cli-generate).
 - `validate` needs a **JDK 21 with `javac`** (`JDK_HOME`/`JAVA_HOME` or `/usr/lib/jvm/*21*`) and `mvn` on `PATH`; a JRE-only install fails.
 - `voice` and `stress` need a Python 3.12 `.venv` created on the same OS with the packages from [`docs/LINUX.md`](LINUX.md#python-virtualenv), plus system `ffmpeg`/`ffprobe` on `PATH` for alignment and audio probing.
 
