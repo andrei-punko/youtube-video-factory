@@ -20,9 +20,6 @@ export const DiagramStateSchema = z.object({
         .array(z.object({ index: z.number().int().nonnegative(), label: z.string(), accent: AccentSchema.optional() }))
         .optional(),
       highlights: z.array(z.object({ index: z.number().int().nonnegative(), accent: AccentSchema })).optional(),
-      checkedPairs: z
-        .array(z.object({ i: z.number().int().nonnegative(), j: z.number().int().nonnegative(), sum: z.number(), hit: z.boolean() }))
-        .optional(),
     })
     .optional(),
   mapTitle: z.string().optional(),
@@ -287,9 +284,6 @@ export const ScriptSchema = z.object({
   scenes: z.array(SceneSchema).min(1),
 });
 export type Script = z.infer<typeof ScriptSchema>;
-
-/** Script used by the model author: same as ScriptSchema but ids/atSegment are free-form until normalized. */
-export const RawScriptSchema = ScriptSchema;
 
 // ---------- Voice / timing artifacts ----------
 
