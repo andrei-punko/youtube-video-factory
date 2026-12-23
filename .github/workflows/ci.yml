@@ -28,6 +28,36 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check-docs
+      - run: npm run docs:voice-dict -- --check
       - run: npm test
         env:
           VOICE_PYTHON: python
+
+  validate:
+    name: validate two-sum (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: npm ci
+      - run: npx tsx src/cli.ts validate two-sum
+
+  render-smoke:
+    name: render smoke (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run smoke:render

@@ -9,6 +9,7 @@
     "test": "node --import tsx --test tests/paths.test.ts tests/batch.test.ts tests/voice.test.ts tests/timeline.test.ts tests/python.test.ts tests/prompt.test.ts tests/generate.test.ts tests/validate.test.ts tests/content.test.ts tests/youtube.test.ts tests/voice-dict.test.ts tests/freshness.test.ts tests/voice-config.test.ts",
     "check-docs": "node scripts/check-docs.mjs",
     "docs:voice-dict": "tsx scripts/voice-dict-table.ts",
+    "smoke:render": "tsx scripts/render-smoke.ts",
     "models:check": "tsx scripts/models.ts --check",
     "models:download": "tsx scripts/models.ts --download",
     "typecheck": "tsc --noEmit",
