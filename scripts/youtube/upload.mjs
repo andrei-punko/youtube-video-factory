@@ -131,8 +131,9 @@ function ensureSupport(description) {
   return description + "\n\n" + SUPPORT_BLOCK;
 }
 
-// description.md -> YouTube title + description: "# Title" is the title,
+// Legacy fallback: description.md -> YouTube title + description: "# Title" is the title,
 // "## Файлы" (local repo paths) is dropped, "## Главы" / "## Хештеги" headings are dropped.
+// New outputs carry structured out/<slug>/metadata.json and skip this markdown parsing.
 function parseDescription(md) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   let title = "";
@@ -291,10 +292,10 @@ async function main() {
   const videoFile = path.join(outDir, "video.mp4");
   const thumbFile = path.join(outDir, "thumbnail.png");
   const descFile = path.join(outDir, "description.md");
+  const metaFile = path.join(outDir, "metadata.json");
   const srtFile = path.join(outDir, "subtitles.srt");
-  for (const f of [videoFile, descFile]) {
-    if (!fs.existsSync(f)) throw new Error("not found: " + f);
-  }
+  if (!fs.existsSync(videoFile)) throw new Error("not found: " + videoFile);
+  if (!fs.existsSync(metaFile) && !fs.existsSync(descFile)) throw new Error("not found: " + metaFile + " (or " + descFile + ")");
 
   const cfg = getConfig();
   const apply = flags.has("apply");
@@ -310,13 +311,31 @@ async function main() {
   let playlistId = noPlaylist ? "" : flags.has("playlist") ? String(flags.get("playlist")) : cfg.playlistId;
   if (playlistId === "none") playlistId = "";
 
-  const { title, description, hashtags } = parseDescription(fs.readFileSync(descFile, "utf8"));
-  if (!title) throw new Error('no "# Title" line in ' + descFile);
+  let title, description, tags;
+  if (fs.existsSync(metaFile)) {
+    const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+    if (
+      typeof meta.title !== "string" || !meta.title ||
+      typeof meta.description !== "string" ||
+      !Array.isArray(meta.tags)
+    ) {
+      throw new Error("invalid metadata.json in " + outDir + " (expected {title, description, tags[]})");
+    }
+    title = meta.title;
+    description = meta.description;
+    tags = meta.tags.map(String);
+  } else {
+    // Backward compatibility for out/<slug>/ created before metadata.json existed.
+    const parsed = parseDescription(fs.readFileSync(descFile, "utf8"));
+    title = parsed.title;
+    description = parsed.description;
+    tags = parsed.hashtags.length
+      ? parsed.hashtags
+      : ["leetcode", "java", "tdd", "алгоритмы", slug.replace(/-/g, " ")];
+  }
+  if (!title) throw new Error('missing title in ' + (fs.existsSync(metaFile) ? metaFile : descFile));
   if (title.length > 100) throw new Error("title too long (" + title.length + " > 100)");
   if (description.length > 5000) throw new Error("description too long (" + description.length + " > 5000)");
-  const tags = hashtags.length
-    ? hashtags
-    : ["leetcode", "java", "tdd", "алгоритмы", slug.replace(/-/g, " ")];
   const snippet = {
     title,
     description,

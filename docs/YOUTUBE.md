@@ -57,7 +57,9 @@ npm run youtube-upload -- two-sum --apply --id=<videoId>
 
 With `--id`, the video is not re-uploaded: title, description, tags, category, language (`videos.update`), thumbnail, subtitles, and playlist membership are updated (if the video is already in the playlist, it is not added again). For subtitles, `captions.list` is checked first: a track with the same language and name is updated in place with `captions.update`; otherwise a new track is inserted. The privacy of an existing video is left untouched unless `--privacy=` is explicitly passed.
 
-**What is populated from `description.md`:**
+**Where metadata comes from:** `out/<slug>/metadata.json` (written by `writePackageExtras` together with `description.md`) is authoritative for the YouTube title, description and tags; `description.md` stays the human-readable/local copy with file links. Outputs created before `metadata.json` existed are parsed from `description.md` as a fallback.
+
+**What is populated from the generated metadata / `description.md`:**
 
 - **Title** — the first `# ...` line.
 - **Description** — the rest, with:

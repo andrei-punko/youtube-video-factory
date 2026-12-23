@@ -1,5 +1,6 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import type { VideoProps } from "../remotion/types.js";
 import { slugPaths, writeFileAtomic } from "./paths.js";
 import { parseVideoProps } from "./props-schema.js";
 
@@ -24,12 +25,66 @@ function mmss(frame: number, fps: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export async function writePackageExtras(opts: { slug: string; propsPath?: string; outDir?: string }): Promise<{ descriptionPath: string }> {
+export type YouTubeMetadata = { title: string; description: string; tags: string[] };
+
+/**
+ * Structured YouTube metadata (written as out/<slug>/metadata.json): same title/description/tags that
+ * upload.mjs previously derived by parsing description.md, but without the fragile markdown contract.
+ */
+export function buildYouTubeMetadata(props: VideoProps): YouTubeMetadata {
+  const totalSec = Math.round(props.totalFrames / props.fps);
+  const total = `${String(Math.floor(totalSec / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
+  const isProject = props.kind === "project";
+  const chapters = props.scenes
+    .map((s) => `${mmss(s.startFrame, props.fps)} — ${isProject ? s.sectionLabel : CHAPTER_TITLES[s.id] ?? s.sectionLabel}`)
+    .join("\n");
+  const tags = isProject
+    ? props.tags.map((t) => t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "")).filter(Boolean)
+    : ["leetcode", "java", "tdd", "алгоритмы", props.slug.replace(/-/g, "")];
+  const hashtagLine = (tags.length ? tags : ["проект"]).map((t) => `#${t}`).join(" ");
+  if (isProject) {
+    const repoUrl = props.brand?.repoUrl ?? "";
+    const lines = [
+      `Обзор проекта ${props.title}${props.titleRu ? `: ${props.titleRu}` : ""}. Темы: ${props.tags.join(", ")}. Длительность: ${total}.`,
+      "",
+      "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
+      "GitHub: https://github.com/andrei-punko",
+      "",
+      ...(repoUrl ? ["## Исходный код", "", repoUrl, ""] : []),
+      chapters,
+      "",
+      hashtagLine,
+    ];
+    return { title: `${props.title} — ${props.titleRu ?? "обзор проекта"}`, description: lines.join("\n"), tags: tags.length ? tags : ["проект"] };
+  }
+  const lines = [
+    `Сложность: ${props.difficulty}. Темы: ${props.tags.join(", ")}. Длительность: ${total}.`,
+    "",
+    "Разбираем задачу по TDD: сначала теория и схемы, затем пишем тесты, запускаем их в красной фазе (RED), пишем решение и получаем зелёную фазу (GREEN).",
+    "",
+    "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
+    "GitHub: https://github.com/andrei-punko",
+    "",
+    chapters,
+    "",
+    hashtagLine,
+  ];
+  return {
+    title: `${props.title} — TDD-разбор на Java | LeetCode #${props.number}`,
+    description: lines.join("\n"),
+    tags,
+  };
+}
+
+export async function writePackageExtras(opts: { slug: string; propsPath?: string; outDir?: string }): Promise<{ descriptionPath: string; metadataPath: string }> {
   const paths = slugPaths(opts.slug, { outDir: opts.outDir });
   const propsPath = opts.propsPath ?? paths.propsPath;
   const outDir = paths.outDir;
   const props = parseVideoProps(JSON.parse(await readFile(propsPath, "utf8")), propsPath);
   await mkdir(outDir, { recursive: true });
+  const meta = buildYouTubeMetadata(props);
+  const metadataPath = path.join(outDir, "metadata.json");
+  await writeFileAtomic(metadataPath, JSON.stringify(meta, null, 2) + "\n");
 
   const chapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${CHAPTER_TITLES[s.id] ?? s.sectionLabel}`).join("\n");
   const projectChapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${s.sectionLabel}`).join("\n");
@@ -70,7 +125,7 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
     const description = descriptionLines.join("\n");
     const descriptionPath = path.join(outDir, "description.md");
     await writeFileAtomic(descriptionPath, description);
-    return { descriptionPath };
+    return { descriptionPath, metadataPath };
   }
 
   const description = [
@@ -104,5 +159,5 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
   ].join("\n");
   const descriptionPath = path.join(outDir, "description.md");
   await writeFileAtomic(descriptionPath, description);
-  return { descriptionPath };
+  return { descriptionPath, metadataPath };
 }
