@@ -496,7 +496,7 @@ export async function runVoice(opts: {
         process.stderr.write(r.stdout + r.stderr);
         throw new Error("edge-tts worker failed");
       }
-      process.stdout.write(r.stdout.split("\n").filter((l) => l.startsWith("SEG") || l.startsWith("DONE")).join("\n") + "\n");
+      process.stdout.write(`${r.stdout.split("\n").filter((l) => l.startsWith("SEG") || l.startsWith("DONE")).join("\n")}\n`);
       // persist words next to raw files: <hash>.words.json
       const result = JSON.parse(await readFile(resultPath, "utf8")) as {
         segments: Record<string, { words: { text: string; startMs: number; endMs: number }[] } | undefined>;
@@ -571,12 +571,12 @@ export async function runVoice(opts: {
           );
         }
         if (wr) {
-          const filtered = (wr.logs ?? "").split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n") + "\n";
+          const filtered = `${(wr.logs ?? "").split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`;
           if (wr.ok) {
             process.stdout.write(filtered);
             handledByWorker = true;
           } else {
-            process.stderr.write(filtered + (wr.error ?? "") + "\n");
+            process.stderr.write(`${filtered + (wr.error ?? "")}\n`);
             throw new Error(`${cfg.engine} worker failed: ${wr.error ?? "unknown error"}`);
           }
         } else {
@@ -589,7 +589,7 @@ export async function runVoice(opts: {
           process.stderr.write(r.stdout + r.stderr);
           throw new Error(`${cfg.engine} worker failed`);
         }
-        process.stdout.write(r.stdout.split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n") + "\n");
+        process.stdout.write(`${r.stdout.split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`);
       }
     }
 
@@ -625,12 +625,12 @@ export async function runVoice(opts: {
           );
         }
         if (wr) {
-          const filtered = (wr.logs ?? "").split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n") + "\n";
+          const filtered = `${(wr.logs ?? "").split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`;
           if (wr.ok) {
             process.stdout.write(filtered);
             alignedByWorker = true;
           } else {
-            process.stderr.write((wr.logs ?? "") + (wr.error ?? "") + "\n");
+            process.stderr.write(`${(wr.logs ?? "") + (wr.error ?? "")}\n`);
             throw new Error(`whisper alignment worker failed: ${wr.error ?? "unknown error"}`);
           }
         } else {
@@ -643,7 +643,7 @@ export async function runVoice(opts: {
           process.stderr.write(r.stdout + r.stderr);
           throw new Error("whisper alignment worker failed");
         }
-        process.stdout.write(r.stdout.split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n") + "\n");
+        process.stdout.write(`${r.stdout.split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`);
       }
       const res = JSON.parse(await readFile(outPath, "utf8")) as {
         segments: Record<string, { durationMs: number; words: WordTiming[]; recognized: string; wer: number } | undefined>;
@@ -777,7 +777,7 @@ export async function runVoice(opts: {
   };
   AudioManifestSchema.parse(manifest);
   const manifestFile = opts.manifestPath ?? paths.manifestPath;
-  await writeFileAtomic(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
+  await writeFileAtomic(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
   const totalMs = items.reduce((a, it) => a + manifestSegments[it.id]!.durationMs, 0);
   console.log(`[voice] manifest: ${items.length} segments, speech ${(totalMs / 1000).toFixed(1)}s → ${manifestFile}`);
   return manifest;

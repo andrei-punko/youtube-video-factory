@@ -142,8 +142,6 @@ function buildCaptions(seg: SegmentAudio, startFrame: number, durationFrames: nu
   return { words, captions };
 }
 
-type ResolvedSegment = { seg: TimelineSegment; sceneIndex: number };
-
 const GRADLE_FAIL_RE = /^\[ERROR\]\s+([\w$]+)\.([\w$]+)\s+--\s+Time elapsed:.*<<<\s+(ERROR|FAILURE)!/;
 type GradleFailure = { className: string; method: string; kind: string; error: string };
 
@@ -155,7 +153,7 @@ function cleanJavaMessage(line: string): string {
     )
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned.length > 150 ? cleaned.slice(0, 147).trimEnd() + "…" : cleaned;
+  return cleaned.length > 150 ? `${cleaned.slice(0, 147).trimEnd()}…` : cleaned;
 }
 
 /** Parse the real Maven surefire output into per-test failures (test class, method, exception message). */
@@ -163,11 +161,11 @@ function parseGradleFailures(validation: ValidationResult): GradleFailure[] {
   const lines = validation.red.output.split(/\r?\n/);
   const failures: GradleFailure[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i]!.trim().match(GRADLE_FAIL_RE);
+    const m = lines[i]?.trim().match(GRADLE_FAIL_RE);
     if (!m) continue;
     let error = "";
     for (let j = i + 1; j < lines.length; j++) {
-      const raw = lines[j]!.trim();
+      const raw = lines[j]?.trim();
       if (!raw) continue;
       if (/^\[(ERROR|INFO|WARNING)\]/.test(raw)) break;
       if (!/^at\s/.test(raw)) {
@@ -246,7 +244,7 @@ function deriveTitlePreview(script: { scenes: Scene[] }): TitlePreview | undefin
   const idea =
     script.scenes.find((s) => s.type === "diagram" && s.id === "idea") ??
     script.scenes.find((s) => s.type === "diagram" && !s.code);
-  if (!idea || idea.type !== "diagram") return undefined;
+  if (idea?.type !== "diagram") return undefined;
   const last = idea.states[idea.states.length - 1];
   const first = idea.states[0];
   if (!last || !first) return undefined;
@@ -271,7 +269,7 @@ function deriveTitlePreview(script: { scenes: Scene[] }): TitlePreview | undefin
       const label = v.label.trim();
       if (label === arrayLabel) return false;
       if (!/^(nums?\d*|list\d+|l\d+)$/i.test(label)) return false;
-      return /[\[→]/.test(v.value);
+      return /[[→]/.test(v.value);
     })
     .map((v) => ({ label: v.label.trim(), value: v.value.trim(), accent: v.accent as Accent | undefined }));
   const mainText = visual ? `[${visual.values.join(", ")}]` : undefined;
@@ -618,7 +616,7 @@ export async function buildTimeline(opts: {
           const revealEndFrame = lastSeg.startFrame + lastSeg.durationFrames - 8;
           let rawLines: TerminalLineT[];
           if (scene.auto) {
-            if (!validation || !validation.ok) throw new Error("terminal scene with auto lines requires a successful validation (run validate first)");
+            if (!validation?.ok) throw new Error("terminal scene with auto lines requires a successful validation (run validate first)");
             rawLines = autoTerminalLines(scene.auto, validation);
             const frames = autoTerminalLineFrames(rawLines.length, revealStartFrame, revealEndFrame);
             rawLines = rawLines.map((l, i) => ({ ...l, atFrame: frames[i] }));
@@ -832,11 +830,11 @@ export async function writeTimelineArtifacts(
   const fps = opts.fps ?? FPS;
   await mkdir(outDir, { recursive: true });
   const propsPath = opts.propsOut ?? paths.propsPath;
-  await writeFileAtomic(propsPath, JSON.stringify(result.props, null, 2) + "\n");
+  await writeFileAtomic(propsPath, `${JSON.stringify(result.props, null, 2)}\n`);
   const timelinePath = opts.timelineOut ?? paths.timelinePath;
   await writeFileAtomic(
     timelinePath,
-    JSON.stringify({ totalFrames: result.props.totalFrames, fps, scenes: result.props.scenes.map((s) => ({ id: s.id, type: s.type, startFrame: s.startFrame, durationFrames: s.durationFrames })) }, null, 2) + "\n",
+    `${JSON.stringify({ totalFrames: result.props.totalFrames, fps, scenes: result.props.scenes.map((s) => ({ id: s.id, type: s.type, startFrame: s.startFrame, durationFrames: s.durationFrames })) }, null, 2)}\n`,
   );
   let srtPath: string | undefined;
   if (opts.writeSrt ?? true) {

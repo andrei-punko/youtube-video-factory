@@ -7,7 +7,10 @@ const modelArg = process.argv[2] ?? process.env.OPENCODE_MODEL ?? DEFAULT_MODEL;
 const prompt = process.argv.slice(3).join(" ") || DEFAULT_PROMPT;
 
 const opencode = await OpenCode.create({
-  log: { level: "error", emit: (e: any) => console.error("[sdk]", e?.message ?? e) },
+  log: {
+    level: "error",
+    emit: (e: unknown) => console.error("[sdk]", (e as { message?: unknown } | null)?.message ?? e),
+  },
 });
 try {
   const [providerID = "", ...rest] = modelArg.split("/");
@@ -27,8 +30,8 @@ try {
   console.log("text:", JSON.stringify(res.text));
   console.log("tokens:", JSON.stringify(res.tokens));
   console.log("cost:", JSON.stringify(res.cost));
-} catch (e: any) {
-  console.error("PROBE ERROR:", e?.stack ?? e);
+} catch (e: unknown) {
+  console.error("PROBE ERROR:", e instanceof Error ? (e.stack ?? e.message) : e);
   process.exitCode = 1;
 } finally {
   await opencode.close();

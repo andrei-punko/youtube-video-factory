@@ -1,6 +1,6 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO, accent } from "../../theme";
-import type { Accent, DiagramStateT } from "../../types";
+import type { DiagramStateT } from "../../types";
 import { FocusRed } from "./shared";
 
 export const SetView: React.FC<{ set: NonNullable<DiagramStateT["set"]>; width: number; horizontal?: boolean; focusValues?: string[] }> = ({ set, width, horizontal, focusValues }) => {

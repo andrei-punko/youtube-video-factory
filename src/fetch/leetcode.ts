@@ -152,7 +152,7 @@ export async function saveProblem(slug: string, contentDir: string): Promise<Pro
   const problem = await fetchProblem(slug);
   const dir = path.join(contentDir, slug);
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, "problem.json"), JSON.stringify(problem, null, 2) + "\n", "utf8");
+  await writeFile(path.join(dir, "problem.json"), `${JSON.stringify(problem, null, 2)}\n`, "utf8");
   await writeFile(path.join(dir, "statement.md"), renderStatementMarkdown(problem), "utf8");
   return problem;
 }
@@ -167,7 +167,7 @@ export function javaStubFromSnippet(javaCode: string): string {
   
   return [
     "class Solution {",
-    "    " + sig.trim(),
+    `    ${sig.trim()}`,
     '        throw new UnsupportedOperationException("not implemented yet");',
     "    }",
     "}",

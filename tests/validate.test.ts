@@ -50,9 +50,9 @@ test("parseSurefireXml extracts per-test status, messages and parameterized name
       ["example2(int)[1]", "SolutionTest", "passed"],
     ],
   );
-  assert.match(tests[0]!.message ?? "", /expected: <\[0, 1\]> but was/);
-  assert.match(tests[1]!.message ?? "", /^java\.lang\.UnsupportedOperationException: not implemented yet/);
-  assert.equal(tests[2]!.message, undefined);
+  assert.match(tests[0]?.message ?? "", /expected: <\[0, 1\]> but was/);
+  assert.match(tests[1]?.message ?? "", /^java\.lang\.UnsupportedOperationException: not implemented yet/);
+  assert.equal(tests[2]?.message, undefined);
 });
 
 test("autoTerminalLines uses per-test XML results for RED and GREEN", () => {

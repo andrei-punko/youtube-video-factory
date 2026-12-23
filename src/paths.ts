@@ -170,7 +170,7 @@ export function acquireSlugLock(slug: string, opts: { contentBase?: string } = {
   const p = slugPaths(slug, { contentBase: opts.contentBase });
   mkdirSync(p.contentRoot, { recursive: true });
   const token = randomBytes(8).toString("hex");
-  const payload = JSON.stringify({ pid: process.pid, at: new Date().toISOString(), token, argv: process.argv.slice(2) }) + "\n";
+  const payload = `${JSON.stringify({ pid: process.pid, at: new Date().toISOString(), token, argv: process.argv.slice(2) })}\n`;
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       writeFileSync(p.lockPath, payload, { encoding: "utf8", flag: "wx" });

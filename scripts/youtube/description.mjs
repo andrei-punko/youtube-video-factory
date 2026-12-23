@@ -18,7 +18,7 @@ export function ensureSupport(description, channel = { supportBlock: [], support
     lines.splice(idx, 0, ...block, "");
     return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  return description + "\n\n" + block.join("\n");
+  return `${description}\n\n${block.join("\n")}`;
 }
 
 // Legacy fallback: description.md -> YouTube title + description: "# Title" is the title,

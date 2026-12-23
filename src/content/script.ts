@@ -106,7 +106,7 @@ export function checkScript(script: Script): string[] {
 
 export function assertScript(script: Script): void {
   const problems = checkScript(script);
-  if (problems.length) throw new Error("script.json is inconsistent:\n - " + problems.join("\n - "));
+  if (problems.length) throw new Error(`script.json is inconsistent:\n - ${problems.join("\n - ")}`);
 }
 
 export function normalizeSourceCode(text: string): string {
@@ -172,7 +172,7 @@ export async function loadScript(contentDir: string, slug: string): Promise<Scri
     }),
   );
   if (problems.length) {
-    throw new Error("script.json is inconsistent:\n - " + problems.join("\n - "));
+    throw new Error(`script.json is inconsistent:\n - ${problems.join("\n - ")}`);
   }
   return script;
 }

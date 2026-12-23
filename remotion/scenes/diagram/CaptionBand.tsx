@@ -1,6 +1,6 @@
-import React from "react";
+import type React from "react";
 import { stripTrailingPeriod } from "../../format";
-import { COLORS, FONT_MONO, FONT_UI, accent } from "../../theme";
+import { FONT_MONO, accent } from "../../theme";
 import type { Accent } from "../../types";
 
 export const CaptionBand: React.FC<{ text?: string; left: number; top: number; width: number; accent?: Accent }> = ({ text, left, top, width, accent: a = "violet" }) => {

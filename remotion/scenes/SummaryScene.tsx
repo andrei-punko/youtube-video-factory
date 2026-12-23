@@ -1,10 +1,10 @@
-import React from "react";
+import type React from "react";
 import { AbsoluteFill } from "remotion";
 import { COLORS, accent, appear } from "../theme";
 import type { SummarySceneT } from "../types";
 
 /** Color "RED" red and "GREEN" green inside a summary card value (e.g. "RED → GREEN"). */
-function renderCardValue(value: string, baseColor: string): React.ReactNode {
+function renderCardValue(value: string, _baseColor: string): React.ReactNode {
   const parts = value.split(/(RED|GREEN)/g);
   return parts.map((part, i) => {
     if (part === "RED") return <span key={i} style={{ color: "#FF6B7A" }}>RED</span>;
@@ -16,7 +16,7 @@ function renderCardValue(value: string, baseColor: string): React.ReactNode {
 export const SummaryScene: React.FC<{ scene: SummarySceneT; frame: number }> = ({ scene, frame }) => {
   const headIn = appear(frame, scene.startFrame + 2, { dur: 14, rise: 18 });
   const n = scene.cards.length;
-  const cols = n <= 2 ? n : 2;
+  const cols = Math.min(n , 2);
   const gap = 26;
   const cardW = (1620 - gap * (cols - 1)) / cols;
   const cardH = n > 2 ? 236 : 300;

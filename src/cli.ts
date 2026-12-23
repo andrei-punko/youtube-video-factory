@@ -113,7 +113,7 @@ async function masterForYouTube(file: string): Promise<{ tmpPath: string; messag
   const measure = await spawnAsync("ffmpeg", [
     "-hide_banner", "-nostats", "-i", file, "-vn", "-af", `${filter}:print_format=json`, "-f", "null", "-",
   ]);
-  if (measure.code !== 0) throw new Error("audio loudness measurement failed: " + measure.stderr.slice(-400));
+  if (measure.code !== 0) throw new Error(`audio loudness measurement failed: ${measure.stderr.slice(-400)}`);
   const matches = [...measure.stderr.matchAll(/\{[\s\S]*?\}/g)].map((m) => m[0]).filter((s) => s.includes("input_i"));
   if (!matches.length) throw new Error("loudnorm measurement JSON not found");
   const m = JSON.parse(matches[matches.length - 1]!) as Record<string, string>;
@@ -129,7 +129,7 @@ async function masterForYouTube(file: string): Promise<{ tmpPath: string; messag
   ]);
   if (res.code !== 0 || !existsSync(tmp)) {
     await rm(tmp, { force: true }).catch(() => {});
-    throw new Error("YouTube audio mastering failed: " + res.stderr.slice(-400));
+    throw new Error(`YouTube audio mastering failed: ${res.stderr.slice(-400)}`);
   }
   return {
     tmpPath: tmp,
@@ -493,7 +493,7 @@ async function main() {
           console.log("RED  :", JSON.stringify(v.red.summary), "exit", v.red.exitCode);
           console.log("GREEN:", JSON.stringify(v.green.summary), "exit", v.green.exitCode);
           console.log("OK:", v.ok, v.problems);
-          if (!v.ok) throw new Error("validation failed: " + v.problems.join("; "));
+          if (!v.ok) throw new Error(`validation failed: ${v.problems.join("; ")}`);
         }
       }
       if (!hasFlag("--skip-voice")) {

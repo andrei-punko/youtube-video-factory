@@ -28,18 +28,18 @@ export function upsertEnvValue(file, key, value) {
   const lines = text ? text.split(/\r?\n/) : [];
   let replaced = false;
   const out = lines.map((line) => {
-    if (new RegExp("^\\s*(?:export\\s+)?" + key + "\\s*=").test(line)) {
+    if (new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`).test(line)) {
       replaced = true;
-      return key + "=" + value;
+      return `${key}=${value}`;
     }
     return line;
   });
   if (!replaced) {
     if (out.length && out[out.length - 1] === "") out.pop();
-    out.push(key + "=" + value, "");
+    out.push(`${key}=${value}`, "");
   }
   // Write atomically and keep the secret readable only by the owner on POSIX.
-  const tmp = file + ".tmp-" + process.pid;
+  const tmp = `${file}.tmp-${process.pid}`;
   try {
     fs.writeFileSync(tmp, out.join(eol), { encoding: "utf8", mode: 0o600 });
     if (process.platform !== "win32") fs.chmodSync(tmp, 0o600);
@@ -61,11 +61,11 @@ function page(title, text) {
 function main() {
 const cfg = getConfig();
 if (!cfg.clientId || !cfg.clientSecret) {
-  console.error("YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET must be set in " + cfg.envFile + " (see .env.example / docs/YOUTUBE.md).");
+  console.error(`YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET must be set in ${cfg.envFile} (see .env.example / docs/YOUTUBE.md).`);
   process.exit(1);
 }
 const port = cfg.oauthPort;
-const REDIRECT_URI = "http://127.0.0.1:" + port;
+const REDIRECT_URI = `http://127.0.0.1:${port}`;
 const state = crypto.randomBytes(16).toString("hex");
 
 const authUrl =
@@ -93,17 +93,17 @@ async function exchange(code) {
     }),
   });
   const body = await res.json();
-  if (!res.ok) throw new Error(body.error + ": " + (body.error_description || ""));
+  if (!res.ok) throw new Error(`${body.error}: ${body.error_description || ""}`);
   return body;
 }
 
 function openBrowser(url) {
   const cmd =
     process.platform === "win32"
-      ? 'start "" "' + url + '"'
+      ? `start "" "${url}"`
       : process.platform === "darwin"
-        ? 'open "' + url + '"'
-        : 'xdg-open "' + url + '"';
+        ? `open "${url}"`
+        : `xdg-open "${url}"`;
   exec(cmd, (err) => {
     if (err) console.log("OPEN THIS URL MANUALLY:", url);
   });
@@ -122,7 +122,7 @@ const server = http.createServer(async (req, res) => {
   if (url.searchParams.get("error")) {
     const e = url.searchParams.get("error");
     console.error("DENIED:", e);
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("Доступ не выдан", "Google вернул: " + e + ". Можно закрыть вкладку."));
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("Доступ не выдан", `Google вернул: ${e}. Можно закрыть вкладку.`));
     server.close();
     process.exit(1);
     return;
@@ -162,7 +162,7 @@ server.on("error", (e) => {
 
 // Loopback only: never expose the OAuth callback listener to the LAN.
 server.listen(port, "127.0.0.1", () => {
-  console.log("AUTH_URL:" + authUrl);
+  console.log(`AUTH_URL:${authUrl}`);
   console.log("LISTENING", REDIRECT_URI);
   openBrowser(authUrl);
 });

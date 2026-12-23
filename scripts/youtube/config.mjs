@@ -18,7 +18,7 @@ export function loadChannelConfig() {
     try {
       raw = JSON.parse(fs.readFileSync(file, "utf8"));
     } catch (e) {
-      throw new Error("invalid channel.config.json: " + e.message);
+      throw new Error(`invalid channel.config.json: ${e.message}`);
     }
   }
   return {
@@ -120,7 +120,7 @@ export async function getAccessToken(cfg) {
   const body = await res.json();
   if (!res.ok) {
     throw new Error(
-      "OAuth refresh failed: " + (body.error || "HTTP " + res.status) + ": " + (body.error_description || "") +
+      "OAuth refresh failed: " + (body.error || `HTTP ${res.status}`) + ": " + (body.error_description || "") +
         "\nRefresh tokens of an OAuth app in Testing mode expire after 7 days: run `npm run youtube-auth` to get a new one."
     );
   }
@@ -163,10 +163,10 @@ export async function apiGet(url, params, token) {
   for (const [k, v] of Object.entries(params || {})) {
     if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
   }
-  const res = await fetchRetry(u, { headers: { authorization: "Bearer " + token } });
+  const res = await fetchRetry(u, { headers: { authorization: `Bearer ${token}` } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error("HTTP " + res.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+    throw new Error(`HTTP ${res.status}: ${JSON.stringify(body.error || body).slice(0, 500)}`);
   }
   return body;
 }

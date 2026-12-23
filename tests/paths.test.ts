@@ -44,7 +44,7 @@ test("writeFileAtomic and copyFileAtomic overwrite files without temp leftovers"
   const root = await mkdtemp(path.join(os.tmpdir(), "yvf-atomic-"));
   try {
     const file = path.join(root, "nested", "a.txt");
-    const tmpPrefix = path.basename(file) + ".tmp-";
+    const tmpPrefix = `${path.basename(file)}.tmp-`;
     await writeFileAtomic(file, "one");
     assert.equal(await readFile(file, "utf8"), "one");
     await writeFileAtomic(file, "two");

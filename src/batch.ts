@@ -492,7 +492,7 @@ export async function runBatch(argv: string[]): Promise<number> {
   console.log("\n[batch] summary:");
   console.log(`${"slug".padEnd(28)} ${"status".padEnd(9)} ${usedStages.map((s) => s.padStart(9)).join(" ")}`);
   for (const job of jobs) {
-    const cells = usedStages.map((s) => (job.timings[s] !== undefined ? `${job.timings[s]!.toFixed(1)}s` : "-").padStart(9));
+    const cells = usedStages.map((s) => (job.timings[s] !== undefined ? `${job.timings[s]?.toFixed(1)}s` : "-").padStart(9));
     const suffix = job.reason ? ` (${job.reason})` : job.error ? ` (${job.error})` : "";
     console.log(`${job.slug.padEnd(28)} ${job.status.padEnd(9)} ${cells.join(" ")}${suffix}`);
   }

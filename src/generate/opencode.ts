@@ -103,7 +103,7 @@ export function authorPrompt(slug: string, projectRoot = process.cwd()): string 
     "- В solution блоки blocks подряд покрывают все строки кода (fromLine=1, следующий fromLine = предыдущий toLine+1, последний toLine = число строк); plan — по пункту на блок с тем же atSegment.",
     "- В diagram-сцене walkthrough поле code.code — тот же текст, что в Solution.java; activeLines ссылаются на номера строк этого кода и перечисляются в порядке выполнения; если на один atSegment задано несколько групп строк, таймлайн сам привяжет их к предложениям реплики. Диапазон from..to из нескольких строк автоматически раскладывается на промежуточные кадры по одной строке, чтобы в дебаге подсвечивалась только одна активная строка за раз (красным).",
     "- В diagram-сцене idea состояния идут по одному на сегмент и полностью описывают текущее состояние (массив, указатели, подсветка, map, vars, caption).",
-    "- После написания сценария запусти `npx tsx src/cli.ts stress " + slug + "` и перефразируй помеченные омографы.",
+    `- После написания сценария запусти \`npx tsx src/cli.ts stress ${slug}\` и перефразируй помеченные омографы.`,
     "- Меняй ТОЛЬКО эти три файла. Не трогай другие файлы проекта. Не создавай и не изменяй content/<slug>/validation.json — его формирует validate.",
     "",
     "В конце кратко напиши, какие файлы записаны и сколько тестов.",
@@ -173,7 +173,7 @@ export function runOpenCode(opts: {
   const stderr = res.stderr ?? "";
   writeFileSync(
     rawLogPath,
-    `=== COMMAND ===\nopencode run --format json --auto -m ${model}${opts.sessionID ? " --session " + opts.sessionID : ""} (cwd=${opts.projectRoot})\n\n=== PROMPT ===\n${opts.prompt}\n\n=== EVENTS ===\n${stdout}\n\n=== STDERR ===\n${stderr}\n`,
+    `=== COMMAND ===\nopencode run --format json --auto -m ${model}${opts.sessionID ? ` --session ${opts.sessionID}` : ""} (cwd=${opts.projectRoot})\n\n=== PROMPT ===\n${opts.prompt}\n\n=== EVENTS ===\n${stdout}\n\n=== STDERR ===\n${stderr}\n`,
     "utf8",
   );
 
@@ -275,15 +275,15 @@ export async function generateWithOpenCode(opts: {
   const contentDir = opts.contentDir ?? "content";
   let iterations = 1;
   let { problems } = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
-  console.log(`[generate] pass ${iterations}: ${problems.length ? problems.length + " problem(s)" : "OK"} (session ${sessionID ?? "?"})`);
+  console.log(`[generate] pass ${iterations}: ${problems.length ? `${problems.length} problem(s)` : "OK"} (session ${sessionID ?? "?"})`);
 
   while (problems.length && iterations <= maxFix && sessionID) {
     iterations++;
     const fixPrompt = [
-      "Проверка сгенерированных файлов не прошла. Исправь ошибки и перезапиши нужные файлы (только content/" + opts.slug + "/script.json, Solution.java, SolutionTest.java).",
+      `Проверка сгенерированных файлов не прошла. Исправь ошибки и перезапиши нужные файлы (только content/${opts.slug}/script.json, Solution.java, SolutionTest.java).`,
       "",
       "Ошибки:",
-      ...problems.map((p) => "- " + p),
+      ...problems.map((p) => `- ${p}`),
       "",
       "После исправления кратко напиши, что изменено.",
     ].join("\n");
@@ -296,8 +296,8 @@ export async function generateWithOpenCode(opts: {
     if (run.exitCode !== 0) console.warn(`[generate] opencode fix exited with ${run.exitCode}: ${run.stderr.slice(0, 400)}`);
     const checked = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
     problems = checked.problems;
-    console.log(`[generate] pass ${iterations}: ${problems.length ? problems.length + " problem(s)" : "OK"}`);
-    if (problems.length) for (const p of problems) console.log("  - " + p.split("\n")[0]);
+    console.log(`[generate] pass ${iterations}: ${problems.length ? `${problems.length} problem(s)` : "OK"}`);
+    if (problems.length) for (const p of problems) console.log(`  - ${p.split("\n")[0]}`);
   }
 
   return {

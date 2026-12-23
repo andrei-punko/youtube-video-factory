@@ -38,21 +38,21 @@ export const LinkedListView: React.FC<{
                     fontFamily: FONT_MONO,
                     fontWeight: 700,
                     fontSize,
-                    color: hl ? c!.text : COLORS.textSoft,
-                    background: hl ? c!.soft : "rgba(30,41,59,0.62)",
-                    border: `2px solid ${hl ? c!.main : "rgba(148,163,184,0.22)"}`,
+                    color: c ? c.text : COLORS.textSoft,
+                    background: c ? c.soft : "rgba(30,41,59,0.62)",
+                    border: `2px solid ${c ? c.main : "rgba(148,163,184,0.22)"}`,
                     outline: focused ? `3px solid ${LinkFocusRed}` : undefined,
                     outlineOffset: focused ? 4 : undefined,
                     boxShadow: focused
-                      ? `0 0 0 2px rgba(255,93,93,0.2), 0 0 30px rgba(255,93,93,0.6)${hl ? `, 0 0 24px ${c!.soft}` : ""}`
-                      : hl
-                        ? `0 0 24px ${c!.soft}`
+                      ? `0 0 0 2px rgba(255,93,93,0.2), 0 0 30px rgba(255,93,93,0.6)${c ? `, 0 0 24px ${c.soft}` : ""}`
+                      : c
+                        ? `0 0 24px ${c.soft}`
                         : "0 8px 22px rgba(0,0,0,0.22)",
                   }}
                 >
                   {v}
                 </div>
-                <div style={{ marginTop: 6, fontFamily: FONT_MONO, fontSize: Math.round(fontSize * 0.36), color: hl ? c!.main : COLORS.dim }}>{i}</div>
+                <div style={{ marginTop: 6, fontFamily: FONT_MONO, fontSize: Math.round(fontSize * 0.36), color: c ? c.main : COLORS.dim }}>{i}</div>
               </div>
               <div style={{ width: 24, textAlign: "center", fontFamily: FONT_MONO, fontSize: Math.round(fontSize * 0.62), color: COLORS.dim, paddingBottom: 18 }}>→</div>
             </React.Fragment>

@@ -9,7 +9,7 @@ export const SegmentSchema = z.object({
 });
 export type Segment = z.infer<typeof SegmentSchema>;
 
-const at = { atSegment: z.string().min(1) };
+const _at = { atSegment: z.string().min(1) };
 
 export const DiagramStateSchema = z.object({
   atSegment: z.string().min(1),

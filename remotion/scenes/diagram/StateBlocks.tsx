@@ -1,6 +1,5 @@
-import React from "react";
-import { COLORS, FONT_MONO, FONT_UI, accent, appear, clamp01, progress } from "../../theme";
-import type { Accent, DiagramStateT } from "../../types";
+
+import type { DiagramStateT } from "../../types";
 import { ArrayView } from "./ArrayView";
 import { CaptionBand } from "./CaptionBand";
 import { GridView } from "./GridView";

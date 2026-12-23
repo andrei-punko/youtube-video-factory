@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO } from "../../theme";
 import type { TokenLine } from "../../types";
 

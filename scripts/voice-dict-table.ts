@@ -12,10 +12,10 @@ function escapeCell(value: string): string {
 
 function renderRows(rules: PronunciationRule[]): string[] {
   return rules.map((r) => {
-    const pattern = '`' + escapeCell(r.pattern.toString()) + '`';
+    const pattern = `\`${escapeCell(r.pattern.toString())}\``;
     const rep =
       typeof r.replacement === "string"
-        ? '`' + escapeCell(r.replacement) + '`'
+        ? `\`${escapeCell(r.replacement)}\``
         : "function (case-preserving form)";
     return `| ${pattern} | ${rep} |`;
   });

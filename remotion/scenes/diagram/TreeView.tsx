@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO, accent } from "../../theme";
 import type { DiagramStateT } from "../../types";
 import { FocusRed } from "./shared";
@@ -70,8 +70,8 @@ export const TreeView: React.FC<{ tree: NonNullable<DiagramStateT["tree"]>; widt
                 cx={p.cx}
                 cy={p.cy}
                 r={r}
-                fill={hl ? c!.soft.replace(/0\.\d+\)/, "0.35)") : "rgba(30,41,59,0.85)"}
-                stroke={hl ? c!.main : "rgba(148,163,184,0.4)"}
+                fill={c ? c.soft.replace(/0\.\d+\)/, "0.35)") : "rgba(30,41,59,0.85)"}
+                stroke={c ? c.main : "rgba(148,163,184,0.4)"}
                 strokeWidth={2.5}
               />
               <text
@@ -79,7 +79,7 @@ export const TreeView: React.FC<{ tree: NonNullable<DiagramStateT["tree"]>; widt
                 y={p.cy + 1}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill={hl ? c!.text : COLORS.text}
+                fill={c ? c.text : COLORS.text}
                 style={{ fontFamily: FONT_MONO, fontSize: Math.round(r * 0.9), fontWeight: 700 }}
               >
                 {String(n.val)}

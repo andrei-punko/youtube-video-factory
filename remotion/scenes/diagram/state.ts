@@ -98,7 +98,7 @@ export function resolveDiagramFrame(scene: DiagramSceneT, frame: number): Diagra
         setDisplay = { ...cur.set, highlights };
         const setVals = new Set<string>();
         for (const h of highlights) {
-          if (h.accent === "green") setVals.add(String(cur.set!.values[h.index]));
+          if (h.accent === "green") setVals.add(String(cur.set?.values[h.index]));
         }
         setFocus = [...setVals];
       }

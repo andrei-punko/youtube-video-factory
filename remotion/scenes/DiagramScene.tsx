@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { AbsoluteFill } from "remotion";
 import { COLORS, FONT_MONO, FONT_UI, appear, clamp01 } from "../theme";
 import { Kicker, WindowFrame } from "../components";

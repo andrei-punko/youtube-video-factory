@@ -1,6 +1,6 @@
-import React from "react";
-import { AbsoluteFill, interpolate } from "remotion";
-import { COLORS, FONT_MONO, FONT_UI, accent, appear } from "../theme";
+import type React from "react";
+import { AbsoluteFill, } from "remotion";
+import { COLORS, FONT_MONO, accent, appear } from "../theme";
 import { Kicker } from "../components";
 import type { StatementSceneT } from "../types";
 

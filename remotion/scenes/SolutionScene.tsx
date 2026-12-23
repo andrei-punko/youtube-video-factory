@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { AbsoluteFill } from "remotion";
 import { COLORS, FONT_MONO, FONT_UI, accent, appear, clamp01, progress, truncateTokens } from "../theme";
 import { Kicker, WindowFrame } from "../components";
@@ -25,7 +25,6 @@ export const SolutionScene: React.FC<{ scene: SolutionSceneT; frame: number }> =
   const tokens = scene.tokens.slice(0, scene.lineStartChars.length);
   const chars = revealedChars(scene, frame);
   const done = chars >= scene.codeLength;
-  const totalContentChars = scene.codeLength;
   const typingProgress = progress(frame, scene.blocks[0]!.typeStartFrame, scene.blocks[scene.blocks.length - 1]!.typeEndFrame);
   const lines = done ? tokens : chars <= 0 ? [] : truncateTokens(tokens, chars).slice(0, scene.lineStartChars.length);
 

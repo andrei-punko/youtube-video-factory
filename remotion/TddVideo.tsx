@@ -1,5 +1,5 @@
-import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import type React from "react";
+import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Background, Header, ProgressBar, SubtitleOverlay } from "./components";
 import { COLORS, FONT_UI } from "./theme";
 import type { VideoProps } from "./types";
@@ -16,7 +16,6 @@ import { SummaryScene } from "./scenes/SummaryScene";
 
 export const TddVideo: React.FC<VideoProps> = (props) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
   if (!props.scenes || props.scenes.length === 0) {
     return (
       <AbsoluteFill style={{ backgroundColor: COLORS.bg0, color: COLORS.text, fontFamily: FONT_UI, alignItems: "center", justifyContent: "center", fontSize: 48 }}>

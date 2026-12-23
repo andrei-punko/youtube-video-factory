@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { AbsoluteFill } from "remotion";
 import { COLORS, FONT_MONO, FONT_UI, accent, appear } from "../theme";
 import type { TitleSceneT, VideoProps } from "../types";

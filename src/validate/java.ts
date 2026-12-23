@@ -167,7 +167,7 @@ function parseSummary(output: string): TestSummary | null {
   return last;
 }
 
-function pickKeyLines(output: string, phase: "red" | "green"): string[] {
+function pickKeyLines(output: string, _phase: "red" | "green"): string[] {
   const lines = output.split(/\r?\n/).map((l) => l.replace(/\s+$/, ""));
   const picked: string[] = [];
   const push = (s: string) => {
@@ -192,7 +192,7 @@ function runMaven(workDir: string, jdkHome: string, testClass: string): PhaseRes
     JAVA_HOME: jdkHome,
     PATH: `${path.join(jdkHome, "bin")}${path.delimiter}${process.env.PATH ?? ""}`,
   };
-  const args = ["-Dtest=" + testClass, "test", "-Dstyle.color=never", "--no-transfer-progress"];
+  const args = [`-Dtest=${testClass}`, "test", "-Dstyle.color=never", "--no-transfer-progress"];
   // On Windows `mvn` is `mvn.cmd`: Node >=18.20 refuses to spawn .cmd without a shell (EINVAL),
   // so go through cmd.exe explicitly; args are validated/quoted by Node and contain no shell metacharacters.
   const [cmd, spawnArgs] =
@@ -307,7 +307,7 @@ export async function validateJava(opts: {
   const home = os.homedir();
   const result: ValidationResult = {
     slug,
-    jdkHome: jdkHome.startsWith(home) ? "~" + jdkHome.slice(home.length) : jdkHome,
+    jdkHome: jdkHome.startsWith(home) ? `~${jdkHome.slice(home.length)}` : jdkHome,
     ranAt: new Date().toISOString(),
     testClass,
     red,
@@ -316,6 +316,6 @@ export async function validateJava(opts: {
     problems,
     inputsHash: computeValidationInputsHash(solutionCode, testCode, problem.javaCode ?? ""),
   };
-  await writeFileAtomic(paths.validationPath, JSON.stringify(result, null, 2) + "\n");
+  await writeFileAtomic(paths.validationPath, `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }

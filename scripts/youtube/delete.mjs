@@ -81,15 +81,15 @@ export async function main() {
   } else {
     console.log("VIDEO:", videoId, "- not found on channel (already deleted?)");
   }
-  console.log("PLAN: delete video" + (v ? "" : " (skip, already gone)") + " and remove its «Deleted video» placeholders from playlists.");
+  console.log(`PLAN: delete video${v ? "" : " (skip, already gone)"} and remove its «Deleted video» placeholders from playlists.`);
 
   if (v) {
-    const res = await fetchRetry("https://www.googleapis.com/youtube/v3/videos?id=" + encodeURIComponent(videoId), {
+    const res = await fetchRetry(`https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(videoId)}`, {
       method: "DELETE",
-      headers: { authorization: "Bearer " + token },
+      headers: { authorization: `Bearer ${token}` },
     });
     if (!res.ok && res.status !== 404) {
-      console.log("FAILED videos.delete HTTP " + res.status + ": " + (await res.text()).slice(0, 400));
+      console.log(`FAILED videos.delete HTTP ${res.status}: ${(await res.text()).slice(0, 400)}`);
       process.exit(1);
     }
     console.log("VIDEO DELETED:", videoId, "| HTTP", res.status);
@@ -113,13 +113,13 @@ export async function main() {
     });
     const dead = items.filter((it) => it.contentDetails.videoId === videoId);
     for (const d of dead) {
-      const r = await fetchRetry("https://www.googleapis.com/youtube/v3/playlistItems?id=" + encodeURIComponent(d.id), {
+      const r = await fetchRetry(`https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(d.id)}`, {
         method: "DELETE",
-        headers: { authorization: "Bearer " + token },
+        headers: { authorization: `Bearer ${token}` },
       });
       if (r.ok) {
         removed++;
-        console.log("PLAYLIST ITEM REMOVED:", p.snippet.title, "(" + p.id + ")", "| pos:", d.snippet.position, "| title:", JSON.stringify(d.snippet.title));
+        console.log("PLAYLIST ITEM REMOVED:", p.snippet.title, `(${p.id})`, "| pos:", d.snippet.position, "| title:", JSON.stringify(d.snippet.title));
       } else {
         console.log("PLAYLIST ITEM DELETE FAILED:", p.snippet.title, "HTTP", r.status, (await r.text()).slice(0, 200));
       }

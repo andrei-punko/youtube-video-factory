@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { parseArgs } from "node:util";
-import { ensureSupport, parseDescription } from "./description.mjs";
+import { parseDescription } from "./description.mjs";
 import { pathToFileURL } from "node:url";
 import { REPO_ROOT, getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
@@ -39,7 +39,7 @@ function logUploadSession(slug, file, location, size) {
     fs.mkdirSync(path.dirname(SESSION_LOG), { recursive: true });
     fs.appendFileSync(
       SESSION_LOG,
-      JSON.stringify({ time: new Date().toISOString(), slug, file, size, sessionUri: location }) + "\n"
+      `${JSON.stringify({ time: new Date().toISOString(), slug, file, size, sessionUri: location })}\n`
     );
   } catch (e) {
     console.warn("WARN: could not write upload session log:", e.message);
@@ -57,7 +57,7 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
     {
       method: "POST",
       headers: {
-        authorization: "Bearer " + token,
+        authorization: `Bearer ${token}`,
         "content-type": "application/json; charset=UTF-8",
         "X-Upload-Content-Length": String(size),
         "X-Upload-Content-Type": "video/mp4",
@@ -67,7 +67,7 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
   );
   if (!init.ok) {
     const body = await init.json().catch(() => ({}));
-    throw new Error("videos.insert init HTTP " + init.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+    throw new Error(`videos.insert init HTTP ${init.status}: ${JSON.stringify(body.error || body).slice(0, 500)}`);
   }
   const location = init.headers.get("location");
   if (!location) throw new Error("videos.insert: no resumable upload Location header");
@@ -104,7 +104,7 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
         }
         const body = await put.json().catch(() => ({}));
         if (!put.ok) {
-          throw new Error("videos.insert upload HTTP " + put.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+          throw new Error(`videos.insert upload HTTP ${put.status}: ${JSON.stringify(body.error || body).slice(0, 500)}`);
         }
         return body;
       } catch (e) {
@@ -120,35 +120,35 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
 }
 
 function multipartBody(parts) {
-  const boundary = "----yt" + crypto.randomBytes(12).toString("hex");
+  const boundary = `----yt${crypto.randomBytes(12).toString("hex")}`;
   const chunks = [];
   for (const p of parts) {
     chunks.push(
       Buffer.from(
-        "--" + boundary + "\r\n" + p.headers.map(([k, v]) => k + ": " + v).join("\r\n") + "\r\n\r\n",
+        `--${boundary}\r\n${p.headers.map(([k, v]) => `${k}: ${v}`).join("\r\n")}\r\n\r\n`,
         "utf8"
       )
     );
     chunks.push(p.body);
     chunks.push(Buffer.from("\r\n", "utf8"));
   }
-  chunks.push(Buffer.from("--" + boundary + "--\r\n", "utf8"));
-  return { body: Buffer.concat(chunks), contentType: "multipart/related; boundary=" + boundary };
+  chunks.push(Buffer.from(`--${boundary}--\r\n`, "utf8"));
+  return { body: Buffer.concat(chunks), contentType: `multipart/related; boundary=${boundary}` };
 }
 
 async function insertSnippet(token, id, snippet, privacy) {
   const body = { id, snippet };
   if (privacy) body.status = { privacyStatus: privacy, selfDeclaredMadeForKids: false };
   const res = await fetchRetry(
-    "https://www.googleapis.com/youtube/v3/videos?part=" + (privacy ? "snippet,status" : "snippet"),
+    `https://www.googleapis.com/youtube/v3/videos?part=${privacy ? "snippet,status" : "snippet"}`,
     {
       method: "PUT",
-      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify(body),
     }
   );
   const j = await res.json();
-  if (!res.ok) throw new Error("videos.update HTTP " + res.status + ": " + JSON.stringify(j.error || j).slice(0, 500));
+  if (!res.ok) throw new Error(`videos.update HTTP ${res.status}: ${JSON.stringify(j.error || j).slice(0, 500)}`);
   return j;
 }
 
@@ -171,7 +171,7 @@ async function uploadCaptions(token, videoId, srtFile, language, name, captionId
     {
       method: captionId ? "PUT" : "POST",
       headers: {
-        authorization: "Bearer " + token,
+        authorization: `Bearer ${token}`,
         "content-type": mp.contentType,
         "content-length": String(mp.body.length),
       },
@@ -192,13 +192,13 @@ async function uploadCaptions(token, videoId, srtFile, language, name, captionId
 async function addToPlaylist(token, playlistId, videoId) {
   const res = await fetchRetry("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
     method: "POST",
-    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
       snippet: { playlistId, resourceId: { kind: "youtube#video", videoId } },
     }),
   });
   const j = await res.json();
-  if (!res.ok) throw new Error("playlistItems.insert HTTP " + res.status + ": " + JSON.stringify(j.error || j).slice(0, 500));
+  if (!res.ok) throw new Error(`playlistItems.insert HTTP ${res.status}: ${JSON.stringify(j.error || j).slice(0, 500)}`);
   return j;
 }
 
@@ -208,10 +208,10 @@ function appendLog(row) {
     if (!fs.existsSync(LOG_FILE)) {
       fs.writeFileSync(LOG_FILE, "time,slug,video_id,privacy,title,status,error\n");
     }
-    const q = (s) => '"' + String(s || "").replace(/"/g, '""') + '"';
+    const q = (s) => `"${String(s || "").replace(/"/g, '""')}"`;
     fs.appendFileSync(
       LOG_FILE,
-      [new Date().toISOString(), q(row.slug), q(row.videoId), q(row.privacy), q(row.title), q(row.status), q(row.error)].join(",") + "\n"
+      `${[new Date().toISOString(), q(row.slug), q(row.videoId), q(row.privacy), q(row.title), q(row.status), q(row.error)].join(",")}\n`
     );
   } catch (e) {
     console.warn("WARN: could not write log:", e.message);
@@ -223,7 +223,7 @@ function resolveOutDir(arg) {
   if (fs.existsSync(asPath) && fs.statSync(asPath).isDirectory()) return asPath;
   const inRepo = path.join(REPO_ROOT, "out", arg);
   if (fs.existsSync(inRepo) && fs.statSync(inRepo).isDirectory()) return inRepo;
-  throw new Error("out dir not found: " + arg + " (expected out/<slug>/)");
+  throw new Error(`out dir not found: ${arg} (expected out/<slug>/)`);
 }
 
 export function parseCli(argv) {
@@ -269,15 +269,15 @@ export async function main() {
   const descFile = path.join(outDir, "description.md");
   const metaFile = path.join(outDir, "metadata.json");
   const srtFile = path.join(outDir, "subtitles.srt");
-  if (!fs.existsSync(videoFile)) throw new Error("not found: " + videoFile);
-  if (!fs.existsSync(metaFile) && !fs.existsSync(descFile)) throw new Error("not found: " + metaFile + " (or " + descFile + ")");
+  if (!fs.existsSync(videoFile)) throw new Error(`not found: ${videoFile}`);
+  if (!fs.existsSync(metaFile) && !fs.existsSync(descFile)) throw new Error(`not found: ${metaFile} (or ${descFile})`);
 
   const cfg = getConfig();
   const apply = flags.has("apply");
   const targetId = flags.has("id") ? String(flags.get("id")).trim() : "";
   const privacy = String(flags.get("privacy") || cfg.privacy);
   if (!["private", "unlisted", "public"].includes(privacy)) {
-    throw new Error("bad --privacy=" + privacy + " (private|unlisted|public)");
+    throw new Error(`bad --privacy=${privacy} (private|unlisted|public)`);
   }
   const privacyExplicit = flags.has("privacy");
   const noThumb = flags.has("no-thumbnail") || !fs.existsSync(thumbFile);
@@ -294,7 +294,7 @@ export async function main() {
       typeof meta.description !== "string" ||
       !Array.isArray(meta.tags)
     ) {
-      throw new Error("invalid metadata.json in " + outDir + " (expected {title, description, tags[]})");
+      throw new Error(`invalid metadata.json in ${outDir} (expected {title, description, tags[]})`);
     }
     title = meta.title;
     description = meta.description;
@@ -308,9 +308,9 @@ export async function main() {
       ? parsed.hashtags
       : ["leetcode", "java", "tdd", "алгоритмы", slug.replace(/-/g, " ")];
   }
-  if (!title) throw new Error('missing title in ' + (fs.existsSync(metaFile) ? metaFile : descFile));
-  if (title.length > 100) throw new Error("title too long (" + title.length + " > 100)");
-  if (description.length > 5000) throw new Error("description too long (" + description.length + " > 5000)");
+  if (!title) throw new Error(`missing title in ${fs.existsSync(metaFile) ? metaFile : descFile}`);
+  if (title.length > 100) throw new Error(`title too long (${title.length} > 100)`);
+  if (description.length > 5000) throw new Error(`description too long (${description.length} > 5000)`);
   const snippet = {
     title,
     description,
@@ -323,21 +323,21 @@ export async function main() {
   if (!noCaptions) {
     const srt = fs.readFileSync(srtFile, "utf8").replace(/\r\n/g, "\n");
     if (!/^\d+\n\d\d:\d\d:\d\d,\d\d\d --> /.test(srt)) {
-      throw new Error("subtitles.srt does not look like SRT: " + srtFile);
+      throw new Error(`subtitles.srt does not look like SRT: ${srtFile}`);
     }
   }
 
   console.log("SLUG:     ", slug);
-  console.log("MODE:     ", targetId ? "update existing video " + targetId : "new upload");
-  console.log("FILE:     ", videoFile, "(" + (fs.statSync(videoFile).size / 1048576).toFixed(1) + " MB)");
+  console.log("MODE:     ", targetId ? `update existing video ${targetId}` : "new upload");
+  console.log("FILE:     ", videoFile, `(${(fs.statSync(videoFile).size / 1048576).toFixed(1)} MB)`);
   console.log("THUMB:    ", noThumb ? "(skipped)" : thumbFile);
-  console.log("CAPTIONS: ", noCaptions ? "(skipped)" : srtFile + " (" + fs.statSync(srtFile).size + " bytes, " + cfg.language + ", «" + cfg.captionName + "»)");
+  console.log("CAPTIONS: ", noCaptions ? "(skipped)" : `${srtFile} (${fs.statSync(srtFile).size} bytes, ${cfg.language}, «${cfg.captionName}»)`);
   console.log("PLAYLIST: ", playlistId || "(skipped)");
   console.log("PRIVACY:  ", targetId && !privacyExplicit ? "(unchanged)" : privacy);
   console.log("CATEGORY: ", cfg.categoryId, "| LANGUAGE:", cfg.language);
-  console.log("TITLE:    ", title, "(" + title.length + "/100)");
+  console.log("TITLE:    ", title, `(${title.length}/100)`);
   console.log("TAGS:     ", tags.join(", "));
-  console.log("--- DESCRIPTION (" + description.length + "/5000) ---");
+  console.log(`--- DESCRIPTION (${description.length}/5000) ---`);
   console.log(description);
   console.log("--- END DESCRIPTION ---");
 
@@ -353,18 +353,18 @@ export async function main() {
 
     if (targetId) {
       const j = await insertSnippet(token, targetId, snippet, privacyExplicit ? privacy : "");
-      console.log("VIDEO UPDATED:", j.id, "| title:", j.snippet && j.snippet.title, "| tags:", ((j.snippet && j.snippet.tags) || []).join(", "));
+      console.log("VIDEO UPDATED:", j.id, "| title:", j.snippet?.title, "| tags:", ((j.snippet?.tags) || []).join(", "));
     } else {
       const body = await uploadVideoResumable(token, videoFile, snippet, privacy, slug);
       videoId = body.id;
       row.videoId = videoId;
-      console.log("VIDEO UPLOADED:", videoId, "| privacy:", body.status && body.status.privacyStatus, "| uploadStatus:", body.status && body.status.uploadStatus);
+      console.log("VIDEO UPLOADED:", videoId, "| privacy:", body.status?.privacyStatus, "| uploadStatus:", body.status?.uploadStatus);
 
       // Known YouTube quirk: videos.insert occasionally drops snippet.tags; verify and repair via videos.update.
-      let savedTags = (body.snippet && body.snippet.tags) || [];
+      let savedTags = (body.snippet?.tags) || [];
       if (!savedTags.length) {
         const check = await apiGet("https://www.googleapis.com/youtube/v3/videos", { part: "snippet", id: videoId }, token);
-        savedTags = (check.items && check.items[0] && check.items[0].snippet && check.items[0].snippet.tags) || [];
+        savedTags = (check.items?.[0]?.snippet?.tags) || [];
       }
       if (!savedTags.length) {
         console.log("tags missing after insert -> videos.update");
@@ -376,17 +376,17 @@ export async function main() {
     if (!noThumb) {
       const img = fs.readFileSync(thumbFile);
       const res = await fetchRetry(
-        "https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=" + encodeURIComponent(videoId) + "&uploadType=media",
+        `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
         {
           method: "POST",
-          headers: { authorization: "Bearer " + token, "content-type": "image/png" },
+          headers: { authorization: `Bearer ${token}`, "content-type": "image/png" },
           body: img,
         },
         { timeoutMs: 120_000 }
       );
       const tb = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error("thumbnails.set HTTP " + res.status + ": " + JSON.stringify(tb.error || tb).slice(0, 500));
-      const sizes = (tb.items && tb.items[0] && Object.keys(tb.items[0])) || [];
+      if (!res.ok) throw new Error(`thumbnails.set HTTP ${res.status}: ${JSON.stringify(tb.error || tb).slice(0, 500)}`);
+      const sizes = (tb.items?.[0] && Object.keys(tb.items[0])) || [];
       console.log("THUMBNAIL OK | sizes:", sizes.join(","));
     }
 
@@ -424,11 +424,11 @@ export async function main() {
       }
       if (!already) {
         const pb = await addToPlaylist(token, playlistId, videoId);
-        console.log("PLAYLIST ADDED:", playlistId, "| position:", pb.snippet && pb.snippet.position);
+        console.log("PLAYLIST ADDED:", playlistId, "| position:", pb.snippet?.position);
       }
     }
 
-    console.log("Studio: https://studio.youtube.com/video/" + videoId + "/edit");
+    console.log(`Studio: https://studio.youtube.com/video/${videoId}/edit`);
     row.status = "ok";
   } catch (e) {
     row.error = e.message;

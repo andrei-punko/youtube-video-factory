@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO, accent } from "../../theme";
 import type { DiagramStateT } from "../../types";
 import { FocusRed } from "./shared";
@@ -46,15 +46,15 @@ export const GridView: React.FC<{ grid: NonNullable<DiagramStateT["grid"]>; widt
                     fontFamily: FONT_MONO,
                     fontSize: Math.round(cell * 0.42),
                     fontWeight: 700,
-                    color: hl ? c!.text : COLORS.textSoft,
-                    background: hl ? c!.soft : "rgba(30,41,59,0.6)",
-                    border: `1.5px solid ${hl ? c!.main : "rgba(148,163,184,0.22)"}`,
+                    color: c ? c.text : COLORS.textSoft,
+                    background: c ? c.soft : "rgba(30,41,59,0.6)",
+                    border: `1.5px solid ${c ? c.main : "rgba(148,163,184,0.22)"}`,
                     outline: focused ? `3px solid ${FocusRed}` : undefined,
                     outlineOffset: focused ? 3 : undefined,
                     boxShadow: focused
                       ? "0 0 0 2px rgba(255,93,93,0.2), 0 0 24px rgba(255,93,93,0.5)"
-                      : hl
-                        ? `0 0 18px ${c!.soft}`
+                      : c
+                        ? `0 0 18px ${c.soft}`
                         : "none",
                   }}
                 >

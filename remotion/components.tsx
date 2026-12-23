@@ -1,5 +1,5 @@
-import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import type React from "react";
+import { AbsoluteFill, interpolate, } from "remotion";
 import { ACCENTS, COLORS, FONT_MONO, FONT_UI, accent } from "./theme";
 import type { Accent, TimelineScene, TimelineSegment, VideoProps } from "./types";
 

@@ -57,13 +57,13 @@ export function truncateTokens(lines: TokenLine[], visibleChars: number): Visibl
   const out: VisibleToken[][] = [];
   for (const line of lines) {
     const outLine: VisibleToken[] = [];
-    let lineUsed = 0;
+    let _lineUsed = 0;
     for (const tok of line) {
       if (remaining <= 0) break;
       const take = Math.min(tok.content.length, remaining);
       outLine.push({ content: tok.content.slice(0, take), color: tok.color, fontStyle: tok.fontStyle });
       remaining -= take;
-      lineUsed += take;
+      _lineUsed += take;
       if (take < tok.content.length) break;
     }
     out.push(outLine);

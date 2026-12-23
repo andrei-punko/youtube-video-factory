@@ -9,7 +9,7 @@ const file = "content/two-sum/script.json";
 const script = JSON.parse(fs.readFileSync(file, "utf8"));
 const scene = (id) => {
   const s = script.scenes.find((x) => x.id === id);
-  if (!s) throw new Error("missing scene " + id);
+  if (!s) throw new Error(`missing scene ${id}`);
   return s;
 };
 const seg = (id, text) => ({ id, text });
@@ -246,7 +246,7 @@ const seg = (id, text) => ({ id, text });
   if (mem) mem.detail = "в хэш-таблице до n элементов";
 }
 
-fs.writeFileSync(file, JSON.stringify(script, null, 2) + "\n", "utf8");
+fs.writeFileSync(file, `${JSON.stringify(script, null, 2)}\n`, "utf8");
 
 // sanity report for narration phrases we want to avoid
 const narration = script.scenes.flatMap((s) => s.segments.map((x) => ({ scene: s.id, ...x })));

@@ -6,7 +6,7 @@ const script = JSON.parse(fs.readFileSync(file, "utf8"));
 const testCode = fs.readFileSync("content/two-sum/SolutionTest.java", "utf8");
 const scene = (id) => {
   const s = script.scenes.find((x) => x.id === id);
-  if (!s) throw new Error("missing scene " + id);
+  if (!s) throw new Error(`missing scene ${id}`);
   return s;
 };
 
@@ -51,12 +51,12 @@ const scene = (id) => {
   if (tdd) tdd.detail = "6 тестов: примеры, крайние случаи и исключение";
 }
 
-fs.writeFileSync(file, JSON.stringify(script, null, 2) + "\n", "utf8");
-fs.writeFileSync("docs/example-script.json", JSON.stringify(script, null, 2) + "\n", "utf8");
-fs.writeFileSync("content/_generated/two-sum/script.json", JSON.stringify(script, null, 2) + "\n", "utf8");
+fs.writeFileSync(file, `${JSON.stringify(script, null, 2)}\n`, "utf8");
+fs.writeFileSync("docs/example-script.json", `${JSON.stringify(script, null, 2)}\n`, "utf8");
+fs.writeFileSync("content/_generated/two-sum/script.json", `${JSON.stringify(script, null, 2)}\n`, "utf8");
 const narration = script.scenes.flatMap((sc) => sc.segments.map((x) => ({ id: x.id, text: x.text })));
 console.log("segments:", narration.length);
 const stale = narration.filter((x) => /(^|[^0-9])5 (тест|из 5)|пять тестов/i.test(x.text));
-console.log("stale '5 tests' mentions:", stale.map((x) => x.id + ": " + x.text));
+console.log("stale '5 tests' mentions:", stale.map((x) => `${x.id}: ${x.text}`));
 console.log("tests scene segments:", scene("tests").segments.map((x) => x.id).join(", "));
 console.log("tests scene bullets:", scene("tests").bullets.map((b) => b.atSegment).join(", "));

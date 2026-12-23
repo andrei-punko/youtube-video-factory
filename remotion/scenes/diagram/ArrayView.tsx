@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO, accent } from "../../theme";
 import type { Accent } from "../../types";
 import { FocusRed } from "./shared";
@@ -29,7 +29,7 @@ export const ArrayView: React.FC<{
           const focused = focusIndices?.includes(i) ?? false;
           return (
             <div key={i} style={{ width: cellW, display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div style={{ fontFamily: FONT_MONO, fontSize: Math.round(fontSize * 0.38), color: hl ? c!.main : COLORS.dim, marginBottom: 8, fontWeight: 600 }}>
+              <div style={{ fontFamily: FONT_MONO, fontSize: Math.round(fontSize * 0.38), color: c ? c.main : COLORS.dim, marginBottom: 8, fontWeight: 600 }}>
                 {i}
               </div>
               <div
@@ -44,15 +44,15 @@ export const ArrayView: React.FC<{
                   fontFamily: FONT_MONO,
                   fontWeight: 700,
                   fontSize,
-                  color: hl ? c!.text : COLORS.textSoft,
-                  background: hl ? c!.soft : "rgba(30,41,59,0.62)",
-                  border: `2px solid ${hl ? c!.main : "rgba(148,163,184,0.22)"}`,
+                  color: c ? c.text : COLORS.textSoft,
+                  background: c ? c.soft : "rgba(30,41,59,0.62)",
+                  border: `2px solid ${c ? c.main : "rgba(148,163,184,0.22)"}`,
                   outline: focused ? `3px solid ${FocusRed}` : undefined,
                   outlineOffset: focused ? 4 : undefined,
                   boxShadow: focused
-                    ? `0 0 0 2px rgba(255,93,93,0.2), 0 0 30px rgba(255,93,93,0.55)${hl ? `, 0 0 30px ${c!.soft}` : ""}`
-                    : hl
-                      ? `0 0 30px ${c!.soft}, 0 10px 30px rgba(0,0,0,0.3)`
+                    ? `0 0 0 2px rgba(255,93,93,0.2), 0 0 30px rgba(255,93,93,0.55)${c ? `, 0 0 30px ${c.soft}` : ""}`
+                    : c
+                      ? `0 0 30px ${c.soft}, 0 10px 30px rgba(0,0,0,0.3)`
                       : "0 8px 22px rgba(0,0,0,0.22)",
                   position: "relative",
                   zIndex: focused ? 2 : 1,

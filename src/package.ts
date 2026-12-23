@@ -92,7 +92,7 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
   const channel = loadChannelConfig();
   const meta = buildYouTubeMetadata(props, channel);
   const metadataPath = path.join(outDir, "metadata.json");
-  await writeFileAtomic(metadataPath, JSON.stringify(meta, null, 2) + "\n");
+  await writeFileAtomic(metadataPath, `${JSON.stringify(meta, null, 2)}\n`);
 
   const chapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${CHAPTER_TITLES[s.id] ?? s.sectionLabel}`).join("\n");
   const projectChapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${s.sectionLabel}`).join("\n");
@@ -103,7 +103,7 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
   if (props.kind === "project") {
     const repoUrl = props.brand?.repoUrl ?? channel.repoUrl;
     const projectTags = props.tags
-      .map((t) => "#" + t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ""))
+      .map((t) => `#${t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "")}`)
       .filter((t) => t.length > 1);
     const descriptionLines = [
       `# ${props.title} — ${props.titleRu ?? "обзор проекта"}`,

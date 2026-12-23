@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { COLORS, FONT_MONO, accent } from "../../theme";
 import type { Accent } from "../../types";
 
