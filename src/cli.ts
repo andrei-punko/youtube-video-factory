@@ -34,6 +34,11 @@ Commands:
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
 const DEFAULT_RENDER_CONCURRENCY = "8";
 
+/** Render to a partial file so a failed post-render check never leaves a fresh `video.mp4` behind. */
+function partialVideoPath(outDir: string): string {
+  return path.join(outDir, `.video.partial-${process.pid}-${Date.now()}.mp4`);
+}
+
 function logTimings(slug: string, parts: Record<string, number | undefined>): void {
   const text = Object.entries(parts)
     .filter(([, ms]) => ms !== undefined)
@@ -190,19 +195,6 @@ async function runPostRender(opts: {
       }
     })(),
   );
-  if (opts.srt !== undefined) {
-    const srt = opts.srt;
-    tasks.push(
-      (async () => {
-        const t = Date.now();
-        try {
-          await writeFileAtomic(path.join(opts.outDir, "subtitles.srt"), srt);
-        } finally {
-          srtMs = Date.now() - t;
-        }
-      })(),
-    );
-  }
   if (opts.thumbnail) {
     tasks.push(
       (async () => {
@@ -230,11 +222,20 @@ async function runPostRender(opts: {
 
   const settled = await Promise.allSettled(tasks);
   const errors = settled.filter((s): s is PromiseRejectedResult => s.status === "rejected").map((s) => s.reason);
+  if (errors.length) {
+    // Do not swap in the mastered video and do not update SRT when any post-render check failed.
+    if (master) await rm(master.tmpPath, { force: true }).catch(() => {});
+    throw errors[0];
+  }
   if (master) {
     renameSync(master.tmpPath, opts.output);
     console.log(master.message);
   }
-  if (errors.length) throw errors[0];
+  if (opts.srt !== undefined) {
+    const t = Date.now();
+    await writeFileAtomic(path.join(opts.outDir, "subtitles.srt"), opts.srt);
+    srtMs = Date.now() - t;
+  }
   return { masterMs, thumbnailMs, srtMs, flickerMs, postMs: Date.now() - started };
 }
 
@@ -365,32 +366,41 @@ async function main() {
       const propsPath = opt("--props") ?? paths.propsPath;
       if (!existsSync(propsPath)) throw new Error(`${propsPath} is missing — run \`timeline\` first`);
       const frames = opt("--frames");
-      const output = frames ? path.join(outDir, "preview.mp4") : path.join(outDir, "video.mp4");
+      const finalOutput = frames ? path.join(outDir, "preview.mp4") : path.join(outDir, "video.mp4");
+      const output = frames ? finalOutput : partialVideoPath(outDir);
       await withRenderPublic(slug, outDir, async (publicDir) => {
-        const renderTiming = renderVideoFile({ propsPath, output, concurrency: opt("--concurrency"), frames, publicDir });
-        await writeFileAtomic(path.join(outDir, "render-last.log"), `rendered ${output} at ${new Date().toISOString()}\n`);
-        console.log("video:", output);
-        if (!frames) {
-          const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
-          const post = await runPostRender({
-            output,
-            outDir,
-            propsPath,
-            publicDir,
-            thumbnail: true,
-            flicker: true,
-            srt: toSrt(props.narration, props.fps),
-          });
-          logTimings(slug, {
-            remotion: renderTiming.remotionMs,
-            master: post.masterMs,
-            thumbnail: post.thumbnailMs,
-            srt: post.srtMs,
-            flicker: post.flickerMs,
-            post: post.postMs,
-          });
-        } else {
-          logTimings(slug, { remotion: renderTiming.remotionMs });
+        let committed = false;
+        try {
+          const renderTiming = renderVideoFile({ propsPath, output, concurrency: opt("--concurrency"), frames, publicDir });
+          await writeFileAtomic(path.join(outDir, "render-last.log"), `rendered ${finalOutput} at ${new Date().toISOString()}\n`);
+          console.log("video:", finalOutput);
+          if (!frames) {
+            const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+            const post = await runPostRender({
+              output,
+              outDir,
+              propsPath,
+              publicDir,
+              thumbnail: true,
+              flicker: true,
+              srt: toSrt(props.narration, props.fps),
+            });
+            renameSync(output, finalOutput);
+            committed = true;
+            logTimings(slug, {
+              remotion: renderTiming.remotionMs,
+              master: post.masterMs,
+              thumbnail: post.thumbnailMs,
+              srt: post.srtMs,
+              flicker: post.flickerMs,
+              post: post.postMs,
+            });
+          } else {
+            committed = true;
+            logTimings(slug, { remotion: renderTiming.remotionMs });
+          }
+        } finally {
+          if (!committed) await rm(output, { force: true }).catch(() => {});
         }
       });
       return;
@@ -411,32 +421,41 @@ async function main() {
         await runVoice({ slug, config: cfg, manifestPath });
       }
       const result = await buildTimeline({ slug, manifestPath });
-      const artifacts = await writeTimelineArtifacts(result, { slug, writeSrt: true });
+      const noRender = hasFlag("--no-render");
+      const artifacts = await writeTimelineArtifacts(result, { slug, writeSrt: noRender });
       const outDir = paths.outDir;
       await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
       console.log(`timeline: ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
-      if (hasFlag("--no-render")) return;
+      if (noRender) return;
       await mkdir(outDir, { recursive: true });
       const output = path.join(outDir, "video.mp4");
+      const partial = partialVideoPath(outDir);
       await withRenderPublic(slug, outDir, async (publicDir) => {
-        const renderTiming = renderVideoFile({ propsPath: artifacts.propsPath, output, concurrency: opt("--concurrency"), publicDir });
-        console.log("video:", output);
-        const post = await runPostRender({
-          output,
-          outDir,
-          propsPath: artifacts.propsPath,
-          publicDir,
-          thumbnail: true,
-          flicker: true,
-          srt: toSrt(result.props.narration, result.props.fps),
-        });
-        logTimings(slug, {
-          remotion: renderTiming.remotionMs,
-          master: post.masterMs,
-          thumbnail: post.thumbnailMs,
-          flicker: post.flickerMs,
-          post: post.postMs,
-        });
+        let committed = false;
+        try {
+          const renderTiming = renderVideoFile({ propsPath: artifacts.propsPath, output: partial, concurrency: opt("--concurrency"), publicDir });
+          console.log("video:", output);
+          const post = await runPostRender({
+            output: partial,
+            outDir,
+            propsPath: artifacts.propsPath,
+            publicDir,
+            thumbnail: true,
+            flicker: true,
+            srt: toSrt(result.props.narration, result.props.fps),
+          });
+          renameSync(partial, output);
+          committed = true;
+          logTimings(slug, {
+            remotion: renderTiming.remotionMs,
+            master: post.masterMs,
+            thumbnail: post.thumbnailMs,
+            flicker: post.flickerMs,
+            post: post.postMs,
+          });
+        } finally {
+          if (!committed) await rm(partial, { force: true }).catch(() => {});
+        }
       });
       return;
     }
@@ -453,34 +472,44 @@ async function main() {
       console.log(`[variant] ${label}: engine=${cfg.engine} config=${configPath}`);
       await runVoice({ slug, config: cfg, manifestPath });
       const result = await buildTimeline({ slug, manifestPath });
+      const noRender = hasFlag("--no-render");
       await writeTimelineArtifacts(result, {
         slug,
         outDir,
         propsOut: propsPath,
         timelineOut: path.join(outDir, "timeline.json"),
-        writeSrt: true,
+        writeSrt: noRender,
       });
       await writePackageExtras({ slug, propsPath, outDir });
       console.log(`[variant] ${label}: timeline ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
-      if (hasFlag("--no-render")) return;
+      if (noRender) return;
       const output = path.join(outDir, "video.mp4");
+      const partial = partialVideoPath(outDir);
       await withRenderPublic(slug, outDir, async (publicDir) => {
-        const renderTiming = renderVideoFile({ propsPath, output, concurrency: opt("--concurrency"), publicDir });
-        console.log(`[variant] ${label}: video ${output}`);
-        const post = await runPostRender({
-          output,
-          outDir,
-          propsPath,
-          publicDir,
-          thumbnail: false,
-          flicker: true,
-        });
-        logTimings(slug, {
-          remotion: renderTiming.remotionMs,
-          master: post.masterMs,
-          flicker: post.flickerMs,
-          post: post.postMs,
-        });
+        let committed = false;
+        try {
+          const renderTiming = renderVideoFile({ propsPath, output: partial, concurrency: opt("--concurrency"), publicDir });
+          console.log(`[variant] ${label}: video ${output}`);
+          const post = await runPostRender({
+            output: partial,
+            outDir,
+            propsPath,
+            publicDir,
+            thumbnail: false,
+            flicker: true,
+            srt: toSrt(result.props.narration, result.props.fps),
+          });
+          renameSync(partial, output);
+          committed = true;
+          logTimings(slug, {
+            remotion: renderTiming.remotionMs,
+            master: post.masterMs,
+            flicker: post.flickerMs,
+            post: post.postMs,
+          });
+        } finally {
+          if (!committed) await rm(partial, { force: true }).catch(() => {});
+        }
       });
       return;
     }
