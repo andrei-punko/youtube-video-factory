@@ -150,7 +150,8 @@ async function renderThumbnail(propsPath: string, outDir: string, publicDir?: st
 async function checkFlicker(videoPath: string, propsPath: string): Promise<void> {
   const py = venvPython();
   const script = path.join("scripts", "check_flicker.py");
-  if (!existsSync(py) || !existsSync(script)) throw new Error("flicker check requires .venv and scripts/check_flicker.py");
+  const pyIsPath = py.includes("/") || py.includes("\\");
+  if ((pyIsPath && !existsSync(py)) || !existsSync(script)) throw new Error("flicker check requires .venv and scripts/check_flicker.py");
   const res = await spawnAsync(py, [script, "--props", propsPath, "--video", videoPath], {
     env: { ...process.env, PYTHONIOENCODING: "utf-8" },
   });

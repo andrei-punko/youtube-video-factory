@@ -14,7 +14,7 @@ Install full system builds and make sure they are on `PATH`: audio mastering and
 
 ### Render fails in the flicker check with a bad `VOICE_PYTHON`
 
-`render`’s flicker check validates the interpreter path with `existsSync()`. A bare command name such as `VOICE_PYTHON=python3` works for worker spawns but fails the flicker check — use an existing file path like `/usr/bin/python3` or `.venv/bin/python` (Linux) / `.venv\Scripts\python.exe` (Windows). See [`VOICE.md#python-environment`](VOICE.md#python-environment).
+If `VOICE_PYTHON` is a path (contains `/` or `\`), the flicker check verifies that the file exists; bare command names such as `python3` are resolved via `PATH`. Use an existing file path like `/usr/bin/python3` or `.venv/bin/python` (Linux) / `.venv\Scripts\python.exe` (Windows) if the command is not on `PATH`. See [`VOICE.md#python-environment`](VOICE.md#python-environment).
 
 ### `ModuleNotFoundError` for `numpy`, `silero-stress`, or Qwen/Whisper packages
 

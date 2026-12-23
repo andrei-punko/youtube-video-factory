@@ -15,7 +15,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | Variable | Default | Where / effect |
 |---|---|---|
 | `VOICE_CONFIG` | `voice.json` | Voice config used by `voice`/`build`/`variant` when `--config` is not passed (for example `voice.local.json`); see [`VOICE.md#active-voice`](VOICE.md#active-voice) |
-| `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. Use a real file path; a bare command name passes worker spawns but fails the render flicker check (`existsSync()`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
+| `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. May be a real file path or a bare command name on `PATH` (for example `python3`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
 | `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for mp3 conversion and `ffprobe` per segment |
 | `VOICE_WORKER_TIMEOUT_MS` | 15 minutes (`900000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); see [`VOICE.md#engines`](VOICE.md#engines) |
 | `VOICE_WORKER_URL` | unset (internal) | Set by `batch` for a GPU worker; normally not set manually |
