@@ -113,7 +113,7 @@ For presentations and project overviews without a LeetCode task (example: `conte
 - set `"kind": "project"` in `script.json` and omit `number`/`difficulty`;
 - optionally set `brand` (`badge`, `label`, `chip`, `repoUrl`) and per-scene `sectionLabel`;
 - the title and header hide LeetCode labels; the title card shows `brand.repoUrl`;
-- `src/package.ts` generates a regular description with chapters and a repository link;
+- `src/package.ts` generates a generic description from `title`/`titleRu`/`tags` with chapters and (when `brand.repoUrl` is set) a repository link;
 - the commands are the same (`check`, `stress`, `voice`, `timeline`, `render`/`build`), but `fetch`, `generate`, and `validate` are not needed.
 
 ```bash

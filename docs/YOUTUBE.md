@@ -68,7 +68,7 @@ With `--id`, the video is not re-uploaded: title, description, tags, category, l
     Поддержать канал: https://www.donationalerts.com/r/andd3dfx
     GitHub: https://github.com/andrei-punko
     ```
-- **Tags:** `leetcode, java, tdd, алгоритмы, <slug with spaces>`.
+- **Tags:** taken from the `## Хештеги` line of `description.md` (without `#`); if there is no hashtag line, fall back to `leetcode, java, tdd, алгоритмы, <slug with spaces>`.
 - **Category** `28`, `defaultLanguage`/`defaultAudioLanguage` = `YOUTUBE_LANGUAGE` (`ru`).
 - **Thumbnail:** `thumbnail.png` via `thumbnails.set` (all sizes up to `maxres`/`fhd`).
 - **Subtitles:** `subtitles.srt` via `captions.insert` (multipart, `standard`, `ru`, name `Русский`, `isDraft: false`); for an existing video (`--id`) a track with the same language and name is updated via `captions.update` instead of creating a duplicate.

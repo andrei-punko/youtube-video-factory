@@ -38,19 +38,19 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
   const rel = (p: string) => path.relative(outDir, p).replace(/\\/g, "/");
 
   if (props.kind === "project") {
-    const repoUrl = props.brand?.repoUrl ?? "https://github.com/andrei-punko/youtube-video-factory";
-    const description = [
+    const repoUrl = props.brand?.repoUrl ?? "";
+    const projectTags = props.tags
+      .map((t) => "#" + t.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ""))
+      .filter((t) => t.length > 1);
+    const descriptionLines = [
       `# ${props.title} — ${props.titleRu ?? "обзор проекта"}`,
       "",
-      `Как устроен проект ${props.title}: архитектура, технологии, разделение GPU и CPU, проблемы и решения, кастомизация голоса и публикация на YouTube. Длительность: ${total}.`,
+      `Обзор проекта ${props.title}${props.titleRu ? `: ${props.titleRu}` : ""}. Темы: ${props.tags.join(", ")}. Длительность: ${total}.`,
       "",
       "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
       "GitHub: https://github.com/andrei-punko",
       "",
-      "## Исходный код",
-      "",
-      repoUrl,
-      "",
+      ...(repoUrl ? ["## Исходный код", "", repoUrl, ""] : []),
       "## Главы",
       "",
       projectChapters,
@@ -64,9 +64,10 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
       "",
       "## Хештеги",
       "",
-      "#leetcode #tdd #remotion #qwen #youtube #программирование",
+      projectTags.length ? projectTags.join(" ") : "#проект",
       "",
-    ].join("\n");
+    ];
+    const description = descriptionLines.join("\n");
     const descriptionPath = path.join(outDir, "description.md");
     await writeFileAtomic(descriptionPath, description);
     return { descriptionPath };

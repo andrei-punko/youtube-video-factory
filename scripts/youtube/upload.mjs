@@ -65,7 +65,9 @@ function parseDescription(md) {
     out.push(line);
   }
   const description = ensureSupport(out.join("\n").replace(/\n{3,}/g, "\n\n").trim());
-  return { title, description };
+  const hashtagLine = out.map((l) => l.trim()).find((l) => /^#[^\s#]+(?:\s+#[^\s#]+)+$/.test(l));
+  const hashtags = hashtagLine ? hashtagLine.split(/\s+/).map((h) => h.slice(1)) : [];
+  return { title, description, hashtags };
 }
 
 function multipartBody(parts) {
@@ -220,11 +222,13 @@ async function main() {
   let playlistId = noPlaylist ? "" : flags.has("playlist") ? String(flags.get("playlist")) : cfg.playlistId;
   if (playlistId === "none") playlistId = "";
 
-  const { title, description } = parseDescription(fs.readFileSync(descFile, "utf8"));
+  const { title, description, hashtags } = parseDescription(fs.readFileSync(descFile, "utf8"));
   if (!title) throw new Error('no "# Title" line in ' + descFile);
   if (title.length > 100) throw new Error("title too long (" + title.length + " > 100)");
   if (description.length > 5000) throw new Error("description too long (" + description.length + " > 5000)");
-  const tags = ["leetcode", "java", "tdd", "алгоритмы", slug.replace(/-/g, " ")];
+  const tags = hashtags.length
+    ? hashtags
+    : ["leetcode", "java", "tdd", "алгоритмы", slug.replace(/-/g, " ")];
   const snippet = {
     title,
     description,
