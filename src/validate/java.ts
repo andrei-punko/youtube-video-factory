@@ -102,7 +102,7 @@ function decodeXml(s: string): string {
 function parseXmlAttrs(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   const re = /([\w:.-]+)\s*=\s*"([^"]*)"/g;
-  for (const m of source.matchAll(re)) attrs[m[1]] = decodeXml(m[2]);
+  for (const m of source.matchAll(re)) attrs[m[1]!] = decodeXml(m[2] ?? "");
   return attrs;
 }
 
@@ -111,7 +111,7 @@ export function parseSurefireXml(xml: string): TestCaseResult[] {
   const tests: TestCaseResult[] = [];
   const testcaseRe = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
   for (const m of xml.matchAll(testcaseRe)) {
-    const attrs = parseXmlAttrs(m[1]);
+    const attrs = parseXmlAttrs(m[1] ?? "");
     const body = m[2] ?? "";
     const timeMs = attrs.time !== undefined && Number.isFinite(Number(attrs.time)) ? Math.round(Number(attrs.time) * 1000) : undefined;
     let status: TestCaseResult["status"] = "passed";
@@ -119,7 +119,7 @@ export function parseSurefireXml(xml: string): TestCaseResult[] {
     const problem = /<(failure|error|skipped)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/.exec(body);
     if (problem) {
       const kind = problem[1];
-      const problemAttrs = parseXmlAttrs(problem[2]);
+      const problemAttrs = parseXmlAttrs(problem[2] ?? "");
       status = kind === "skipped" ? "skipped" : kind === "failure" ? "failed" : "error";
       const bodyMessage =
         (problem[3] ?? "")

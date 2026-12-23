@@ -21,7 +21,7 @@ for (const scene of script.scenes) {
     const total = weights.reduce((a, b) => a + b, 0);
     let t = 0;
     const words = parts.map((w, i) => {
-      const d = (weights[i] / total) * (dur - 150);
+      const d = (weights[i]! / total) * (dur - 150);
       const startMs = Math.round(t);
       t += d;
       return { text: w, startMs, endMs: Math.round(t) };

@@ -16,8 +16,8 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
   const headIn = appear(frame, scene.startFrame + 2, { dur: 12, rise: 14 });
 
   let idx = 0;
-  for (let i = 0; i < scene.states.length; i++) if (frame >= scene.states[i].atFrame) idx = i;
-  const cur = scene.states[idx];
+  for (let i = 0; i < scene.states.length; i++) if (frame >= scene.states[i]!.atFrame) idx = i;
+  const cur = scene.states[idx]!;
   const prev = idx > 0 ? scene.states[idx - 1] : null;
   const afterMode = scene.stateTiming === "after";
   const linkedAfterMode = afterMode && scene.states.some((s) => s.linkedList !== undefined);
@@ -39,7 +39,7 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
   let displayState: DiagramStateT = cur;
   if (afterMode) {
     const stepState = currentSegIdx >= 1 && nextState ? nextState : null;
-    const focusState = stepState ?? cur;
+    const focusState = (stepState ?? cur)!;
     if (linkedAfterMode) {
       focusIndices = curHighlightIdx.filter((i) => !prevHighlightSet.has(i));
       // While the current narration describes the transition to the next state, keep the previous picture
@@ -77,7 +77,7 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
           for (const v of focusState.vars ?? []) {
             if (/^(complement|дополнение)$/i.test(v.label)) {
               const m = v.value.match(/(-?\d+)\s*$/);
-              if (m && present.has(m[1])) mapKeys.add(m[1]);
+              if (m && present.has(m[1]!)) mapKeys.add(m[1]!);
             }
           }
           mapFocus = [...mapKeys];
@@ -130,7 +130,7 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
       for (const v of cur.vars ?? []) {
         if (/^(complement|дополнение)$/i.test(v.label)) {
           const m = v.value.match(/(-?\d+)\s*$/);
-          if (m && (cur.map ?? []).some((e) => e.key === m[1])) mapKeys.add(m[1]);
+          if (m && (cur.map ?? []).some((e) => e.key === m[1]!)) mapKeys.add(m[1]!);
         }
       }
       mapFocus = [...mapKeys];

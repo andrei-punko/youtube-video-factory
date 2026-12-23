@@ -11,8 +11,8 @@ function revealedChars(scene: SolutionSceneT, frame: number): number {
   let chars = 0;
   for (const b of scene.blocks) {
     if (frame < b.typeStartFrame) break;
-    const lineStart = scene.lineStartChars[b.fromLine - 1];
-    const lineEnd = b.toLine < scene.lineStartChars.length ? scene.lineStartChars[b.toLine] : scene.codeLength;
+    const lineStart = scene.lineStartChars[b.fromLine - 1] ?? 0;
+    const lineEnd = b.toLine < scene.lineStartChars.length ? scene.lineStartChars[b.toLine]! : scene.codeLength;
     const p = clamp01((frame - b.typeStartFrame) / Math.max(1, b.typeEndFrame - b.typeStartFrame));
     chars = Math.floor(lineStart + p * (lineEnd - lineStart));
     if (p < 1) break;
@@ -26,7 +26,7 @@ export const SolutionScene: React.FC<{ scene: SolutionSceneT; frame: number }> =
   const chars = revealedChars(scene, frame);
   const done = chars >= scene.codeLength;
   const totalContentChars = scene.codeLength;
-  const typingProgress = progress(frame, scene.blocks[0].typeStartFrame, scene.blocks[scene.blocks.length - 1].typeEndFrame);
+  const typingProgress = progress(frame, scene.blocks[0]!.typeStartFrame, scene.blocks[scene.blocks.length - 1]!.typeEndFrame);
   const lines = done ? tokens : chars <= 0 ? [] : truncateTokens(tokens, chars).slice(0, scene.lineStartChars.length);
 
   // Active block: last block that has started; highlighted only while it is being typed

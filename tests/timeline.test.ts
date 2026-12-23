@@ -9,7 +9,7 @@ test("auto terminal lines cascade quickly and stay within narration", () => {
   assert.equal(red.length, 19);
   assert.equal(red[0], 7651);
   assert.equal(red[red.length - 1], 7651 + 18 * AUTO_TERMINAL_LINE_STAGGER_FRAMES);
-  assert.ok(red[red.length - 1] <= 8196 - 18);
+  assert.ok(red[red.length - 1]! <= 8196 - 18);
 
   const green = autoTerminalLineFrames(11, 11653, 12131);
   assert.equal(green[green.length - 1], 11653 + 10 * AUTO_TERMINAL_LINE_STAGGER_FRAMES);

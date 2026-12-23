@@ -110,7 +110,7 @@ function buildCaptions(seg: SegmentAudio, startFrame: number, durationFrames: nu
   const words: WordFrame[] = [];
   for (const w of rawWords) {
     if (words.length > 0 && /^-[^\s-]/.test(w.text)) {
-      const prev = words[words.length - 1];
+      const prev = words[words.length - 1]!;
       prev.text = prev.text + w.text;
       prev.endFrame = Math.max(prev.endFrame, w.endFrame);
     } else {
@@ -132,11 +132,11 @@ function buildCaptions(seg: SegmentAudio, startFrame: number, durationFrames: nu
   }
   flush();
 
-  const starts = groups.map((g) => Math.max(startFrame, g[0].startFrame - 2));
+  const starts = groups.map((g) => Math.max(startFrame, g[0]!.startFrame - 2));
   const captions: Caption[] = groups.map((g, i) => {
-    const start = starts[i];
-    const nextStart = i + 1 < groups.length ? starts[i + 1] : segEnd;
-    const end = Math.min(segEnd, nextStart, g[g.length - 1].endFrame + 8);
+    const start = starts[i]!;
+    const nextStart = i + 1 < groups.length ? starts[i + 1]! : segEnd;
+    const end = Math.min(segEnd, nextStart, g[g.length - 1]!.endFrame + 8);
     return { text: joinCaptionText(g), startFrame: start, endFrame: Math.max(start + 1, end), words: g };
   });
   return { words, captions };
@@ -163,11 +163,11 @@ function parseGradleFailures(validation: ValidationResult): GradleFailure[] {
   const lines = validation.red.output.split(/\r?\n/);
   const failures: GradleFailure[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].trim().match(GRADLE_FAIL_RE);
+    const m = lines[i]!.trim().match(GRADLE_FAIL_RE);
     if (!m) continue;
     let error = "";
     for (let j = i + 1; j < lines.length; j++) {
-      const raw = lines[j].trim();
+      const raw = lines[j]!.trim();
       if (!raw) continue;
       if (/^\[(ERROR|INFO|WARNING)\]/.test(raw)) break;
       if (!/^at\s/.test(raw)) {
@@ -178,7 +178,7 @@ function parseGradleFailures(validation: ValidationResult): GradleFailure[] {
     if (!error) {
       error = m[3] === "ERROR" ? "java.lang.UnsupportedOperationException: not implemented yet" : "org.opentest4j.AssertionFailedError";
     }
-    failures.push({ className: m[1], method: m[2], kind: m[3], error: cleanJavaMessage(error) });
+    failures.push({ className: m[1]!, method: m[2]!, kind: m[3]!, error: cleanJavaMessage(error) });
   }
   return failures;
 }
@@ -249,7 +249,7 @@ function deriveTitlePreview(script: { scenes: Scene[] }): TitlePreview | undefin
   if (!idea || idea.type !== "diagram") return undefined;
   const last = idea.states[idea.states.length - 1];
   const first = idea.states[0];
-  if (!last) return undefined;
+  if (!last || !first) return undefined;
   const visual = last.array ?? last.linkedList;
   const grid = last.grid;
   if (!visual && !grid) return undefined;
@@ -316,7 +316,7 @@ export async function buildTimeline(opts: {
 
   try {
     for (let si = 0; si < script.scenes.length; si++) {
-      const scene: Scene = script.scenes[si];
+      const scene: Scene = script.scenes[si]!;
       const t = TIMING[scene.type] ?? { leadMs: 600, gapMs: 400, tailMs: 1000 };
       const sceneStart = cursorFrame;
       const leadF = msToFrames(t.leadMs, fps);
@@ -349,7 +349,7 @@ export async function buildTimeline(opts: {
       cursorFrame = sceneEnd;
       const sceneId = scene.id ?? `scene-${si + 1}`;
       const segById = new Map(sceneSegments.map((s) => [s.id, s]));
-      const firstSeg = sceneSegments[0];
+      const firstSeg = sceneSegments[0]!;
       const segStart = (id: string | undefined): number => {
         if (!id) return firstSeg.startFrame;
         const s = segById.get(id);
@@ -363,7 +363,7 @@ export async function buildTimeline(opts: {
         sectionLabel: scene.sectionLabel ?? SECTION_LABELS[sceneId] ?? sceneId,
         segments: sceneSegments,
       };
-      const lastSeg = sceneSegments[sceneSegments.length - 1];
+      const lastSeg = sceneSegments[sceneSegments.length - 1]!;
 
       switch (scene.type) {
         case "title": {
@@ -459,28 +459,28 @@ export async function buildTimeline(opts: {
               const sentenceFrames: number[] = [seg.startFrame];
               let offset = 0;
               for (let i = 1; i < sentences.length; i++) {
-                offset += sentences[i - 1].replace(/\s+/g, "").length;
+                offset += sentences[i - 1]!.replace(/\s+/g, "").length;
                 const frac = offset / totalChars;
                 const words = seg.words ?? [];
                 let f = seg.startFrame + Math.round(frac * seg.durationFrames);
                 if (words.length) {
                   const wi = Math.min(words.length - 1, Math.max(0, Math.floor(frac * words.length)));
-                  f = words[wi].startFrame;
+                  f = words[wi]!.startFrame;
                 }
                 sentenceFrames.push(f);
               }
               const groupStarts = idxs.map((_entryIdx, k) => {
                 let f: number;
                 if (idxs.length === 1) f = seg.startFrame;
-                else if (sentences.length >= idxs.length) f = sentenceFrames[k] ?? sentenceFrames[sentenceFrames.length - 1];
+                else if (sentences.length >= idxs.length) f = sentenceFrames[k] ?? sentenceFrames[sentenceFrames.length - 1]!;
                 else f = seg.startFrame + Math.round((k / idxs.length) * seg.durationFrames);
                 return Math.max(seg.startFrame, Math.min(segEnd - 1, f));
               });
               let lastFrame = seg.startFrame - 1;
               idxs.forEach((entryIdx, k) => {
-                const a = scene.code!.activeLines[entryIdx];
-                const start = groupStarts[k];
-                const nextStart = k + 1 < idxs.length ? groupStarts[k + 1] : segEnd;
+                const a = scene.code!.activeLines[entryIdx]!;
+                const start = groupStarts[k]!;
+                const nextStart = k + 1 < idxs.length ? groupStarts[k + 1]! : segEnd;
                 const from = Math.max(1, a.from);
                 const to = Math.max(from, a.to);
                 const count = to - from + 1;
@@ -581,8 +581,8 @@ export async function buildTimeline(opts: {
             typingChunks = scene.bullets.map((b, k) => {
               const s = b.atSegment ? segById.get(b.atSegment) : undefined;
               if (!s) throw new Error(`${sceneId}: tests bullet ${k} has no valid atSegment`);
-              const fromChar = k === 0 ? 0 : testStarts[k];
-              const toChar = k + 1 < testStarts.length ? testStarts[k + 1] : scene.code.length;
+              const fromChar = k === 0 ? 0 : testStarts[k]!;
+              const toChar = k + 1 < testStarts.length ? testStarts[k + 1]! : scene.code.length;
               const typeStartFrame = Math.max(sceneStart + TYPE_MIN_FRAMES, s.startFrame - typeLeadF, prevEnd + 1);
               const targetEnd = s.startFrame + Math.round(s.durationFrames * TYPE_END_FRACTION);
               const typeEndFrame = Math.max(typeStartFrame + TYPE_MIN_FRAMES, targetEnd);
@@ -601,8 +601,8 @@ export async function buildTimeline(opts: {
             fileName: scene.fileName,
             tokens,
             codeLength: scene.code.length,
-            typingStartFrame: typingChunks[0].typeStartFrame,
-            typingEndFrame: typingChunks[typingChunks.length - 1].typeEndFrame,
+            typingStartFrame: typingChunks[0]!.typeStartFrame,
+            typingEndFrame: typingChunks[typingChunks.length - 1]!.typeEndFrame,
             typingChunks,
             bullets: scene.bullets.map((b) => ({
               text: b.text,
@@ -803,15 +803,15 @@ export function toSrt(narration: TimelineSegment[], fps: number): string {
     const segStart = seg.startFrame;
     const segEnd = segStart + seg.durationFrames;
     const spoken = seg.words.filter((w) => w.text.trim().length > 0);
-    const from = spoken.length ? Math.max(segStart, Math.min(segEnd - 1, spoken[0].startFrame)) : segStart;
-    const rawTo = spoken.length ? Math.max(from + 1, Math.min(segEnd, spoken[spoken.length - 1].endFrame)) : segEnd;
+    const from = spoken.length ? Math.max(segStart, Math.min(segEnd - 1, spoken[0]!.startFrame)) : segStart;
+    const rawTo = spoken.length ? Math.max(from + 1, Math.min(segEnd, spoken[spoken.length - 1]!.endFrame)) : segEnd;
     const to = Math.max(from + 1, rawTo);
     const weights = chunks.map((ch) => ch.reduce((sum, w) => sum + srtWordWeight(w), 0));
     const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
     let acc = 0;
     chunks.forEach((chunk, i) => {
       const startFrame = from + Math.round(((to - from) * acc) / totalWeight);
-      acc += weights[i];
+      acc += weights[i]!;
       const endFrame = i === chunks.length - 1 ? to : from + Math.round(((to - from) * acc) / totalWeight);
       cues.push({ startFrame, endFrame: Math.max(startFrame + 1, endFrame), text: chunk.join(" ") });
     });

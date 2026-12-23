@@ -10,7 +10,7 @@ const opencode = await OpenCode.create({
   log: { level: "error", emit: (e: any) => console.error("[sdk]", e?.message ?? e) },
 });
 try {
-  const [providerID, ...rest] = modelArg.split("/");
+  const [providerID = "", ...rest] = modelArg.split("/");
   const model = { providerID, id: rest.join("/") };
   const session = await opencode.sessions.create({
     title: "probe",

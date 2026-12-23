@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { fetchRetry, parseEnvFile } from "../scripts/youtube/config.mjs";
-import { ensureSupport, parseCli, parseDescription } from "../scripts/youtube/upload.mjs";
+import { ensureSupport, parseDescription } from "../scripts/youtube/description.mjs";
+import { parseCli } from "../scripts/youtube/upload.mjs";
 
 test("parseEnvFile supports comments, quotes, export and inline comments", () => {
   const env = parseEnvFile(

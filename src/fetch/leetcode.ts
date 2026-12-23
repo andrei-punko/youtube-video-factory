@@ -163,7 +163,7 @@ export function javaStubFromSnippet(javaCode: string): string {
   const lines = javaCode.replace(/\r\n/g, "\n").split("\n");
   const signatureIdx = lines.findIndex((l) => /^\s*public\s+.+\(.*\)\s*\{\s*$/.test(l));
   if (signatureIdx === -1) return javaCode;
-  const sig = lines[signatureIdx];
+  const sig = lines[signatureIdx]!;
   
   return [
     "class Solution {",

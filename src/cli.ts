@@ -116,7 +116,7 @@ async function masterForYouTube(file: string): Promise<{ tmpPath: string; messag
   if (measure.code !== 0) throw new Error("audio loudness measurement failed: " + measure.stderr.slice(-400));
   const matches = [...measure.stderr.matchAll(/\{[\s\S]*?\}/g)].map((m) => m[0]).filter((s) => s.includes("input_i"));
   if (!matches.length) throw new Error("loudnorm measurement JSON not found");
-  const m = JSON.parse(matches[matches.length - 1]) as Record<string, string>;
+  const m = JSON.parse(matches[matches.length - 1]!) as Record<string, string>;
   const filter2 =
     `${filter}:measured_I=${m.input_i}:measured_LRA=${m.input_lra}:measured_TP=${m.input_tp}` +
     `:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=summary`;
@@ -158,7 +158,7 @@ function renderVideoFile(opts: { propsPath: string; output: string; concurrency?
 
 async function renderThumbnail(propsPath: string, outDir: string, publicDir?: string): Promise<void> {
   const props = parseVideoProps(JSON.parse(await readFile(propsPath, "utf8")), propsPath);
-  const title = props.scenes[0];
+  const title = props.scenes[0]!;
   const frame = title.startFrame + Math.floor(title.durationFrames * 0.5);
   console.log(`[thumbnail] frame ${frame}`);
   const args = ["still", "remotion/index.tsx", "TddVideo", path.join(outDir, "thumbnail.png"), `--frame=${frame}`, `--props=${propsPath}`, "--overwrite"];

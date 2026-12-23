@@ -439,7 +439,7 @@ export async function runBatch(argv: string[]): Promise<number> {
             job.status = "done";
             continue;
           }
-          const stage = job.stages[job.index];
+          const stage = job.stages[job.index]!;
           const lane = STAGE_LANE[stage];
           if (activeByLane[lane] >= laneCapacity[lane]) continue;
           let device: string | undefined;

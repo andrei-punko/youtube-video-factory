@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { venvPython } from "../src/paths.js";
 
 type ModelSpec = {
@@ -123,18 +123,19 @@ function downloadModels(force: boolean): boolean {
   return checkModels();
 }
 
-const args = process.argv.slice(2);
-const knownArgs = new Set(["--check", "--download", "--force"]);
-for (const arg of args) {
-  if (!knownArgs.has(arg)) {
-    console.error(`[models] unknown argument: ${arg}`);
-    console.error("Usage: tsx scripts/models.ts [--check | --download [--force]]");
-    process.exit(2);
+export function main(argv = process.argv.slice(2)): number {
+  const knownArgs = new Set(["--check", "--download", "--force"]);
+  for (const arg of argv) {
+    if (!knownArgs.has(arg)) {
+      console.error(`[models] unknown argument: ${arg}`);
+      console.error("Usage: tsx scripts/models.ts [--check | --download [--force]]");
+      return 2;
+    }
   }
+  if (argv.includes("--download")) return downloadModels(argv.includes("--force")) ? 0 : 1;
+  return checkModels() ? 0 : 1;
 }
 
-if (args.includes("--download")) {
-  process.exit(downloadModels(args.includes("--force")) ? 0 : 1);
-} else {
-  process.exit(checkModels() ? 0 : 1);
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  process.exit(main());
 }

@@ -73,11 +73,11 @@ test("ttsPronounce stresses oblique forms of ноль", () => {
 test("spreadWords produces monotonic timings inside duration", () => {
   const words = spreadWords("один два три", 3000);
   assert.deepEqual(words.map((w) => w.text), ["один", "два", "три"]);
-  assert.equal(words[0].startMs, 0);
+  assert.equal(words[0]!.startMs, 0);
   for (let i = 0; i < words.length; i++) {
-    assert.ok(words[i].endMs >= words[i].startMs);
-    assert.ok(words[i].startMs >= 0 && words[i].endMs <= 3000);
-    if (i > 0) assert.ok(words[i].startMs >= words[i - 1].endMs);
+    assert.ok(words[i]!.endMs >= words[i]!.startMs);
+    assert.ok(words[i]!.startMs >= 0 && words[i]!.endMs <= 3000);
+    if (i > 0) assert.ok(words[i]!.startMs >= words[i - 1]!.endMs);
   }
 });
 

@@ -53,6 +53,6 @@ test("parseVideoProps rejects missing/unknown scene fields with a readable error
   assert.throws(() => parseVideoProps(badScene, "p.json"), /scenes\.0/);
 
   const badSegment = minimalProps();
-  delete (badSegment.scenes[0].segments[0] as Record<string, unknown>).audio;
+  delete (badSegment.scenes[0]!.segments[0] as Record<string, unknown>).audio;
   assert.throws(() => parseVideoProps(badSegment, "p.json"), /audio/);
 });

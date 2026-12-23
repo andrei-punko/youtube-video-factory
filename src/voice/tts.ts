@@ -145,7 +145,7 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
     for (;;) {
       const i = next++;
       if (i >= items.length) return;
-      results[i] = await fn(items[i]);
+      results[i] = await fn(items[i]!);
     }
   });
   await Promise.all(workers);
@@ -184,7 +184,7 @@ export function spreadWords(text: string, durationMs: number): WordTiming[] {
   const total = weights.reduce((a, b) => a + b, 0);
   let t = 0;
   return parts.map((w, i) => {
-    const d = (weights[i] / total) * durationMs;
+    const d = (weights[i]! / total) * durationMs;
     const start = Math.round(t);
     t += d;
     return { text: w, startMs: start, endMs: Math.min(durationMs, Math.round(t)) };
@@ -230,16 +230,16 @@ const HUNDREDS: Record<NumForm, string[]> = {
 
 function under1000(n: number, form: NumForm, feminine = false): string {
   const units = feminine ? UNITS_FEM : UNITS;
-  if (n < 10) return units[form][n];
-  if (n < 20) return TEENS[form][n - 10];
+  if (n < 10) return units[form][n]!;
+  if (n < 20) return TEENS[form][n - 10]!;
   if (n < 100) {
-    const tens = TENS[form][Math.floor(n / 10)];
-    return n % 10 ? `${tens} ${units[form][n % 10]}` : tens;
+    const tens = TENS[form][Math.floor(n / 10)]!;
+    return n % 10 ? `${tens} ${units[form][n % 10]!}` : tens;
   }
-  const h = HUNDREDS[form][Math.floor(n / 100)];
+  const h = HUNDREDS[form][Math.floor(n / 100)]!;
   const rem = n % 100;
   if (!rem) return h;
-  return `${h} ${rem < 10 ? units[form][rem] : rem < 20 ? TEENS[form][rem - 10] : under1000(rem, form, feminine)}`;
+  return `${h} ${rem < 10 ? units[form][rem]! : rem < 20 ? TEENS[form][rem - 10]! : under1000(rem, form, feminine)}`;
 }
 
 function pluralIndex(n: number): 0 | 1 | 2 {
@@ -778,7 +778,7 @@ export async function runVoice(opts: {
   AudioManifestSchema.parse(manifest);
   const manifestFile = opts.manifestPath ?? paths.manifestPath;
   await writeFileAtomic(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
-  const totalMs = items.reduce((a, it) => a + manifestSegments[it.id].durationMs, 0);
+  const totalMs = items.reduce((a, it) => a + manifestSegments[it.id]!.durationMs, 0);
   console.log(`[voice] manifest: ${items.length} segments, speech ${(totalMs / 1000).toFixed(1)}s → ${manifestFile}`);
   return manifest;
 }

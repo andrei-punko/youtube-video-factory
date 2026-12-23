@@ -14,7 +14,7 @@ test("redPhaseProblems accepts a stub where every test fails", () => {
 test("redPhaseProblems rejects a stub where some tests pass", () => {
   const problems = redPhaseProblems(redPhase({}, { run: 5, failures: 1, errors: 3, skipped: 0 }));
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /only 4 of 5 tests failed/);
+  assert.match(problems[0]!, /only 4 of 5 tests failed/);
 });
 
 test("redPhaseProblems rejects skipped tests on the stub", () => {
@@ -24,8 +24,8 @@ test("redPhaseProblems rejects skipped tests on the stub", () => {
 });
 
 test("redPhaseProblems rejects RED that exited 0 or ran no tests", () => {
-  assert.match(redPhaseProblems(redPhase({ exitCode: 0 }))[0], /unexpectedly passed/);
-  assert.match(redPhaseProblems(redPhase({}, { run: 0, failures: 0, errors: 0, skipped: 0 }))[0], /no tests were executed/);
+  assert.match(redPhaseProblems(redPhase({ exitCode: 0 }))[0]!, /unexpectedly passed/);
+  assert.match(redPhaseProblems(redPhase({}, { run: 0, failures: 0, errors: 0, skipped: 0 }))[0]!, /no tests were executed/);
 });
 
 const SUREFIRE_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -50,9 +50,9 @@ test("parseSurefireXml extracts per-test status, messages and parameterized name
       ["example2(int)[1]", "SolutionTest", "passed"],
     ],
   );
-  assert.match(tests[0].message ?? "", /expected: <\[0, 1\]> but was/);
-  assert.match(tests[1].message ?? "", /^java\.lang\.UnsupportedOperationException: not implemented yet/);
-  assert.equal(tests[2].message, undefined);
+  assert.match(tests[0]!.message ?? "", /expected: <\[0, 1\]> but was/);
+  assert.match(tests[1]!.message ?? "", /^java\.lang\.UnsupportedOperationException: not implemented yet/);
+  assert.equal(tests[2]!.message, undefined);
 });
 
 test("autoTerminalLines uses per-test XML results for RED and GREEN", () => {

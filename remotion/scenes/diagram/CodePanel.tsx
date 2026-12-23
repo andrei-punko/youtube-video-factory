@@ -4,7 +4,11 @@ import type { TokenLine } from "../../types";
 
 export const CodePanel: React.FC<{ tokens: TokenLine[]; activeLines: Set<number>; style: React.CSSProperties }> = ({ tokens, activeLines, style }) => {
   const lines = tokens.slice();
-  while (lines.length > 1 && lines[lines.length - 1].every((t) => t.content.trim() === "")) lines.pop();
+  while (lines.length > 1) {
+    const last = lines[lines.length - 1]!;
+    if (!last.every((t) => t.content.trim() === "")) break;
+    lines.pop();
+  }
   // Fit long solutions into the 658px code window (inner height ~634px) instead of clipping bottom lines.
   const lineHeight = Math.max(15, Math.min(28, Math.floor(634 / Math.max(1, lines.length))));
   const fontSize = Math.max(11, Math.min(19, Math.round(lineHeight * 0.68)));

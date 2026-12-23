@@ -39,7 +39,7 @@ export function venvPython(): string {
         : path.join(process.env.VIRTUAL_ENV, "bin", "python");
     if (existsSync(fromEnv)) return fromEnv;
   }
-  return candidates[0];
+  return candidates[0]!;
 }
 
 export type SlugPaths = {

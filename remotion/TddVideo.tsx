@@ -24,7 +24,7 @@ export const TddVideo: React.FC<VideoProps> = (props) => {
       </AbsoluteFill>
     );
   }
-  const scene = props.scenes.find((s) => frame >= s.startFrame && frame < s.startFrame + s.durationFrames) ?? props.scenes[props.scenes.length - 1];
+  const scene = props.scenes.find((s) => frame >= s.startFrame && frame < s.startFrame + s.durationFrames) ?? props.scenes[props.scenes.length - 1]!;
   const local = frame - scene.startFrame;
   const fadeIn = scene.startFrame === 0 ? 1 : interpolate(local, [0, 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fadeOut = interpolate(scene.durationFrames - local, [0, 6], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
