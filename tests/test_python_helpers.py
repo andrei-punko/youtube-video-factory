@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from align_utils import monotonic, norm_tokens, resolve_device, wer  # noqa: E402
+from flicker_window import collect_events, frame_window  # noqa: E402
 from tts_numbers import cardinal, dative, genitive, genitive_after_iz  # noqa: E402
 from tts_utils import boundary_guard_text, group_batches, guarded_cut_bounds, safe_id, silence_boundary_offset  # noqa: E402
 
@@ -91,6 +92,31 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(genitive(0), "нулЯ")
         self.assertEqual(genitive_after_iz(1000), "тысячи")
         self.assertEqual(genitive_after_iz(10000), "десяти тысяч")
+
+    def test_flicker_window_bounds(self):
+        def props(next_segment_start):
+            return {"scenes": [{
+                "id": "idea",
+                "type": "diagram",
+                "stateTiming": "after",
+                "segments": [{"startFrame": 0}, {"startFrame": next_segment_start}],
+                "states": [{"atFrame": 0}, {"atFrame": 100, "caption": "x"}],
+            }]}
+
+        # Next segment starts after the 8-frame crossfade window: full window F..F+8.
+        events = collect_events(props(200))
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["window_end"], 108)
+        self.assertEqual(frame_window(events[0]), (98, 11))
+
+        # Next segment starts 2 frames after F: window stops before its intentional snap.
+        events = collect_events(props(102))
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["window_end"], 101)
+        self.assertEqual(frame_window(events[0]), (98, 4))
+
+        # Next segment starts on the very next frame: nothing to check.
+        self.assertEqual(collect_events(props(101)), [])
 
     def test_monotonic(self):
         words = [

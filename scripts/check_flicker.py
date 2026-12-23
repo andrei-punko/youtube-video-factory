@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from flicker_window import collect_events, frame_window
+
 W, H = 320, 180
 FRAME_BYTES = W * H
 
@@ -50,36 +52,14 @@ def main() -> int:
     video = Path(args.video)
     fps = float(props["fps"])
 
-    events = []
-    for sc in props.get("scenes", []):
-        if sc.get("type") != "diagram" or sc.get("stateTiming") != "after":
-            continue
-        segs = sc.get("segments", [])
-        for i, st in enumerate(sc.get("states", [])[1:], 1):
-            F = int(st["atFrame"])
-            window_end = F + 8  # old crossfade is 8 frames
-            # Do not include the next narration segment start (an intentional instant snap to the
-            # new step caption/focus) into the same window.
-            for sg in segs:
-                s = int(sg["startFrame"])
-                if F < s <= window_end:
-                    window_end = max(F, s - 1)
-            if window_end > F:
-                events.append({
-                    "scene": sc.get("id", "?"),
-                    "index": i,
-                    "frame": F,
-                    "caption": (st.get("caption") or "")[:70],
-                })
+    events = collect_events(props)
 
     if not events:
         print("[flicker] no after-mode state transitions to check")
         return 0
 
     def check_event(ev):
-        F = ev["frame"]
-        start = max(0, F - 2)
-        n = F + 8 - start + 1
+        start, n = frame_window(ev)
         frames = extract_frames(video, start, n, fps)
         # Find the frame closest to F in case input seeking rounded by a frame.
         # The window has at most 11 frames; count consecutive changes > threshold.
