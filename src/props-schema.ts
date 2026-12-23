@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { VideoProps } from "../remotion/types.js";
 
 const Accent = z.enum(["violet", "cyan", "green", "amber", "red", "blue"]);
 const Token = z.object({ content: z.string(), color: z.string().optional(), fontStyle: z.number().optional() });
@@ -251,6 +250,34 @@ export const VideoPropsSchema = z.object({
   narration: z.array(TimelineSegment),
   showSubtitles: z.boolean().optional(),
 });
+
+// Single source of truth for timeline/props types: inferred from the Zod schemas above.
+export type Accent = z.infer<typeof Accent>;
+export type Token = z.infer<typeof Token>;
+export type TokenLine = z.infer<typeof TokenLine>;
+export type WordFrame = z.infer<typeof WordFrame>;
+export type Caption = z.infer<typeof Caption>;
+export type TimelineSegment = z.infer<typeof TimelineSegment>;
+export type TitlePreview = z.infer<typeof TitlePreview>;
+export type TitleSceneT = z.infer<typeof TitleScene>;
+export type StatementSceneT = z.infer<typeof StatementScene>;
+export type ExampleT = z.infer<typeof StatementScene>["examples"][number];
+export type ConceptSceneT = z.infer<typeof ConceptScene>;
+export type DiagramStateT = z.infer<typeof DiagramState>;
+export type DiagramSceneT = z.infer<typeof DiagramScene>;
+export type FlowStageT = z.infer<typeof FlowScene>["stages"][number];
+export type FlowSceneT = z.infer<typeof FlowScene>;
+export type CompareItemT = z.infer<typeof CompareItem>;
+export type CompareColumnT = z.infer<typeof CompareScene>["left"];
+export type CompareSceneT = z.infer<typeof CompareScene>;
+export type TestsSceneT = z.infer<typeof TestsScene>;
+export type TerminalTone = z.infer<typeof TerminalTone>;
+export type TerminalLineT = z.infer<typeof TerminalScene>["lines"][number];
+export type TerminalSceneT = z.infer<typeof TerminalScene>;
+export type SolutionSceneT = z.infer<typeof SolutionScene>;
+export type SummarySceneT = z.infer<typeof SummaryScene>;
+export type TimelineScene = z.infer<typeof TimelineSceneSchema>;
+export type VideoProps = z.infer<typeof VideoPropsSchema>;
 
 /** Parse and validate props.json with a clear error instead of failing deep inside Remotion. */
 export function parseVideoProps(raw: unknown, source: string): VideoProps {
