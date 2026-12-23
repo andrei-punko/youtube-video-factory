@@ -339,7 +339,7 @@
         },
         {
           "id": "stack5",
-          "text": "Проверка контента — Джава, Мэйвен и джей юнит. Звук и контейнер собирает эфэфэмпэг, а публикацией занимается эй пи ай Ютуба. Всё это работает на Windows, Linux и macOS — CI на Ubuntu и Windows запускает проверку типов и юнит-тесты, без GPU-пайплайна."
+          "text": "Проверка контента — Джава, Мэйвен и джей юнит. Звук и контейнер собирает эфэфэмпэг, а публикацией занимается эй пи ай Ютуба. Всё это работает на Windows и Linux — CI на Ubuntu и Windows запускает проверку типов и юнит-тесты, без GPU-пайплайна."
         }
       ]
     },
@@ -349,12 +349,12 @@
       "sectionLabel": "Платформы и требования",
       "title": "Платформы и требования",
       "kicker": "Что нужно для запуска",
-      "formula": "Windows · Linux · macOS · CI: Ubuntu + Windows",
+      "formula": "Windows · Linux · CI: Ubuntu + Windows",
       "footnote": "Linux: CUDA/cuDNN-библиотеки из torch/lib и site-packages/nvidia/*/lib подгружаются автоматически; полные требования — в README",
       "cards": [
         {
           "title": "ОС и CI",
-          "text": "Windows, Linux и macOS. CI на Ubuntu и Windows запускает typecheck и unit-тесты; GPU-пайплайн в CI не запускается.",
+          "text": "Windows и Linux. CI на Ubuntu и Windows запускает typecheck и unit-тесты; GPU-пайплайн в CI не запускается.",
           "accent": "cyan",
           "tag": "платформы",
           "atSegment": "req2"
@@ -384,7 +384,7 @@
       "segments": [
         {
           "id": "req1",
-          "text": "Что нужно, чтобы всё это запустить? Пайплайн работает на Windows, Linux и macOS."
+          "text": "Что нужно, чтобы всё это запустить? Пайплайн работает на Windows и Linux."
         },
         {
           "id": "req2",
