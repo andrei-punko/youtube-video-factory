@@ -75,7 +75,7 @@ Model sizes, VRAM details, and CPU-mode limitations: [`docs/VOICE.md`](docs/VOIC
 
 ```bash
 npm ci
-npm test                                   # infrastructure unit tests + prompt/rules checks
+npm test                                   # all tests/*.test.ts (auto-discovered via scripts/run-tests.mjs)
 npm run typecheck                          # tsc for src/remotion/tests/scripts + YouTube @ts-check
 npm run lint                               # Biome lint (TS/TSX/JS/JSON)
 npm run check-docs                         # markdown links, anchors, inline paths
