@@ -48,7 +48,9 @@ function upsertSection(doc: string, section: string): string {
   if (start < 0 || end < 0 || end < start) {
     throw new Error("VOICE.md is missing VOICE_DICT_TABLE_START/END markers");
   }
-  return doc.slice(0, start) + section + doc.slice(end + END_MARKER.length);
+  const eol = doc.includes("\r\n") ? "\r\n" : "\n";
+  const rendered = eol === "\n" ? section : section.replace(/\n/g, eol);
+  return doc.slice(0, start) + rendered + doc.slice(end + END_MARKER.length);
 }
 
 function main(): void {

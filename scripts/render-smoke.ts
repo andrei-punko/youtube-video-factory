@@ -12,18 +12,33 @@ import { buildTimeline } from "../src/timeline/build.js";
 import { collectSegments, spreadWords } from "../src/voice/tts.js";
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
-const SMOKE_AUDIO = path.join("public", "audio", "smoke", "silence.mp3");
+const SMOKE_AUDIO = path.join("public", "audio", "smoke", "silence.wav");
 const SLUGS = ["two-sum", "project-overview"];
 const DURATION_MS = 2000;
 
+/** Write a tiny silent PCM WAV in pure Node (no ffmpeg needed on CI). */
 function makeSilence(): void {
   mkdirSync(path.dirname(SMOKE_AUDIO), { recursive: true });
-  const res = spawnSync(
-    "ffmpeg",
-    ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "0.2", "-codec:a", "libmp3lame", SMOKE_AUDIO],
-    { encoding: "utf8" },
-  );
-  if (res.status !== 0) throw new Error(`ffmpeg failed to create smoke audio: ${res.stderr}`);
+  const sampleRate = 44100;
+  const channels = 1;
+  const bits = 16;
+  const samples = Math.round(0.2 * sampleRate);
+  const dataSize = samples * channels * (bits / 8);
+  const buf = Buffer.alloc(44 + dataSize);
+  buf.write("RIFF", 0);
+  buf.writeUInt32LE(36 + dataSize, 4);
+  buf.write("WAVE", 8);
+  buf.write("fmt ", 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(channels, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(sampleRate * channels * (bits / 8), 28);
+  buf.writeUInt16LE(channels * (bits / 8), 32);
+  buf.writeUInt16LE(bits, 34);
+  buf.write("data", 36);
+  buf.writeUInt32LE(dataSize, 40);
+  writeFileSync(SMOKE_AUDIO, buf);
 }
 
 async function main(): Promise<void> {
@@ -43,7 +58,7 @@ async function main(): Promise<void> {
         segments: Object.fromEntries(
           segments.map((s) => [
             s.id,
-            { id: s.id, text: s.text, file: "audio/smoke/silence.mp3", durationMs: DURATION_MS, words: spreadWords(s.text, DURATION_MS) },
+            { id: s.id, text: s.text, file: "audio/smoke/silence.wav", durationMs: DURATION_MS, words: spreadWords(s.text, DURATION_MS) },
           ]),
         ),
       };
