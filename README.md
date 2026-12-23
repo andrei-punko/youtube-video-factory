@@ -1,5 +1,7 @@
 # TDD LeetCode breakdowns and project videos
 
+[![CI](https://github.com/andrei-punko/youtube-video-factory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrei-punko/youtube-video-factory/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Pipeline: **LeetCode problem statement → script/tests/solution generation via OpenCode → Maven/JUnit validation (RED → GREEN) → Russian narration (Qwen3-TTS locally on an RTX 3060) → timeline → Remotion render**.
 
 The same pipeline supports **project videos** — presentations and overviews without a LeetCode problem (`kind: "project"`, `flow` and `compare` scenes).
