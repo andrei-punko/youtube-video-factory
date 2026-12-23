@@ -18,9 +18,10 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `VOICE_CONFIG` | `voice.json` | Voice config used by `voice`/`build`/`variant` when `--config` is not passed (for example `voice.local.json`); see [`VOICE.md#active-voice`](VOICE.md#active-voice) |
 | `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. May be a real file path or a bare command name on `PATH` (for example `python3`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
 | `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for mp3 conversion and `ffprobe` per segment |
-| `VOICE_WORKER_TIMEOUT_MS` | 15 minutes (`900000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); see [`VOICE.md#engines`](VOICE.md#engines) |
+| `VOICE_WORKER_TIMEOUT_MS` | 15 minutes (`900000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); on timeout the step fails instead of starting a parallel one-shot model on the same GPU |
 | `VOICE_WORKER_URL` | unset (internal) | Set by `batch` for a GPU worker; normally not set manually |
 | `GPU_WORKER_KEEP_WHISPER` | `auto` | `auto` — keep Whisper only on GPUs ≥15 GB; `always` / `never` override the persistent worker behavior |
+| `GPU_WORKER_START_TIMEOUT_MS` | `90000` | How long `batch` waits for `WORKER_READY` from a GPU worker before falling back to one-shot scripts |
 | `TTS_DEVICE` | `cuda:0` | Default Qwen device when `qwen.device` is not set in the voice config |
 | `ALIGN_DEVICE` | Qwen device (`TTS_DEVICE` or `qwen.device`) | Default faster-whisper device when `align.device` is not set |
 | `CUDA_VISIBLE_DEVICES` | all visible GPUs | Standard CUDA visibility; `batch` assigns one GPU per slot. Inside a process `cuda:0` is the assigned GPU |

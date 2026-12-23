@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -169,8 +169,9 @@ function isProcessAlive(pid: number): boolean {
 export function acquireSlugLock(slug: string, opts: { contentBase?: string } = {}): SlugLock {
   const p = slugPaths(slug, { contentBase: opts.contentBase });
   mkdirSync(p.contentRoot, { recursive: true });
-  const payload = JSON.stringify({ pid: process.pid, at: new Date().toISOString(), argv: process.argv.slice(2) }) + "\n";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const token = randomBytes(8).toString("hex");
+  const payload = JSON.stringify({ pid: process.pid, at: new Date().toISOString(), token, argv: process.argv.slice(2) }) + "\n";
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
       writeFileSync(p.lockPath, payload, { encoding: "utf8", flag: "wx" });
       let released = false;
@@ -180,6 +181,10 @@ export function acquireSlugLock(slug: string, opts: { contentBase?: string } = {
           if (released) return;
           released = true;
           try {
+            const current = readFileSync(p.lockPath, "utf8");
+            const holder = JSON.parse(current) as { token?: string };
+            // Only remove our own lock: if the file was replaced by another owner, leave it alone.
+            if (holder.token !== token) return;
             unlinkSync(p.lockPath);
           } catch {
             // already removed by cleanup/manual intervention
@@ -188,24 +193,41 @@ export function acquireSlugLock(slug: string, opts: { contentBase?: string } = {
       };
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      let raw: string;
+      try {
+        raw = readFileSync(p.lockPath, "utf8");
+      } catch (readErr) {
+        if ((readErr as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw readErr;
+      }
       let holder: { pid?: number; at?: string } = {};
       let corrupt = false;
       try {
-        holder = JSON.parse(readFileSync(p.lockPath, "utf8")) as { pid?: number; at?: string };
+        holder = JSON.parse(raw) as { pid?: number; at?: string };
       } catch {
         corrupt = true;
       }
-      if (!corrupt && holder.pid && isProcessAlive(holder.pid)) {
+      if (corrupt) {
+        // A freshly written lock can be observed mid-write; give the writer a moment before reclaiming.
+        try {
+          if (Date.now() - statSync(p.lockPath).mtimeMs < 1000) {
+            throw new Error(`slug "${slug}" lock is being created or corrupt — ${p.lockPath}. Retry in a second.`);
+          }
+        } catch (statErr) {
+          if ((statErr as NodeJS.ErrnoException).code === "ENOENT") continue;
+          throw statErr;
+        }
+      } else if (holder.pid && isProcessAlive(holder.pid)) {
         throw new Error(
           `slug "${slug}" is already locked by pid ${holder.pid} (${holder.at ?? "unknown time"}) — ${p.lockPath}. ` +
             "Wait for that run to finish or remove the lock if the process is gone.",
         );
       }
-      // Stale lock from a dead process: remove and retry once.
+      // Stale lock: remove it only if it has not changed since we read it (TOCTOU-safe reclaim).
       try {
-        unlinkSync(p.lockPath);
+        if (readFileSync(p.lockPath, "utf8") === raw) unlinkSync(p.lockPath);
       } catch {
-        // raced with another reclaimer; the retry will surface the conflict
+        // raced with another reclaimer; the retry will either acquire or surface the new holder
       }
     }
   }

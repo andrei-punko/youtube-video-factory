@@ -34,6 +34,30 @@ Commands:
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
 const DEFAULT_RENDER_CONCURRENCY = "8";
+const VALUE_OPTIONS = new Set([
+  "--config",
+  "--manifest",
+  "--props",
+  "--out-dir",
+  "--frames",
+  "--concurrency",
+  "--label",
+  "--video",
+]);
+
+/** First positional argument that is not an option value (options may appear before or after <slug>). */
+function findSlugArg(rest: string[]): string | undefined {
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--") continue;
+    if (a.startsWith("--")) {
+      if (!a.includes("=") && VALUE_OPTIONS.has(a)) i++;
+      continue;
+    }
+    return a;
+  }
+  return undefined;
+}
 
 /** Render to a partial file so a failed post-render check never leaves a fresh `video.mp4` behind. */
 function partialVideoPath(outDir: string): string {
@@ -314,7 +338,7 @@ async function main() {
     if (code) process.exitCode = code;
     return;
   }
-  const slugArg = rest[0] && !rest[0].startsWith("--") ? rest[0] : undefined;
+  const slugArg = findSlugArg(rest);
   if (!slugArg) {
     console.error("missing <slug>");
     usage();

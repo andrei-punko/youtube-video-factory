@@ -72,7 +72,7 @@ function execFileAsync(cmd: string, args: string[]): Promise<{ stdout: string; s
   });
 }
 
-type WorkerResponse = { ok: boolean; logs?: string; error?: string; elapsedSec?: number };
+type WorkerResponse = { ok: boolean; logs?: string; error?: string; elapsedSec?: number; timedOut?: boolean };
 
 const WORKER_REQUEST_TIMEOUT_MS = (() => {
   const configured = Number(process.env.VOICE_WORKER_TIMEOUT_MS);
@@ -124,6 +124,9 @@ function callVoiceWorker(baseUrl: string, endpoint: "/tts" | "/align", args: str
     );
     req.setTimeout(WORKER_REQUEST_TIMEOUT_MS, () => {
       console.warn(`[voice] GPU worker request ${endpoint} timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min`);
+      // Report the timeout explicitly: falling back to a one-shot script would start a second model on the same GPU
+      // while the persistent worker is still processing the timed-out request (CUDA OOM risk).
+      finish({ ok: false, logs: "", error: "timeout", timedOut: true });
       req.destroy();
     });
     req.on("error", (err) => {
@@ -548,6 +551,12 @@ export async function runVoice(opts: {
       const workerUrl = process.env.VOICE_WORKER_URL;
       if (cfg.engine !== "silero" && workerUrl) {
         const wr = await callVoiceWorker(workerUrl, "/tts", args.slice(1));
+        if (wr?.timedOut) {
+          throw new Error(
+            `GPU worker request /tts timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
+              "restart the GPU worker and re-run — refusing to start a parallel one-shot synthesis on the same GPU",
+          );
+        }
         if (wr) {
           const filtered = (wr.logs ?? "").split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n") + "\n";
           if (wr.ok) {
@@ -596,6 +605,12 @@ export async function runVoice(opts: {
       const workerUrl = process.env.VOICE_WORKER_URL;
       if (workerUrl) {
         const wr = await callVoiceWorker(workerUrl, "/align", alignArgs);
+        if (wr?.timedOut) {
+          throw new Error(
+            `GPU worker request /align timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
+              "restart the GPU worker and re-run — refusing to start a parallel one-shot alignment on the same GPU",
+          );
+        }
         if (wr) {
           const filtered = (wr.logs ?? "").split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n") + "\n";
           if (wr.ok) {

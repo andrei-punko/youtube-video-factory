@@ -288,17 +288,24 @@ export async function runBatch(argv: string[]): Promise<number> {
         { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" },
       );
       activeChildren.add(child);
+      const configuredStartTimeout = Number(process.env.GPU_WORKER_START_TIMEOUT_MS);
+      const startTimeoutMs =
+        Number.isFinite(configuredStartTimeout) && configuredStartTimeout >= 5000 ? configuredStartTimeout : 90000;
       let settled = false;
       let buf = "";
+      let stderrTail = "";
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
         gpuWorkers.delete(device);
         activeChildren.delete(child);
         killTree(child);
-        console.warn(`[batch] gpu worker on device ${device} did not start in 20s; using one-shot voice scripts`);
+        if (stderrTail.trim()) console.warn(`[batch] gpu worker stderr (device ${device}):\n${stderrTail.trim()}`);
+        console.warn(
+          `[batch] gpu worker on device ${device} did not start in ${Math.round(startTimeoutMs / 1000)}s; using one-shot voice scripts`,
+        );
         resolve(undefined);
-      }, 20000);
+      }, startTimeoutMs);
       child.stdout?.on("data", (d) => {
         buf += d.toString();
         const match = buf.match(/WORKER_READY port=(\d+)/);
@@ -313,6 +320,7 @@ export async function runBatch(argv: string[]): Promise<number> {
       });
       child.stderr?.on("data", (d) => {
         const text = d.toString();
+        stderrTail = (stderrTail + text).slice(-4000);
         if (/error|traceback|exception/i.test(text)) process.stderr.write(`[gpu-worker ${device}] ${text}`);
       });
       child.on("error", (err) => {
@@ -330,6 +338,7 @@ export async function runBatch(argv: string[]): Promise<number> {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
+          if (stderrTail.trim()) console.warn(`[batch] gpu worker stderr (device ${device}):\n${stderrTail.trim()}`);
           console.warn(`[batch] gpu worker on device ${device} exited early (${code ?? signal}); using one-shot voice scripts`);
           resolve(undefined);
         }

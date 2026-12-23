@@ -73,6 +73,26 @@ test("slug lock blocks a second process and releases cleanly", async () => {
     await writeFile(lockPath, JSON.stringify({ pid: 999999, at: "2020-01-01T00:00:00.000Z" }), "utf8");
     const reclaimed = acquireSlugLock("two-sum", { contentBase });
     reclaimed.release();
+    // A fresh corrupt lock is not deleted (it may be observed mid-write).
+    await writeFile(lockPath, "{not json", "utf8");
+    assert.throws(() => acquireSlugLock("two-sum", { contentBase }), /being created or corrupt/);
+    await rm(lockPath, { force: true });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("slug lock release does not remove a lock replaced by another owner", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "yvf-lock-token-"));
+  try {
+    const contentBase = path.join(root, "content");
+    const lock = acquireSlugLock("two-sum", { contentBase });
+    const lockPath = slugPaths("two-sum", { contentBase }).lockPath;
+    await writeFile(lockPath, JSON.stringify({ pid: process.pid, at: "replaced", token: "other-owner" }), "utf8");
+    lock.release();
+    assert.equal(JSON.parse(await readFile(lockPath, "utf8")).token, "other-owner");
+    // Clean up manually for the test.
+    await rm(lockPath, { force: true });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
