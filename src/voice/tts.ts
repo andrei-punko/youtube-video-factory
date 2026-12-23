@@ -376,11 +376,12 @@ const QWEN_CLONE_GUARD_REV = 2;
 const QWEN_CLEAN_REV = 3;
 
 /** Bump when the cache key formula changes (old cached files no longer match). */
-const CACHE_SCHEMA_REV = 2;
+const CACHE_SCHEMA_REV = 3;
 
 export function cacheHash(cfg: VoiceConfig, text: string): string {
-  // The device only selects which GPU runs the model and batchSize only changes throughput; neither changes the
-  // audio, so keep them out of the cache key to avoid re-synthesizing segments after tuning or moving to another card.
+  // The device only selects which GPU runs the model and does not change the audio, so keep it out of the cache key
+  // to avoid re-synthesizing segments after moving to another card. batchSize does affect the audio (batched Qwen
+  // synthesis can shift prosody/stress), so it is part of the key (omitted and 1 are equivalent).
   // dtype is kept only when it differs from the default bf16, so existing caches stay valid. Guard revisions are part
   // of the key: otherwise a fixed synthesis/cleanup algorithm would keep serving the old glitchy audio indefinitely.
   let material: Record<string, unknown>;
@@ -396,10 +397,11 @@ export function cacheHash(cfg: VoiceConfig, text: string): string {
   } else {
     let qwen: Record<string, unknown> | undefined = cfg.qwen ? { ...cfg.qwen } : undefined;
     if (qwen) {
-      const { device: _device, batchSize: _batchSize, dtype, boundaryGuard: configuredGuard, ...rest } = qwen;
+      const { device: _device, batchSize, dtype, boundaryGuard: configuredGuard, ...rest } = qwen;
       const cloneGuard = cfg.engine === "qwen-clone" ? (configuredGuard ?? true) : undefined;
       qwen = {
         ...rest,
+        batchSize: batchSize ?? 1,
         ...(dtype && dtype !== "bf16" ? { dtype } : {}),
         ...(cloneGuard === undefined ? {} : { boundaryGuard: cloneGuard, guardRev: QWEN_CLONE_GUARD_REV }),
       };

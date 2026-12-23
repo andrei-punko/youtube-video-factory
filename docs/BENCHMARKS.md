@@ -136,7 +136,7 @@ Measurements on an RTX 3060 12 GB (Qwen clone, `Qwen3-TTS-12Hz-1.7B-Base`): 2 se
 | 4 | fp16 | 8 | 71.8 | 60.30 | 0.84 | 6.72 |
 | **8** | **fp16** | **8** | **71.3** | **39.46** | **0.55** | **9.47** |
 
-WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). The main voice uses `batchSize: 4` and `dtype: fp16` (~6.7 GB peak) to keep VRAM headroom on 12-GB cards; `batchSize: 8` peaks at ~9.5 GB and can be tight with the desktop and other GPU processes, so use 8 on GPUs with more memory. The full report with benchmark commands is in `out/bakeoff/README.md`.
+WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). These numbers measure speed only: WER does not catch stress or prosody errors, and later listening tests found that batched Qwen synthesis can shift vowel stress (e.g. «хэш-мапе» and «нулю» at `batchSize: 4` vs correct at `batchSize: 1`; `batchSize: 2` retests were inconsistent — one phrase was fine, another mis-stressed «хэш-мапа»). The main `voice.json` therefore uses `batchSize: 1` and `dtype: fp16` (~4.6 GB peak); larger batches are for drafts/experiments only. The full report with benchmark commands is in `out/bakeoff/README.md`.
 
 ### RTF variance
 
@@ -151,7 +151,7 @@ The 0.55 value from a single run does not reproduce: three repeats of the same 8
 | 8 | 7,7,6 | 137.19 | 0.74 | 8.79 |
 | 10 | 10,10 | 120.89 | 0.67 | 10.86 |
 
-`batchSize: 10` is about 12% faster, but on a 12-GB GPU it leaves the OS less than ~1.2 GB VRAM; `batchSize: 8` peaks at ~9.5 GB and can be tight with the desktop and other GPU processes. `voice.json` therefore uses **4** (~6.7 GB peak, RTF ~0.84); 8 and 10 make sense on GPUs with more memory.
+`batchSize: 10` is about 12% faster, but on a 12-GB GPU it leaves the OS less than ~1.2 GB VRAM; `batchSize: 8` peaks at ~9.5 GB and can be tight with the desktop and other GPU processes. Batches above 1 are kept for drafts because batched synthesis can change pronunciation; `voice.json` therefore uses **1** for final narration (~4.6 GB peak, RTF ~2.8–3.6).
 
 ### Whisper `beam_size`
 

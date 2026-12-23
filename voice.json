@@ -6,7 +6,7 @@
     "language": "Russian",
     "refAudio": "voice/stock/dmitry-edge.mp3",
     "refTextFile": "voice/stock/dmitry-edge.txt",
-    "batchSize": 4,
+    "batchSize": 1,
     "dtype": "fp16"
   }
 }

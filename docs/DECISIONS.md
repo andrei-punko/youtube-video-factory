@@ -29,7 +29,7 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 - **Explicit stress where needed.** Uppercase stressed vowels mark stress for Qwen; `Easy` becomes `Изи`; oblique forms of «ноль/нуль» become `нулЕ`, `нулЮ`, etc. Avoid homographs and TTS traps in the narration itself.
 - **WER does not verify stress.** Whisper checks words, not accents; `stress` (Silero Stress) is a manual checklist, and ambiguous words are rephrased.
 - **Boundary guards for Qwen clone.** Disposable guard phrases keep head/tail synthesis artifacts away from real speech; trimming uses RMS silence detection and cache invalidation so stale cleaned audio is not reused. Full algorithm: [`VOICE.md#active-voice`](VOICE.md#active-voice).
-- **Caching.** Audio cache keys include engine, voice config, and TTS-normalized text; device and batch size do not change the key, while algorithm revisions and non-default dtype do.
+- **Caching.** Audio cache keys include engine, voice config, and TTS-normalized text; device does not change the key, while `qwen.batchSize`, algorithm revisions, and non-default dtype do (batched Qwen synthesis can change prosody/stress, so batch size affects audio).
 
 ## Public repository
 

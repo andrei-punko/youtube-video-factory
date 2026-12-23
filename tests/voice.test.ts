@@ -94,13 +94,18 @@ test("cacheHash uses only engine-relevant fields", () => {
       batchSize: 4,
     },
   };
-  // Irrelevant fields (edge block, device, batchSize) do not change the Qwen hash.
+  // Irrelevant fields (edge block, device) do not change the Qwen hash; omitted batchSize equals 1.
   assert.equal(
     cacheHash(qwenBase, "привет"),
-    cacheHash({ ...qwenBase, edge: { voice: "some-voice", rate: "+5%" }, qwen: { ...qwenBase.qwen, device: "cuda:1", batchSize: 8 } }, "привет"),
+    cacheHash({ ...qwenBase, edge: { voice: "some-voice", rate: "+5%" }, qwen: { ...qwenBase.qwen, device: "cuda:1" } }, "привет"),
   );
-  // Relevant changes do change the hash.
+  assert.equal(
+    cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: undefined } }, "привет"),
+    cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: 1 } }, "привет"),
+  );
+  // Relevant changes do change the hash; batchSize affects prosody even though it is not a voice setting.
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash(qwenBase, "пока"));
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: 8 } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, refAudio: "other.wav" } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, model: "models/Other" } }, "привет"));
 
