@@ -9,21 +9,15 @@ Current channel state (published and scheduled videos) is tracked in [`YOUTUBE_C
 ## Connection setup (`.env`)
 
 ```bash
-cp .env.example .env    # then fill in the values
+cp .env.example .env    # then fill in the values; on Windows use Copy-Item .env.example .env
 ```
 
-| Variable | What it is |
-|---|---|
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | OAuth 2.0 **Desktop client** from Google Cloud Console (project with YouTube Data API v3 enabled) |
-| `YOUTUBE_REFRESH_TOKEN` | Long-lived refresh token; issued by `npm run youtube-auth` |
-| `YOUTUBE_PLAYLIST_ID` | Playlist to add videos to (`PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ`); override with `--playlist=` or disable with `--no-playlist` |
-| `YOUTUBE_CATEGORY_ID` | YouTube category, default `28` (Science & Technology) |
-| `YOUTUBE_LANGUAGE` | Video/subtitle language, default `ru` |
-| `YOUTUBE_PRIVACY` | Privacy of a new video, default `private` |
-| `YOUTUBE_CAPTION_NAME` | Display name of the subtitle track, default `Русский` |
-| `YOUTUBE_OAUTH_PORT` | Loopback server port for `youtube-auth`, default `80` (`redirect_uri = http://localhost`). On Linux a non-root user cannot bind port 80 — set e.g. `8080` (`redirect_uri = http://localhost:8080`) |
-| `YOUTUBE_TOKEN_URI` | Default `https://oauth2.googleapis.com/token` |
-| `YOUTUBE_ENV_FILE` | Path to another `.env` file (optional) |
+All variables and their defaults are listed in [`ENV.md#youtube`](ENV.md#youtube). In short:
+
+- `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` — OAuth 2.0 **Desktop client** from Google Cloud Console (project with YouTube Data API v3 enabled);
+- `YOUTUBE_REFRESH_TOKEN` — long-lived refresh token; issued by `npm run youtube-auth`;
+- `YOUTUBE_PLAYLIST_ID` — playlist to add videos to (`PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ`); override with `--playlist=` or disable with `--no-playlist`;
+- `YOUTUBE_CATEGORY_ID`, `YOUTUBE_LANGUAGE`, `YOUTUBE_PRIVACY`, `YOUTUBE_CAPTION_NAME` — optional defaults.
 
 `YOUTUBE_*` process environment variables take precedence over the file. `.env` is **never committed** (`.gitignore`: `.env`, `.env.*`, except `.env.example`).
 
@@ -36,7 +30,7 @@ The script `scripts/youtube/oauth.mjs` starts `http://localhost:<port>`, opens t
 
 If the OAuth app is in **Testing** mode, the refresh token lives for ~7 days: on `invalid_grant` / `Token has been expired or revoked`, simply run `npm run youtube-auth` again. Exchanging a refresh token for an access token does not consume YouTube Data API quota.
 
-**Linux notes for `youtube-auth`:** binding the default port `80` requires root or `CAP_NET_BIND_SERVICE`; as a regular user the script fails with `EACCES`/`SERVER ERROR`. Set `YOUTUBE_OAUTH_PORT=8080` in `.env` (or the process environment) — the script then listens on `http://localhost:8080` and uses that as `redirect_uri`. On a headless Linux machine without `xdg-open`, open the `AUTH_URL` printed by the script manually in a browser; the loopback listener still finishes the exchange.
+**Platform notes for `youtube-auth`:** on Linux, binding the default port `80` requires root or `CAP_NET_BIND_SERVICE`; as a regular user the script fails with `EACCES`/`SERVER ERROR`. Set `YOUTUBE_OAUTH_PORT=8080` in `.env` (or the process environment) — the script then listens on `http://localhost:8080` and uses that as `redirect_uri`. On a headless Linux machine without `xdg-open`, open the `AUTH_URL` printed by the script manually in a browser; the loopback listener still finishes the exchange. On Windows the default port can normally be used unless it is busy.
 
 ## Scripts
 

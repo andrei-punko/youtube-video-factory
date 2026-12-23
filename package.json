@@ -6,7 +6,10 @@
   "description": "YouTube video factory: LeetCode TDD breakdowns and project overviews with tests, TTS voiceover and Remotion rendering",
   "scripts": {
     "cli": "tsx src/cli.ts",
-    "test": "node --import tsx --test tests/paths.test.ts tests/batch.test.ts tests/voice.test.ts tests/timeline.test.ts tests/python.test.ts",
+    "test": "node --import tsx --test tests/paths.test.ts tests/batch.test.ts tests/voice.test.ts tests/timeline.test.ts tests/python.test.ts tests/rules-sync.test.ts",
+    "check-docs": "node scripts/check-docs.mjs",
+    "models:check": "tsx scripts/models.ts --check",
+    "models:download": "tsx scripts/models.ts --download",
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio remotion/index.tsx",
     "youtube-auth": "node scripts/youtube/oauth.mjs",

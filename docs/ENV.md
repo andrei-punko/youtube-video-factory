@@ -1,0 +1,61 @@
+# Environment variables
+
+Reference for environment variables read by the pipeline and scripts. In bash set them inline (`NAME=value command`) or export them; in PowerShell use `$env:NAME = "value"`. Variables set in the process environment override values from `.env` (YouTube only) and from `voice.json` (device overrides).
+
+## OpenCode and generation
+
+| Variable | Default | Where / effect |
+|---|---|---|
+| `OPENCODE_MODEL` | `opencode-go/deepseek-v4.1-flash` | Model passed by `generate` (`GENERATION_MODEL` in `src/generate/opencode.ts`) and used by `npm run probe-sdk`. A model not starting with `opencode-go/` requires `OPENCODE_ALLOW_NON_GO=1`; see [`PIPELINE.md#opencode-cli-in-generate`](PIPELINE.md#opencode-cli-in-generate) |
+| `OPENCODE_ALLOW_NON_GO` | unset | Set to `1` to allow a non-`opencode-go/` model (pay-as-you-go billing warning is otherwise fatal in the generator) |
+| `OPENCODE_API_KEY` | unset | Alternative to CLI authentication for OpenCode Go; without credentials the provider is absent from `opencode models` |
+
+## Voice and alignment
+
+| Variable | Default | Where / effect |
+|---|---|---|
+| `VOICE_CONFIG` | `voice.json` | Voice config used by `voice`/`build`/`variant` when `--config` is not passed (for example `voice.local.json`); see [`VOICE.md#active-voice`](VOICE.md#active-voice) |
+| `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. Use a real file path; a bare command name passes worker spawns but fails the render flicker check (`existsSync()`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
+| `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for mp3 conversion and `ffprobe` per segment |
+| `VOICE_WORKER_TIMEOUT_MS` | 15 minutes (`900000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); see [`VOICE.md#engines`](VOICE.md#engines) |
+| `VOICE_WORKER_URL` | unset (internal) | Set by `batch` for a GPU worker; normally not set manually |
+| `GPU_WORKER_KEEP_WHISPER` | `auto` | `auto` — keep Whisper only on GPUs ≥15 GB; `always` / `never` override the persistent worker behavior |
+| `TTS_DEVICE` | `cuda:0` | Default Qwen device when `qwen.device` is not set in the voice config |
+| `ALIGN_DEVICE` | Qwen device (`TTS_DEVICE` or `qwen.device`) | Default faster-whisper device when `align.device` is not set |
+| `CUDA_VISIBLE_DEVICES` | all visible GPUs | Standard CUDA visibility; `batch` assigns one GPU per slot. Inside a process `cuda:0` is the assigned GPU |
+| `WHISPER_MODEL` | `models/whisper-large-v3` | faster-whisper model directory used for alignment |
+| `ALIGN_MODE` | `auto` | `auto` — batched alignment with per-segment fallback; `batched` or `per-segment` force a mode |
+| `ALIGN_BATCH_SIZE` | `8` | Clips per batched decode call in `scripts/align_whisper.py` |
+
+## Timeline
+
+| Variable | Default | Where / effect |
+|---|---|---|
+| `TYPE_LEAD_MS` | `500` | Code typing starts this many milliseconds before the narration segment (`src/timeline/build.ts`); see [`RULES.md#visuals-timing-and-tracing`](RULES.md#visuals-timing-and-tracing) |
+| `TYPE_END_FRACTION` | `0.93` | Typing target finishes at this fraction of the segment duration |
+
+## Toolchain discovery
+
+| Variable | Default | Where / effect |
+|---|---|---|
+| `JDK_HOME` | unset | First candidate for `findJdk()`; must contain `bin/javac` |
+| `JAVA_HOME` | unset | Second candidate for `findJdk()`; a JRE-only install fails `validate` |
+| `VIRTUAL_ENV` | unset | Fallback virtualenv directory used by `venvPython()` if `.venv` is not at the repository root |
+| `PATH` | system | Must contain `mvn`, `ffmpeg`, and `ffprobe`; see the OS setup guides |
+
+## YouTube
+
+Read by `scripts/youtube/*` from `.env` (template: `.env.example`); process `YOUTUBE_*` variables override the file. See [`YOUTUBE.md`](YOUTUBE.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | — | OAuth 2.0 Desktop client from Google Cloud Console (YouTube Data API v3 enabled) |
+| `YOUTUBE_REFRESH_TOKEN` | — | Long-lived refresh token issued by `npm run youtube-auth` |
+| `YOUTUBE_PLAYLIST_ID` | — (`.env.example` sets `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ`) | Playlist hub “Algorithms by Topic”; override with `--playlist=` or disable with `--no-playlist` |
+| `YOUTUBE_CATEGORY_ID` | `28` | YouTube category (Science & Technology) |
+| `YOUTUBE_LANGUAGE` | `ru` | Video/subtitle language |
+| `YOUTUBE_PRIVACY` | `private` | Privacy of a new video |
+| `YOUTUBE_CAPTION_NAME` | `Русский` | Display name of the subtitle track |
+| `YOUTUBE_OAUTH_PORT` | `80` | Loopback server port for `youtube-auth` (`redirect_uri = http://localhost`). On Linux a non-root user cannot bind port 80 — set e.g. `8080` (`redirect_uri = http://localhost:8080`) |
+| `YOUTUBE_TOKEN_URI` | `https://oauth2.googleapis.com/token` | OAuth token endpoint |
+| `YOUTUBE_ENV_FILE` | `.env` at the repository root | Path to another `.env` file |

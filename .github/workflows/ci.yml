@@ -27,6 +27,7 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run check-docs
       - run: npm test
         env:
           VOICE_PYTHON: python
