@@ -79,8 +79,10 @@ def main() -> None:
                     flags.append({"segment": seg["id"], "word": rx.search(seg["text"]).group(0), "kind": kind, "text": seg["text"], "accented": marked})
         lines.append("")
 
-    (out_dir / "accented.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (out_dir / "report.json").write_text(json.dumps({"segments": total, "flags": flags}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "accented.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    (out_dir / "report.json").write_text(
+        json.dumps({"segments": total, "flags": flags}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
 
     print(f"[stress] accented {total} segments → {out_dir / 'accented.md'}")
     print(f"[stress] risky words for manual review: {len(flags)}")

@@ -1,0 +1,23 @@
+# Normalize all text files to LF on every platform (immune to core.autocrlf on Windows CI).
+* text=auto eol=lf
+
+# Binary assets must never be line-ending converted.
+*.mp3 binary
+*.wav binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.jar binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+
+# Windows scripts require CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
