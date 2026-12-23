@@ -1,6 +1,6 @@
 # Environment variables
 
-Reference for environment variables read by the pipeline and scripts. In bash set them inline (`NAME=value command`) or export them; in PowerShell use `$env:NAME = "value"`. Variables set in the process environment override values from `.env` (YouTube only) and from `voice.json` (device overrides).
+Reference for environment variables read by the pipeline and scripts. In bash set them inline (`NAME=value command`) or export them; in PowerShell use `$env:NAME = "value"`. Variables set in the process environment override values from `.env` (YouTube scripts only). For voice, `VOICE_CONFIG` selects the config file, and fields in the voice config (`qwen.device`, `align.device`) take precedence over `TTS_DEVICE`/`ALIGN_DEVICE`, which act as defaults when the field is not set.
 
 ## OpenCode and generation
 

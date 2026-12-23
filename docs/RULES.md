@@ -35,7 +35,7 @@ Normative rules accumulated after reviews and video walkthroughs. This is the si
 - **Scene introduction.** The first segment of a scene should introduce what is on screen; later segments align with `atSegment` reveals.
 - **Worked examples.** The `statement` scene must explain **every** example from the statement (each example gets its own segment and `atSegment`). For the `idea` and `walkthrough` scenes pick a non-trivial example where the answer does **not** consist of the first two elements (for Two Sum use Example 2: `nums = [3, 2, 4], target = 6 → [1, 2]`), so the trace actually shows misses and several `put`s before the hit.
 - **Tests narration.** Describe test cases conceptually: what situation/edge case it covers and what we expect (e.g. «оба списка пустые → null», «первый список короче — остаток второго прицепляется целиком»). Do not monotonously read out exact input/output number sequences in the `tests` narration or bullets — the concrete values are already visible in the test code.
-- **Statement translation.** Translate the statement to Russian; keep `input`/`output` in LeetCode notation. Show 2–3 examples; the `statement` scene needs one extra segment per example (e.g. 4 segments: condition + 3 examples).
+- **Statement translation.** Translate the statement to Russian; keep `input`/`output` in LeetCode notation. Show every example from the statement (each example gets its own segment); the `statement` scene needs one extra segment per example (e.g. 4 segments: condition + 3 examples).
 
 ## Audio and descriptions
 

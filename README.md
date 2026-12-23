@@ -21,7 +21,7 @@ The repository code and documentation are in English. The sample content under `
 
 ## What is ready
 
-Publication status of videos is tracked in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md).
+A dated manual snapshot of the author's channel is in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) (not a live source of truth).
 
 Generated content for LeetCode tasks lives in `content/<slug>/` (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`). The project video draft for `project-overview` is assembled in `out/project-overview/`.
 
@@ -90,7 +90,7 @@ npx tsx src/cli.ts timeline two-sum       # public/props/two-sum.json, content/t
 npx tsx src/cli.ts render two-sum         # Remotion → out/two-sum/video.mp4 + thumbnail.png + subtitles.srt
 ```
 
-Everything at once for a LeetCode task (cached steps are reused):
+Build a prepared script (cached steps are reused): `voice → timeline → render → post-render checks`. `build` does **not** run `fetch`, `generate`, `check`, `validate` or `stress` — run those first (in particular `validate`, because RED/GREEN scenes require `validation.json`):
 
 ```bash
 npx tsx src/cli.ts build two-sum

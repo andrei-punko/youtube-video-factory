@@ -33,6 +33,6 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 
 ## Public repository
 
-- **English for the public layer.** Code, `README.md`, and `docs/` are in English. Russian remains only in `content/` (video examples) and in the Russian-language voice recording materials under `voice/ref/`.
+- **English for the public layer.** Code identifiers and `README.md`/`docs/` are in English. Russian remains where it is part of the product: `content/` (video examples), the Russian-language voice recording materials under `voice/ref/`, on-screen Russian strings (`remotion/`, `src/package.ts`, YouTube support text), the TTS pronunciation dictionary, the LLM author prompt, and comments in voice code that describe Russian phonetics.
 - **Internal notes are not published.** Review logs, batch reports, personal voice references, and channel operation history are kept outside the public history; only cleaned design decisions belong in this file.
 - **License.** MIT (`LICENSE`), with attribution information in `NOTICE`.

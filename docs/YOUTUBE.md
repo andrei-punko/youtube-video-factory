@@ -4,7 +4,7 @@ Everything needed to publish videos from `out/<slug>/` to the **Java coding inte
 
 In the author's channel the hub playlist **“Algorithms by Topic”** is `PLk9a6fpk-pjvePSVkoS8R4MnWr0qaMZtZ` (formerly the `leetcode` playlist, renamed; public). For your own channel set your playlist in `.env`.
 
-Current channel state (published and scheduled videos) is tracked in [`YOUTUBE_CHANNEL_STATE.md`](YOUTUBE_CHANNEL_STATE.md).
+A dated manual snapshot of the author's channel (published and scheduled videos) is in [`YOUTUBE_CHANNEL_STATE.md`](YOUTUBE_CHANNEL_STATE.md); it is not a live source of truth.
 
 ## Connection setup (`.env`)
 
