@@ -375,24 +375,38 @@ const SILERO_WORKER_REV = 11;
 const QWEN_CLONE_GUARD_REV = 2;
 const QWEN_CLEAN_REV = 3;
 
-function cacheHash(cfg: VoiceConfig, text: string): string {
-  const silero = cfg.silero ? { ...cfg.silero, workerRev: SILERO_WORKER_REV } : undefined;
+/** Bump when the cache key formula changes (old cached files no longer match). */
+const CACHE_SCHEMA_REV = 2;
+
+export function cacheHash(cfg: VoiceConfig, text: string): string {
   // The device only selects which GPU runs the model and batchSize only changes throughput; neither changes the
   // audio, so keep them out of the cache key to avoid re-synthesizing segments after tuning or moving to another card.
   // dtype is kept only when it differs from the default bf16, so existing caches stay valid. Guard revisions are part
   // of the key: otherwise a fixed synthesis/cleanup algorithm would keep serving the old glitchy audio indefinitely.
-  let qwen: Record<string, unknown> | undefined = cfg.qwen ? { ...cfg.qwen } : undefined;
-  if (qwen) {
-    const { device: _device, batchSize: _batchSize, dtype, boundaryGuard: configuredGuard, ...rest } = qwen;
-    const cloneGuard = cfg.engine === "qwen-clone" ? (configuredGuard ?? true) : undefined;
-    qwen = {
-      ...rest,
-      ...(dtype && dtype !== "bf16" ? { dtype } : {}),
-      ...(cloneGuard === undefined ? {} : { boundaryGuard: cloneGuard, guardRev: QWEN_CLONE_GUARD_REV }),
+  let material: Record<string, unknown>;
+  if (cfg.engine === "edge") {
+    material = { cacheRev: CACHE_SCHEMA_REV, engine: cfg.engine, edge: cfg.edge, text };
+  } else if (cfg.engine === "silero") {
+    material = {
+      cacheRev: CACHE_SCHEMA_REV,
+      engine: cfg.engine,
+      silero: cfg.silero ? { ...cfg.silero, workerRev: SILERO_WORKER_REV } : undefined,
+      text,
     };
+  } else {
+    let qwen: Record<string, unknown> | undefined = cfg.qwen ? { ...cfg.qwen } : undefined;
+    if (qwen) {
+      const { device: _device, batchSize: _batchSize, dtype, boundaryGuard: configuredGuard, ...rest } = qwen;
+      const cloneGuard = cfg.engine === "qwen-clone" ? (configuredGuard ?? true) : undefined;
+      qwen = {
+        ...rest,
+        ...(dtype && dtype !== "bf16" ? { dtype } : {}),
+        ...(cloneGuard === undefined ? {} : { boundaryGuard: cloneGuard, guardRev: QWEN_CLONE_GUARD_REV }),
+      };
+    }
+    material = { cacheRev: CACHE_SCHEMA_REV, engine: cfg.engine, qwen, text };
   }
-  const material = JSON.stringify({ engine: cfg.engine, edge: cfg.edge, qwen, silero, text });
-  return createHash("sha1").update(material).digest("hex").slice(0, 16);
+  return createHash("sha1").update(JSON.stringify(material)).digest("hex").slice(0, 16);
 }
 
 type SegmentWithId = { id: string; text: string };

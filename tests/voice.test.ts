@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectSegments, spreadWords, ttsNormalizeNumbers, ttsPronounce } from "../src/voice/tts.js";
+import { cacheHash, collectSegments, spreadWords, ttsNormalizeNumbers, ttsPronounce } from "../src/voice/tts.js";
 
 test("ttsPronounce keeps greetings and the closing phrase intact", () => {
   assert.equal(ttsPronounce("Добрый день!"), "Добрый день!");
@@ -79,6 +79,43 @@ test("spreadWords produces monotonic timings inside duration", () => {
     assert.ok(words[i]!.startMs >= 0 && words[i]!.endMs <= 3000);
     if (i > 0) assert.ok(words[i]!.startMs >= words[i - 1]!.endMs);
   }
+});
+
+test("cacheHash uses only engine-relevant fields", () => {
+  const qwenBase = {
+    label: "q",
+    engine: "qwen-clone" as const,
+    qwen: {
+      model: "models/Qwen",
+      language: "Russian",
+      refAudio: "voice/ref/andrei.wav",
+      refTextFile: "voice/ref/andrei.txt",
+      device: "cuda:0",
+      batchSize: 4,
+    },
+  };
+  // Irrelevant fields (edge block, device, batchSize) do not change the Qwen hash.
+  assert.equal(
+    cacheHash(qwenBase, "привет"),
+    cacheHash({ ...qwenBase, edge: { voice: "some-voice", rate: "+5%" }, qwen: { ...qwenBase.qwen, device: "cuda:1", batchSize: 8 } }, "привет"),
+  );
+  // Relevant changes do change the hash.
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash(qwenBase, "пока"));
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, refAudio: "other.wav" } }, "привет"));
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, model: "models/Other" } }, "привет"));
+
+  const sileroBase = { label: "s", engine: "silero" as const, silero: { speaker: "xenia" } };
+  assert.equal(
+    cacheHash(sileroBase, "привет"),
+    cacheHash({ ...sileroBase, edge: { voice: "some-voice" } }, "привет"),
+  );
+  assert.notEqual(cacheHash(sileroBase, "привет"), cacheHash({ ...sileroBase, silero: { speaker: "baya" } }, "привет"));
+
+  const edgeBase = { label: "e", engine: "edge" as const, edge: { voice: "ru-RU-DmitryNeural", rate: "+0%" } };
+  assert.notEqual(cacheHash(edgeBase, "привет"), cacheHash({ ...edgeBase, edge: { ...edgeBase.edge, rate: "+10%" } }, "привет"));
+  // Different engines never share a key.
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash(sileroBase, "привет"));
+  assert.notEqual(cacheHash(sileroBase, "привет"), cacheHash(edgeBase, "привет"));
 });
 
 test("collectSegments flattens scenes in order", () => {
