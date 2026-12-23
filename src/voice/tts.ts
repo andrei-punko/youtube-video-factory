@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "../content/script.js";
+import { applyPronunciationRules, rulesForEngine, type TtsEngine } from "./pronunciation.js";
+export type { TtsEngine } from "./pronunciation.js";
 import { copyFileAtomic, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
 import {
   AudioManifestSchema,
@@ -347,153 +349,22 @@ export function ttsNormalizeNumbers(text: string): string {
  * «индекс» is left in standard spelling: Qwen reads it correctly as «и́ндекс»; phonetic respellings
  * («индэкс», combining acute «и́ндэкс») caused wrong stress or «иундекс».
  */
-export function ttsPronounce(text: string): string {
-  return ttsNormalizeNumbers(
-    text
-      .replace(/\bYouTube Video Factory\b/g, "Ютуб Видео ФЭктори")
-      .replace(/с LeetCode\b/g, "с Литкода")
-      .replace(/для YouTube\b/g, "для Ютуба")
-      .replace(/на YouTube\b/g, "на Ютубе")
-      .replace(/\bTwo Sum\b/g, "ту сам")
-      .replace(/\btwoSum\b/g, "ту сам")
-      .replace(/Best Time to Buy and Sell Stock/g, "Бэст Тайм ту Бай энд Сэлл Сток")
-      .replace(/Remove Duplicates from Sorted Array/g, "Римув Дюпликэйтс фром Сортид Эррэй")
-      .replace(/String to Integer \(atoi\)/g, "Стринг ту Интэджэр, эй-тоу-ай")
-      .replace(/Maximum Depth of Binary Tree/g, "Максимум Дэпс ов Байнари Три")
-      .replace(/Regular Expression Matching/g, "Рэгьюлар Экспрэшн Мэтчинг")
-      .replace(/Merge Two Sorted Lists/g, "Мёрдж Ту Сортид Листс")
-      .replace(/Reverse Linked List/g, "Ривёрс Линкт Лист")
-      .replace(/Search Insert Position/g, "Сёрч Инсёрт Позишн")
-      .replace(/Invert Binary Tree/g, "Инвёрт Байнари Три")
-      .replace(/Max Consecutive Ones/g, "Макс Консекьютив Уанс")
-      .replace(/Majority Element/g, "Маджорити Элемент")
-      .replace(/Contains Duplicate/g, "Контэйнс Дюпликэйт")
-      .replace(/Longest Substring Without Repeating Characters/g, "ЛОнгэст САбстринг УизАут РипИтинг КЭрэктэрс")
-      .replace(/Median of Two Sorted Arrays/g, "МИдиан ов Ту Сортид ЭррЭйс")
-      .replace(/Longest Palindromic Substring/g, "ЛОнгэст ПалиндрОмик САбстринг")
-      .replace(/Add Two Numbers/g, "Эдд Ту НАмбэрс")
-      .replace(/Zigzag Conversion/g, "Зигзаг КонвЁршн")
-      .replace(/Valid Parentheses/g, "Вэлид Пэрэнтэсис")
-      .replace(/Palindrome Number/g, "Палиндроум Намбэр")
-      .replace(/Reverse Integer/g, "Ривёрс Интэджэр")
-      .replace(/Binary Search/g, "Байнари Сёч")
-      .replace(/Move Zeroes/g, "Мув Зироуз")
-      .replace(/Single Number/g, "Сингл Намбэр")
-      .replace(/Valid Palindrome/g, "Вэлид Палиндроум")
-      .replace(/\bIsland Perimeter\b/g, "Айланд ПерИметер")
-      .replace(/\bislandPerimeter\b/g, "айланд перИметер")
-      .replace(/\bEasy\b/g, "Изи")
-      .replace(/\bMedium\b/g, "Медиум")
-      .replace(/\bHard\b/g, "Хард")
-      .replace(/\bLeetCode\b/g, "Литкод")
-      // Project-overview / meta-video terms (only affect text sent to TTS; on-screen text keeps normal spelling).
-      .replace(/\.env\.example\b/g, "точка энв пример")
-      .replace(/\.env\b/g, "точка энв")
-      .replace(/\.gitignore\b/g, "гит игнор")
-      .replace(/\byoutube-auth\b/g, "ютуб авторизация")
-      .replace(/\byoutube-upload\b/g, "ютуб загрузка")
-      .replace(/\bdry-run\b/g, "дри ран")
-      .replace(/\bclient id\b/g, "клиент айди")
-      .replace(/\bclient secret\b/g, "клиент сикрет")
-      .replace(/refresh-токен/g, "рефреш токен")
-      .replace(/\bOAuth-клиент\b/g, "клиент для авторизации")
-      .replace(/\bH\.264\b/g, "аш двести шестьдесят четыре")
-      .replace(/\bAAC\b/g, "эй эй си")
-      .replace(/\bBUILD FAILURE\b/g, "билд фэйлур")
-      .replace(/\bBUILD SUCCESS\b/g, "билд саксес")
-      .replace(/\bheadless\b/g, "хэдлесс")
-      .replace(/\bStudio\b/g, "Студио")
-      .replace(/\bAndrei\b/g, "АндрЕй")
-      .replace(/\batSegment\b/g, "эт сэгмэнт")
-      .replace(/\bJava\b/g, "Джава")
-      .replace(/\bPython\b/g, "Пайтон")
-      .replace(/\bJetBrains Mono\b/g, "ДжетБрэйнс Моно")
-      .replace(/\bInter\b/g, "Интэр")
-      .replace(/\bStress\b/g, "стресс")
-      .replace(/\bprompt\b/g, "промпт")
-      .replace(/\bCrossfade\b/g, "кроссфэйд")
-      .replace(/\bafter\b/g, "афтэр")
-      .replace(/\bfetch\b/g, "фэтч")
-      .replace(/\bgenerate\b/g, "дженерэйт")
-      .replace(/\bvalidate\b/g, "валидейт")
-      .replace(/\bvoice\b/g, "войс")
-      .replace(/\btimeline\b/g, "таймлайн")
-      .replace(/\bpublish\b/g, "паблиш")
-      .replace(/\brender\b/g, "рэндер")
-      .replace(/\bbuild\b/g, "билд")
-      .replace(/\bvariant\b/g, "вариант")
-      .replace(/\bapply\b/g, "эпплай")
-      .replace(/\bgit\b/g, "гит")
-      .replace(/\bOpenCode\b/g, "ОпенКод")
-      .replace(/\bRemotion\b/g, "Ремоушен")
-      .replace(/\bQwen3-TTS\b/g, "Куэн три ти ти эс")
-      .replace(/\bQwen\b/g, "Куэн")
-      .replace(/\bfaster-whisper\b/g, "фастэр виспер")
-      .replace(/\bWhisper\b/g, "ВИспер")
-      .replace(/\bMaven\b/g, "Мэйвен")
-      .replace(/\bJUnit\b/g, "джей юнит")
-      .replace(/\bffmpeg\b/g, "эфэфэмпэг")
-      .replace(/\bYouTube\b/g, "Ютуб")
-      .replace(/\bRED\b/g, "рэд")
-      .replace(/\bGREEN\b/g, "грин")
-      .replace(/\bLUFS\b/g, "луфс")
-      .replace(/\bTypeScript\b/g, "ТайпскрИпт")
-      .replace(/\bReact\b/g, "Реакт")
-      .replace(/\bZod\b/g, "Зод")
-      .replace(/\bShiki\b/g, "Шики")
-      .replace(/\bSilero\b/g, "СилЕро")
-      .replace(/\bedge-tts\b/g, "эдж ти ти эс")
-      .replace(/\bNode\b/g, "Нод")
-      .replace(/\bAPI\b/g, "эй пи ай")
-      .replace(/\bOAuth\b/g, "о-авторизация")
-      .replace(/\bGoogle Cloud\b/g, "Гугл клауд")
-      .replace(/\bGitHub\b/g, "ГитхАб")
-      .replace(/\bRTX\b/g, "эр ти икс")
-      .replace(/\bFull HD\b/g, "фул эйч ди")
-      .replace(/\bWAV\b/g, "вэйв")
-      .replace(/\bMP3\b/g, "эм пэ три")
-      .replace(/\bSRT\b/g, "эс эр ти")
-      .replace(/\bJSON\b/g, "джейсон")
-      .replace(/\bGPU\b/g, "гэ пэ у")
-      .replace(/\bCPU\b/g, "цэ пэ у")
-      .replace(/(о неподдерживаемой операции)\s+UnsupportedOperationException/g, "$1")
-      .replace(/\bUnsupportedOperationException\b/g, "о неподдерживаемой операции")
-      .replace(/(исключение)\s+IllegalArgumentException/g, "$1 о недопустимом аргументе")
-      .replace(/\bIllegalArgumentException\b/g, "исключение о недопустимом аргументе")
-      .replace(/тест/g, "тэст")
-      .replace(/Тест/g, "Тэст")
-      .replace(/(?<![А-Яа-яЁё])([сС])тек(а|у|ом|е|и|ов|ам|ами|ах)?(?![А-Яа-яЁё])/g, "$1тэк$2")
-      .replace(/([хХ])эш\s*-\s*(таблиц)/g, "$1эш$2")
-      .replace(/([хХ])эш\s*-\s*(мап)([а-яё]*)/g, "$1эшмАп$3")
-      .replace(/([сС])овп(а)(сть|л|ла|ло|ли|вш[а-яё]*|в)/g, "$1овпА$3")
-      .replace(/([сС])овпад(а)(ет|ют|ешь|ем|ете|ть|я|л|ла|ло|ли|вш[а-яё]*|в)/g, "$1овпадА$3")
-      .replace(/([сС])овпад(е)(ни[а-яё]*)/g, "$1овпадЕ$3")
-      .replace(/([сС]ортир)у/g, "$1У")
-      // «головы» (plural) → гОловы, but genitive singular «с головы» → головЫ.
-      // «связный/связных» остаётся в обычном написании: Qwen сам ставит ударение на Я.
-      // «подстрока»: ударение на последнюю А (подстрока́), как у «строка́»: подстрокИ (gen sg), подстрокУ, подстрОки (pl).
-      .replace(/(?<![А-Яа-яЁё])все\s+([пП])одстроки(?![А-Яа-яЁё])/g, "все $1одстрОки")
-      .replace(/([пП])одстрока(?![А-Яа-яЁё])/g, "$1одстрокА")
-      .replace(/([пП])одстроку(?![А-Яа-яЁё])/g, "$1одстрокУ")
-      .replace(/([пП])одстроке(?![А-Яа-яЁё])/g, "$1одстрокЕ")
-      .replace(/([пП])одстрокой(?![А-Яа-яЁё])/g, "$1одстрокОй")
-      .replace(/([пП])одстроки(?![А-Яа-яЁё])/g, "$1одстрокИ")
-      .replace(/([пП])одстрок(?![А-Яа-яЁё])/g, "$1одстрОк")
-      // Косвенные формы «ноль/нуль»: ударение на окончании — на нулЕ, к нулЮ, с нулЯ, нулИ, нулЕй, нулЯм, нулЯми, нулЯх.
-      .replace(/(?<![А-Яа-яЁё])([нН])уле(?![А-Яа-яЁё])/g, "$1улЕ")
-      .replace(/(?<![А-Яа-яЁё])([нН])улю(?![А-Яа-яЁё])/g, "$1улЮ")
-      .replace(/(?<![А-Яа-яЁё])([нН])уля(?![А-Яа-яЁё])/g, "$1улЯ")
-      .replace(/(?<![А-Яа-яЁё])([нН])ули(?![А-Яа-яЁё])/g, "$1улИ")
-      .replace(/(?<![А-Яа-яЁё])([нН])улей(?![А-Яа-яЁё])/g, "$1улЕй")
-      .replace(/(?<![А-Яа-яЁё])([нН])улям(?![А-Яа-яЁё])/g, "$1улЯм")
-      .replace(/(?<![А-Яа-яЁё])([нН])улями(?![А-Яа-яЁё])/g, "$1улЯми")
-      .replace(/(?<![А-Яа-яЁё])([нН])улях(?![А-Яа-яЁё])/g, "$1улЯх")
-      .replace(/(?<![А-Яа-яЁё])([сС])\s+головы(?![А-Яа-яЁё])/g, "$1 головЫ")
-      .replace(/(?<![А-Яа-яЁё])([гГ])оловы(?![А-Яа-яЁё])/g, (_m, g: string) => (g === "Г" ? "ГОловы" : "гОловы"))
-      .replace(/(?<![А-Яа-яЁё])([гГ])олову(?![А-Яа-яЁё])/g, (_m, g: string) => (g === "Г" ? "ГОлову" : "гОлову"))
-      .replace(/(?<![А-Яа-яЁё])([гГ])ол(о)в(?![А-Яа-яЁё])/g, "$1олОв")
-      .replace(/\bTDD\b/g, "ти ди ди"),
-  );
+/** Engine-agnostic text normalization sent to TTS (lexical layer + numbers). */
+export function normalizeTextForTts(text: string, engine: TtsEngine = "qwen-clone"): string {
+  return ttsNormalizeNumbers(applyPronunciationRules(text, rulesForEngine(engine)));
+}
+
+/**
+ * Accent/orthography layer for a concrete engine: Qwen gets uppercase stressed vowels and phonetic
+ * respellings; edge gets normal orthography; Silero gets plain text (its worker adds "+" accents).
+ */
+export function accentTextForEngine(text: string, engine: TtsEngine): string {
+  return normalizeTextForTts(text, engine);
+}
+
+/** Back-compat wrapper: defaults to the Qwen accent dictionary. */
+export function ttsPronounce(text: string, engine: TtsEngine = "qwen-clone"): string {
+  return normalizeTextForTts(text, engine);
 }
 
 const SILERO_WORKER_REV = 11;
@@ -569,7 +440,7 @@ export async function runVoice(opts: {
 
   // TTS gets the pronunciation-normalized text; alignment/QA keeps the original spelling as the expected transcript.
   const items = segments.map((seg) => {
-    const ttsText = ttsPronounce(seg.text);
+    const ttsText = ttsPronounce(seg.text, cfg.engine);
     return { ...seg, ttsText, hash: cacheHash(cfg, ttsText) };
   });
   const rawPath = (hash: string, ext: "wav" | "mp3") => path.join(rawDir, `${hash}.${ext}`);

@@ -169,6 +169,9 @@ def normalize_for_silero(text: str) -> str:
         s = re.sub(pat, rep, s)
     # «стек» and its declensions: hard т + stress on э (стэк, стэка, стэком, ...)
     s = re.sub(r"(?<![А-Яа-яЁё])([сС])тек(а|у|ом|е|и|ов|ам|ами|ах)?(?![А-Яа-яЁё])", r"\1тэк\2", s)
+    # «тест*» / «индекс» phonetic hard-consonant respellings (now Silero-specific; TS common layer keeps normal spelling)
+    s = re.sub(r"(?<![А-Яа-яЁё])([тТ])ест", r"\1эст", s)
+    s = re.sub(r"(?<![А-Яа-яЁё])([иИ])ндекс", r"\1ндэкс", s)
     # phrase-level grammar first
     s = re.sub(r"\bиз\s+(\d+)\s+(элементов|чисел|значений)\b", lambda m: f"из {genitive_after_iz(int(m.group(1)))} {m.group(2)}", s)
     s = re.sub(r"\bоколо\s+(\d+)", lambda m: "около " + genitive(int(m.group(1))), s)
@@ -250,15 +253,9 @@ def main() -> None:
 
     for seg in segments:
         sid = safe_id(seg["id"])
-        # ttsPronounce may add a combining acute stress mark (U+0301) or uppercase stressed У (сортирУем) for Qwen;
-        # Silero uses its own manual "+" marks (accentor already marks сортир+уем).
+        # The common dictionary layer keeps normal spelling (no Qwen stress capitals); Silero applies
+        # its own "+" accents via silero_stress/fix_overrides.
         raw = normalize_for_silero(seg["text"].strip()).replace("\u0301", "")
-        raw = re.sub(r"([сС]ортир)У", r"\1у", raw)
-        raw = re.sub(r"([сС]овп)А", r"\1а", raw)
-        raw = re.sub(r"([сС]овпад)А", r"\1а", raw)
-        raw = re.sub(r"([сС]овпад)Е", r"\1е", raw)
-        raw = re.sub(r"([пП]ер)И(метер)", r"\1и\2", raw)
-        raw = re.sub(r"([хХ]эш)мА(п)", r"\1ма\2", raw)
         chunks = split_for_tts(raw)
         t1 = time.time()
         wav_parts: list[np.ndarray] = []

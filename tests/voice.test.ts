@@ -19,6 +19,27 @@ test("ttsPronounce applies pronunciation dictionary", () => {
   assert.match(out, /Литкод/);
 });
 
+test("TTS layers differ by engine: Qwen keeps stress marks, edge gets normal orthography", () => {
+  // Qwen: stress marks, phonetic respellings and Latin dictionary (including HashMap)
+  assert.equal(ttsPronounce("HashMap", "qwen-clone"), "хэшмАпа");
+  assert.equal(ttsPronounce("хэш-мапу", "qwen-clone"), "хэшмАпу");
+  assert.equal(ttsPronounce("тесты", "qwen-clone"), "тэсты");
+  assert.equal(ttsPronounce("протестировать", "qwen-clone"), "протестировать");
+  assert.equal(ttsPronounce("стек", "qwen-clone"), "стэк");
+  assert.equal(ttsPronounce("подстрока", "qwen-clone"), "подстрокА");
+  // edge: common layer only — normal orthography, no uppercase stress marks
+  assert.equal(ttsPronounce("HashMap", "edge"), "хэш-мапа");
+  assert.equal(ttsPronounce("хэш-мапу", "edge"), "хэш-мапу");
+  assert.equal(ttsPronounce("тесты", "edge"), "тесты");
+  assert.equal(ttsPronounce("протестировать", "edge"), "протестировать");
+  assert.equal(ttsPronounce("стек", "edge"), "стек");
+  assert.equal(ttsPronounce("подстрока", "edge"), "подстрока");
+  assert.equal(ttsPronounce("TypeScript", "edge"), "Тайпскрипт");
+  assert.equal(ttsPronounce("UnsupportedOperationException", "edge"), "о неподдерживаемой операции");
+  // numbers are normalized for every engine
+  assert.equal(ttsPronounce("около 3", "edge"), "около трёх");
+});
+
 test("ttsNormalizeNumbers handles grammar-sensitive numbers", () => {
   assert.equal(ttsNormalizeNumbers("из 1000 элементов"), "из тысячи элементов");
   assert.equal(ttsNormalizeNumbers("из 10000 элементов"), "из десяти тысяч элементов");
