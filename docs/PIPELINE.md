@@ -90,7 +90,7 @@ npx tsx src/cli.ts batch new-task --generate         # allow fetch/generate for 
 npx tsx src/cli.ts batch two-sum --force --render 1  # rebuild even if video.mp4 already exists
 ```
 
-Rules: if `out/<slug>/video.mp4` already exists, the slug is skipped (use `--force` to rebuild); without `--generate`, a task without `content/<slug>/script.json` is skipped with a hint. An error in one slug does not abort the others (`--fail-fast` stops scheduling new stages). Stage logs live in `logs/<slug>/batch-<stage>-<stamp>.log`; a status and timing summary is printed at the end. When running `batch` on multiple GPUs, do not pin a hard `qwen.device`/`align.device` in `voice.json` (other than `cuda:0`): each slot sees a single GPU through `CUDA_VISIBLE_DEVICES`. Benchmarks: [`BENCHMARKS.md#batch`](BENCHMARKS.md#batch).
+Rules: if `out/<slug>/video.mp4` already exists, the slug is skipped (use `--force` to rebuild); without `--generate`, a task without `content/<slug>/script.json` is skipped with a hint; if `validation.json` is missing or older than `Solution.java`/`SolutionTest.java`/`problem.json`, `batch` runs `validate` before voice/timeline/render. An error in one slug does not abort the others (`--fail-fast` stops scheduling new stages). Stage logs live in `logs/<slug>/batch-<stage>-<stamp>.log`; a status and timing summary is printed at the end. When running `batch` on multiple GPUs, do not pin a hard `qwen.device`/`align.device` in `voice.json` (other than `cuda:0`): each slot sees a single GPU through `CUDA_VISIBLE_DEVICES`. Benchmarks: [`BENCHMARKS.md#batch`](BENCHMARKS.md#batch).
 
 ## Script schema
 
