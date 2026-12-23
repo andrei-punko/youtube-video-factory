@@ -63,9 +63,11 @@ test("fetchRetry retries 5xx/429 responses and returns the final response", asyn
     else if (calls === 2) res.writeHead(429, { "content-type": "text/plain" }).end("slow down");
     else res.writeHead(308, { range: "bytes=0-7" }).end();
   });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   try {
-    const port = server.address().port;
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const port = address.port;
     const res = await fetchRetry(`http://127.0.0.1:${port}/`, {}, { retries: 3, backoffMs: 1 });
     assert.equal(res.status, 308);
     assert.equal(res.headers.get("range"), "bytes=0-7");

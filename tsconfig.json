@@ -13,5 +13,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "remotion"]
+  "include": ["src", "remotion", "tests", "scripts/*.ts"]
 }
