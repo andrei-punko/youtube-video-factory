@@ -35,7 +35,6 @@ type Job = {
 
 const TSX_CLI = path.join("node_modules", "tsx", "dist", "cli.mjs");
 const CLI = path.join("src", "cli.ts");
-const PY = venvPython();
 
 const STAGE_LANE: Record<BatchStage, Lane> = {
   fetch: "content",
@@ -163,10 +162,15 @@ function killTree(child: ChildProcess): void {
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
   } else {
+    // Children are spawned detached as process-group leaders, so kill the whole group.
     try {
-      child.kill("SIGTERM");
+      process.kill(-child.pid, "SIGTERM");
     } catch {
-      // already exited
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        // already exited
+      }
     }
   }
 }
@@ -274,9 +278,9 @@ export async function runBatch(argv: string[]): Promise<number> {
         ALIGN_DEVICE: "cuda:0",
       };
       const child = spawn(
-        PY,
+        venvPython(),
         ["scripts/gpu_worker.py", "--device", "cuda:0", "--keep-whisper", process.env.GPU_WORKER_KEEP_WHISPER ?? "auto"],
-        { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
+        { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" },
       );
       activeChildren.add(child);
       let settled = false;
@@ -340,46 +344,50 @@ export async function runBatch(argv: string[]): Promise<number> {
     const p = (async () => {
       await mkdir(logDir, { recursive: true });
       const fd = openSync(logPath, "a");
-      const env: NodeJS.ProcessEnv = { ...process.env };
-      if (stage === "voice" && device !== undefined) {
-        env.CUDA_VISIBLE_DEVICES = device;
-        // The slot owns one visible device; make env defaults match cuda:0 inside the child.
-        env.TTS_DEVICE = "cuda:0";
-        env.ALIGN_DEVICE = "cuda:0";
-        const worker = await ensureGpuWorker(device);
-        if (worker) env.VOICE_WORKER_URL = worker.url;
+      try {
+        const env: NodeJS.ProcessEnv = { ...process.env };
+        if (stage === "voice" && device !== undefined) {
+          env.CUDA_VISIBLE_DEVICES = device;
+          // The slot owns one visible device; make env defaults match cuda:0 inside the child.
+          env.TTS_DEVICE = "cuda:0";
+          env.ALIGN_DEVICE = "cuda:0";
+          const worker = await ensureGpuWorker(device);
+          if (worker) env.VOICE_WORKER_URL = worker.url;
+        }
+        const started = Date.now();
+        const startedAt = new Date().toISOString().slice(11, 19);
+        const laneLabel = stage === "voice" ? `gpu ${device ?? "default"}` : STAGE_LANE[stage];
+        console.log(`[batch ${startedAt}] ${job.slug}: ${stage} start (${laneLabel}) → ${logPath}`);
+        const child = spawn(process.execPath, [TSX_CLI, CLI, stage, job.slug], {
+          cwd: process.cwd(),
+          env,
+          stdio: ["ignore", fd, fd],
+          windowsHide: true,
+          detached: process.platform !== "win32",
+        });
+        activeChildren.add(child);
+        const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; spawnError?: Error }>((resolve) => {
+          child.on("error", (err) => resolve({ code: null, signal: null, spawnError: err }));
+          child.on("close", (code, signal) => resolve({ code, signal }));
+        });
+        activeChildren.delete(child);
+        const sec = (Date.now() - started) / 1000;
+        job.timings[stage] = Number(sec.toFixed(1));
+        const ok = result.code === 0 && !result.spawnError;
+        const now = new Date().toISOString().slice(11, 19);
+        if (ok) {
+          console.log(`[batch ${now}] ${job.slug}: ${stage} done in ${sec.toFixed(1)}s`);
+        } else {
+          const detail = result.spawnError ? result.spawnError.message : result.signal ? `signal ${result.signal}` : `exit ${result.code}`;
+          console.log(`[batch ${now}] ${job.slug}: ${stage} FAILED (${detail}) in ${sec.toFixed(1)}s — ${logPath}`);
+          const tail = tailLines(logPath, 12);
+          if (tail) console.log(tail.replace(/^/gm, "    "));
+        }
+        // The scheduler handles job state transitions after each stage finishes.
+        return { ok, sec };
+      } finally {
+        closeSync(fd);
       }
-      const started = Date.now();
-      const startedAt = new Date().toISOString().slice(11, 19);
-      const laneLabel = stage === "voice" ? `gpu ${device ?? "default"}` : STAGE_LANE[stage];
-      console.log(`[batch ${startedAt}] ${job.slug}: ${stage} start (${laneLabel}) → ${logPath}`);
-      const child = spawn(process.execPath, [TSX_CLI, CLI, stage, job.slug], {
-        cwd: process.cwd(),
-        env,
-        stdio: ["ignore", fd, fd],
-        windowsHide: true,
-      });
-      activeChildren.add(child);
-      const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; spawnError?: Error }>((resolve) => {
-        child.on("error", (err) => resolve({ code: null, signal: null, spawnError: err }));
-        child.on("close", (code, signal) => resolve({ code, signal }));
-      });
-      activeChildren.delete(child);
-      closeSync(fd);
-      const sec = (Date.now() - started) / 1000;
-      job.timings[stage] = Number(sec.toFixed(1));
-      const ok = result.code === 0 && !result.spawnError;
-      const now = new Date().toISOString().slice(11, 19);
-      if (ok) {
-        console.log(`[batch ${now}] ${job.slug}: ${stage} done in ${sec.toFixed(1)}s`);
-      } else {
-        const detail = result.spawnError ? result.spawnError.message : result.signal ? `signal ${result.signal}` : `exit ${result.code}`;
-        console.log(`[batch ${now}] ${job.slug}: ${stage} FAILED (${detail}) in ${sec.toFixed(1)}s — ${logPath}`);
-        const tail = tailLines(logPath, 12);
-        if (tail) console.log(tail.replace(/^/gm, "    "));
-      }
-      // The scheduler handles job state transitions after each stage finishes.
-      return { ok, sec };
     })();
     // Use a wrapper so the scheduler can observe the outcome.
     const tracked = p.then((outcome) => {
@@ -389,6 +397,8 @@ export async function runBatch(argv: string[]): Promise<number> {
         if (job.index >= job.stages.length) {
           job.status = "done";
           console.log(`[batch] ${job.slug}: done (${job.stages.map((s) => `${s}=${(job.timings[s] ?? 0).toFixed(1)}s`).join(", ")})`);
+        } else {
+          job.status = "pending";
         }
       } else {
         job.status = "failed";
@@ -420,6 +430,7 @@ export async function runBatch(argv: string[]): Promise<number> {
             if (device === undefined) continue;
           }
           job.inflight = true;
+          job.status = "running";
           activeByLane[lane]++;
           const jobRef = job;
           const laneRef = lane;

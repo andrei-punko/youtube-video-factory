@@ -45,7 +45,6 @@ export type VoiceConfig = {
   };
 };
 
-const PY = venvPython();
 const FFPROBE = "ffprobe";
 const FFMPEG = "ffmpeg";
 
@@ -605,7 +604,7 @@ export async function runVoice(opts: {
       const resultPath = path.join(paths.audioJobsDir, `${runId}-edge-result.json`);
       await writeFileAtomic(jobPath, JSON.stringify({ segments: missing.map((m) => ({ id: m.hash, text: m.ttsText })) }, null, 2));
       // run per unique hash; result keyed by hash id
-      const r = run(PY, ["scripts/tts_edge.py", "--job", jobPath, "--out-dir", rawDir, "--out", resultPath, "--voice", voice, "--rate", rate]);
+      const r = run(venvPython(), ["scripts/tts_edge.py", "--job", jobPath, "--out-dir", rawDir, "--out", resultPath, "--voice", voice, "--rate", rate]);
       if (r.status !== 0) {
         process.stderr.write(r.stdout + r.stderr);
         throw new Error("edge-tts worker failed");
@@ -692,7 +691,7 @@ export async function runVoice(opts: {
         }
       }
       if (!handledByWorker) {
-        const r = run(PY, args);
+        const r = run(venvPython(), args);
         if (r.status !== 0) {
           process.stderr.write(r.stdout + r.stderr);
           throw new Error(`${cfg.engine} worker failed`);
@@ -740,7 +739,7 @@ export async function runVoice(opts: {
         }
       }
       if (!alignedByWorker) {
-        const r = run(PY, ["scripts/align_whisper.py", ...alignArgs]);
+        const r = run(venvPython(), ["scripts/align_whisper.py", ...alignArgs]);
         if (r.status !== 0) {
           process.stderr.write(r.stdout + r.stderr);
           throw new Error("whisper alignment worker failed");
@@ -800,7 +799,7 @@ export async function runVoice(opts: {
           ),
         );
         console.log(`[voice:guard] trimming ${toClean.length} clone segments${opts.guardRetry ? " (retry)" : ""}…`);
-        const r = run(PY, ["scripts/clean_qwen.py", "--job", cleanJobPath, "--out", cleanResultPath]);
+        const r = run(venvPython(), ["scripts/clean_qwen.py", "--job", cleanJobPath, "--out", cleanResultPath]);
         process.stdout.write(r.stdout);
         if (r.status !== 0) {
           process.stderr.write(r.stderr);
