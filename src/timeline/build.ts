@@ -635,9 +635,9 @@ export async function buildTimeline(opts: {
               ? {
                   label:
                     scene.auto === "red" && validation?.red.summary
-                      ? `RED · ${validation.red.summary.run} из ${validation.red.summary.run} тестов падают`
+                      ? `RED · ${validation.red.summary.failures + validation.red.summary.errors} из ${validation.red.summary.run} тестов падают`
                       : scene.auto === "green" && validation?.green.summary
-                        ? `GREEN · ${validation.green.summary.run} из ${validation.green.summary.run} тестов прошли`
+                        ? `GREEN · ${validation.green.summary.run - validation.green.summary.skipped} из ${validation.green.summary.run} тестов прошли`
                         : scene.badge.label,
                   tone: scene.badge.tone,
                   atFrame: scene.badge.atSegment ? segStart(scene.badge.atSegment) : revealEndFrame,

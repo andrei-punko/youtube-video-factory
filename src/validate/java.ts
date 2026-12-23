@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -102,16 +102,22 @@ function pickKeyLines(output: string, phase: "red" | "green"): string[] {
 }
 
 function runMaven(workDir: string, jdkHome: string, testClass: string): PhaseResult {
+  if (!/^[A-Za-z_$][\w$]*$/.test(testClass)) throw new Error(`invalid test class name: ${JSON.stringify(testClass)}`);
   const env = {
     ...process.env,
     JAVA_HOME: jdkHome,
     PATH: `${path.join(jdkHome, "bin")}${path.delimiter}${process.env.PATH ?? ""}`,
   };
   const args = ["-Dtest=" + testClass, "test", "-Dstyle.color=never", "--no-transfer-progress"];
-  const res = spawnSync("mvn", args, {
+  // On Windows `mvn` is `mvn.cmd`: Node >=18.20 refuses to spawn .cmd without a shell (EINVAL),
+  // so go through cmd.exe explicitly; args are validated/quoted by Node and contain no shell metacharacters.
+  const [cmd, spawnArgs] =
+    process.platform === "win32"
+      ? [process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", "mvn.cmd", ...args]]
+      : ["mvn", args];
+  const res = spawnSync(cmd, spawnArgs, {
     cwd: workDir,
     env,
-    shell: true,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
   });
@@ -155,6 +161,23 @@ async function writeSources(workDir: string, solutionCode: string, testCode: str
   await writeFile(path.join(workDir, "src", "test", "java", `${testClass}.java`), testCode, "utf8");
 }
 
+/** Rules-based RED check: every executed test must fail on the stub, none may pass or be skipped. */
+export function redPhaseProblems(red: PhaseResult): string[] {
+  const problems: string[] = [];
+  if (red.exitCode === 0) problems.push("RED phase unexpectedly passed: tests do not fail against the stub");
+  if (!red.summary || red.summary.run === 0) {
+    problems.push("RED phase: no tests were executed");
+    return problems;
+  }
+  const s = red.summary;
+  if (s.skipped > 0) problems.push(`RED phase: ${s.skipped} test(s) skipped on the stub`);
+  const failed = s.failures + s.errors;
+  if (failed !== s.run) {
+    problems.push(`RED phase: only ${failed} of ${s.run} tests failed on the stub — no test may pass on the stub`);
+  }
+  return problems;
+}
+
 export async function validateJava(opts: {
   slug: string;
   contentDir: string;
@@ -171,6 +194,9 @@ export async function validateJava(opts: {
   const jdkHome = findJdk();
 
   const runPhase = async (workDir: string, solution: string): Promise<PhaseResult> => {
+    // Start from a clean directory: stale sources/classes from a previous run (or another testClass)
+    // would otherwise be compiled by Maven and produce non-reproducible failures.
+    await rm(workDir, { recursive: true, force: true });
     await mkdir(workDir, { recursive: true });
     await cp(path.join(runnerDir, "pom.xml"), path.join(workDir, "pom.xml"));
     await writeSources(workDir, solution, testCode, testClass);
@@ -182,14 +208,13 @@ export async function validateJava(opts: {
   const red = await runPhase(paths.runnerRedDir, stub);
   const green = await runPhase(paths.runnerGreenDir, solutionCode);
 
-  const problems: string[] = [];
-  if (red.exitCode === 0) problems.push("RED phase unexpectedly passed: tests do not fail against the stub");
-  if (!red.summary || red.summary.run === 0) problems.push("RED phase: no tests were executed");
+  const problems: string[] = [...redPhaseProblems(red)];
   if (green.exitCode !== 0) problems.push(`GREEN phase failed: mvn exit code ${green.exitCode}`);
   if (!green.summary) problems.push("GREEN phase: could not parse test summary");
   else {
     if (green.summary.failures > 0 || green.summary.errors > 0)
       problems.push(`GREEN phase: ${green.summary.failures} failures, ${green.summary.errors} errors`);
+    if (green.summary.skipped > 0) problems.push(`GREEN phase: ${green.summary.skipped} test(s) skipped`);
     if (green.summary.run < 2) problems.push("GREEN phase: expected at least 2 tests");
   }
 
