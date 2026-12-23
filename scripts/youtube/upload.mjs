@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // Uploads a rendered video from out/<slug>/ to YouTube (private draft by default),
 // or fully formats a video that was uploaded manually via YouTube Studio (--id=<videoId>).
 //
@@ -23,6 +24,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
 import { REPO_ROOT, SUPPORT_BLOCK, SUPPORT_MARKER, getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
 const LOG_FILE = path.join(REPO_ROOT, "logs", "youtube-uploads.csv");
@@ -116,7 +119,7 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
 
 // Channel convention: support/GitHub block goes before the chapters (or before
 // the hashtags when there are no chapters). Added only if missing.
-function ensureSupport(description) {
+export function ensureSupport(description) {
   if (description.includes(SUPPORT_MARKER)) return description;
   const lines = description.split("\n");
   let idx = lines.findIndex((l) => /^\d{1,2}:\d{2}(?::\d{2})?\s/.test(l));
@@ -134,7 +137,7 @@ function ensureSupport(description) {
 // Legacy fallback: description.md -> YouTube title + description: "# Title" is the title,
 // "## Файлы" (local repo paths) is dropped, "## Главы" / "## Хештеги" headings are dropped.
 // New outputs carry structured out/<slug>/metadata.json and skip this markdown parsing.
-function parseDescription(md) {
+export function parseDescription(md) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   let title = "";
   const out = [];
@@ -265,27 +268,41 @@ function resolveOutDir(arg) {
   throw new Error("out dir not found: " + arg + " (expected out/<slug>/)");
 }
 
-function parseCli(argv) {
-  const flags = new Map();
-  const positional = [];
-  for (const a of argv) {
-    if (a === "--") continue; // tolerate `npm run ... -- <args> -- --apply`
-    if (!a.startsWith("--")) {
-      positional.push(a);
-      continue;
-    }
-    const eq = a.indexOf("=");
-    if (eq < 0) flags.set(a.slice(2), true);
-    else flags.set(a.slice(2, eq), a.slice(eq + 1));
+export function parseCli(argv) {
+  const args = argv.filter((a) => a !== "--"); // tolerate `npm run ... -- <args> -- --apply`
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args,
+      options: {
+        apply: { type: "boolean" },
+        id: { type: "string" },
+        privacy: { type: "string" },
+        playlist: { type: "string" },
+        "no-playlist": { type: "boolean" },
+        "no-thumbnail": { type: "boolean" },
+        "no-captions": { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (e) {
+    console.error(e.message);
+    process.exit(2);
   }
-  return { flags, positional };
+  const flags = new Map();
+  for (const [k, v] of Object.entries(parsed.values)) {
+    if (v !== undefined) flags.set(k, Array.isArray(v) ? v[v.length - 1] : v);
+  }
+  return { flags, positional: parsed.positionals };
 }
 
-async function main() {
+export async function main() {
   const { flags, positional } = parseCli(process.argv.slice(2));
-  if (!positional[0]) {
+  if (flags.has("help") || !positional[0]) {
     console.error("Usage: npm run youtube-upload -- <slug|outDir> [--apply] [--id=<videoId>] [--privacy=...] [--playlist=...]");
-    process.exit(2);
+    process.exit(flags.has("help") ? 0 : 2);
   }
   const outDir = resolveOutDir(positional[0]);
   const slug = path.basename(outDir);
@@ -463,7 +480,9 @@ async function main() {
   appendLog(row);
 }
 
-main().catch((e) => {
-  console.error("FAILED:", e.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((e) => {
+    console.error("FAILED:", e.message);
+    process.exit(1);
+  });
+}

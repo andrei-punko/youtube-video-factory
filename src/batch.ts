@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { mkdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -68,54 +69,57 @@ function parsePositiveInt(value: string | undefined, name: string): number {
 }
 
 export function parseBatchArgs(rest: string[]): BatchOptions {
-  const opts: BatchOptions = {
-    slugs: [],
-    slugsFiles: [],
-    dryRun: false,
-    force: false,
-    generate: false,
-    failFast: false,
-    render: 1,
-    gpus: null,
-  };
-  const valueOf = (arg: string, i: number): { value: string; next: number } | null => {
-    const eq = arg.indexOf("=");
-    if (eq >= 0) return { value: arg.slice(eq + 1), next: i };
-    if (i + 1 >= rest.length) throw new Error(`missing value for ${arg}`);
-    return { value: rest[i + 1], next: i + 1 };
-  };
-  for (let i = 0; i < rest.length; i++) {
-    const arg = rest[i];
-    if (arg === "--dry-run") opts.dryRun = true;
-    else if (arg === "--force") opts.force = true;
-    else if (arg === "--generate") opts.generate = true;
-    else if (arg === "--fail-fast") opts.failFast = true;
-    else if (arg === "--render" || arg.startsWith("--render=")) {
-      const v = valueOf(arg, i)!;
-      opts.render = parsePositiveInt(v.value, "--render");
-      i = v.next;
-    } else if (arg === "--slugs-file" || arg.startsWith("--slugs-file=")) {
-      const v = valueOf(arg, i)!;
-      opts.slugsFiles.push(v.value);
-      i = v.next;
-    } else if (arg === "--gpus" || arg.startsWith("--gpus=")) {
-      const v = valueOf(arg, i)!;
-      const list = v.value
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (!list.length) throw new Error("--gpus expects a comma-separated list of device ids, e.g. 0,1");
-      opts.gpus = list;
-      i = v.next;
-    } else if (arg === "--help" || arg === "-h") {
-      throw new Error("__HELP__");
-    } else if (arg.startsWith("--")) {
-      throw new Error(`unknown option ${arg}`);
-    } else {
-      opts.slugs.push(arg);
-    }
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: rest,
+      options: {
+        "dry-run": { type: "boolean" },
+        force: { type: "boolean" },
+        generate: { type: "boolean" },
+        "fail-fast": { type: "boolean" },
+        render: { type: "string" },
+        "slugs-file": { type: "string", multiple: true },
+        gpus: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (e) {
+    const message = (e as Error).message;
+    const unknown = /Unknown option '([^']+)'/.exec(message);
+    throw new Error(unknown ? `unknown option ${unknown[1]}` : message);
   }
-  return opts;
+  const v = parsed.values as {
+    "dry-run"?: boolean;
+    force?: boolean;
+    generate?: boolean;
+    "fail-fast"?: boolean;
+    render?: string;
+    "slugs-file"?: string[];
+    gpus?: string;
+    help?: boolean;
+  };
+  if (v.help) throw new Error("__HELP__");
+  let gpus: string[] | null = null;
+  if (v.gpus !== undefined) {
+    gpus = v.gpus
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!gpus.length) throw new Error("--gpus expects a comma-separated list of device ids, e.g. 0,1");
+  }
+  return {
+    slugs: parsed.positionals,
+    slugsFiles: v["slugs-file"] ?? [],
+    dryRun: v["dry-run"] === true,
+    force: v.force === true,
+    generate: v.generate === true,
+    failFast: v["fail-fast"] === true,
+    render: v.render !== undefined ? parsePositiveInt(v.render, "--render") : 1,
+    gpus,
+  };
 }
 
 /** Devices visible to the batch: inherited CUDA_VISIBLE_DEVICES, --gpus, or all NVIDIA GPUs from nvidia-smi. */

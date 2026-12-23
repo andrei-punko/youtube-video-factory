@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // One-time OAuth flow for a Google Cloud Desktop client: starts a loopback server,
 // opens the consent screen, exchanges the code for tokens and writes
 // YOUTUBE_REFRESH_TOKEN into .env (the file stays gitignored).
@@ -21,7 +22,7 @@ const SCOPES = [
   "https://www.googleapis.com/auth/yt-analytics.readonly",
 ];
 
-function upsertEnvValue(file, key, value) {
+export function upsertEnvValue(file, key, value) {
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text ? text.split(/\r?\n/) : [];
@@ -57,6 +58,7 @@ function page(title, text) {
   );
 }
 
+function main() {
 const cfg = getConfig();
 if (!cfg.clientId || !cfg.clientSecret) {
   console.error("YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET must be set in " + cfg.envFile + " (see .env.example / docs/YOUTUBE.md).");
@@ -153,7 +155,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on("error", (e) => {
-  console.error("SERVER ERROR:", e.code || e.message);
+  const code = /** @type {NodeJS.ErrnoException} */ (e).code;
+  console.error("SERVER ERROR:", code || e.message);
   process.exit(1);
 });
 
@@ -168,3 +171,7 @@ setTimeout(() => {
   console.error("TIMEOUT: no callback in 10 minutes");
   process.exit(2);
 }, 10 * 60 * 1000);
+
+}
+
+main();

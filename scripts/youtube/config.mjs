@@ -1,3 +1,4 @@
+// @ts-check
 // Shared config and YouTube Data API helpers for the scripts in this folder.
 // Connection settings live in <repo>/.env (template: .env.example, ignored by git).
 // See docs/YOUTUBE.md for setup, quotas and channel specifics.

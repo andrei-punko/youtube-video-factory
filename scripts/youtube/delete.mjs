@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // Deletes a video from the channel and cleans up "Deleted video" placeholders
 // that YouTube leaves in playlists after videos.delete.
 //
@@ -10,22 +11,34 @@
 // Quota: videos.delete 50; cleanup scans playlists (~1 unit per request), playlistItems.delete 50 each.
 // See docs/YOUTUBE.md.
 
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
-function parseCli(argv) {
-  const flags = new Map();
-  const positional = [];
-  for (const a of argv) {
-    if (a === "--") continue;
-    if (!a.startsWith("--")) {
-      positional.push(a);
-      continue;
-    }
-    const eq = a.indexOf("=");
-    if (eq < 0) flags.set(a.slice(2), true);
-    else flags.set(a.slice(2, eq), a.slice(eq + 1));
+export function parseCli(argv) {
+  const args = argv.filter((a) => a !== "--");
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args,
+      options: {
+        apply: { type: "boolean" },
+        playlist: { type: "string" },
+        help: { type: "boolean", short: "h" },
+      },
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (e) {
+    console.error(e.message);
+    process.exit(2);
   }
-  return { flags, positional };
+  const flags = new Map();
+  for (const [k, v] of Object.entries(parsed.values)) {
+    if (v !== undefined) flags.set(k, v);
+  }
+  return { flags, positional: parsed.positionals };
 }
 
 async function listAll(token, url, params) {
@@ -39,8 +52,12 @@ async function listAll(token, url, params) {
   return items;
 }
 
-async function main() {
+export async function main() {
   const { flags, positional } = parseCli(process.argv.slice(2));
+  if (flags.has("help")) {
+    console.error("Usage: npm run youtube-delete -- <videoId> [--apply] [--playlist=PL...]");
+    return;
+  }
   const videoId = positional[0];
   if (!videoId) {
     console.error("Usage: npm run youtube-delete -- <videoId> [--apply] [--playlist=PL...]");
@@ -111,7 +128,9 @@ async function main() {
   console.log("CLEANUP DONE: scanned", playlists.length, "playlists, removed", removed, "placeholder item(s) for", videoId);
 }
 
-main().catch((e) => {
-  console.error("FAILED:", e.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((e) => {
+    console.error("FAILED:", e.message);
+    process.exit(1);
+  });
+}

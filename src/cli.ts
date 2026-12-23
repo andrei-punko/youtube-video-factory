@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { parseArgs } from "node:util";
 import { existsSync, renameSync } from "node:fs";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -34,30 +35,20 @@ Commands:
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
 const DEFAULT_RENDER_CONCURRENCY = "8";
-const VALUE_OPTIONS = new Set([
-  "--config",
-  "--manifest",
-  "--props",
-  "--out-dir",
-  "--frames",
-  "--concurrency",
-  "--label",
-  "--video",
-]);
-
-/** First positional argument that is not an option value (options may appear before or after <slug>). */
-function findSlugArg(rest: string[]): string | undefined {
-  for (let i = 0; i < rest.length; i++) {
-    const a = rest[i];
-    if (a === "--") continue;
-    if (a.startsWith("--")) {
-      if (!a.includes("=") && VALUE_OPTIONS.has(a)) i++;
-      continue;
-    }
-    return a;
-  }
-  return undefined;
-}
+const CLI_OPTIONS = {
+  config: { type: "string" },
+  manifest: { type: "string" },
+  props: { type: "string" },
+  "out-dir": { type: "string" },
+  frames: { type: "string" },
+  concurrency: { type: "string" },
+  label: { type: "string" },
+  video: { type: "string" },
+  "skip-voice": { type: "boolean" },
+  "no-render": { type: "boolean" },
+  "no-fix": { type: "boolean" },
+  help: { type: "boolean", short: "h" },
+} as const;
 
 /** Render to a partial file so a failed post-render check never leaves a fresh `video.mp4` behind. */
 function partialVideoPath(outDir: string): string {
@@ -304,14 +295,6 @@ async function renderFullVideo(opts: {
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const opt = (name: string): string | undefined => {
-    const eq = rest.find((a) => a.startsWith(name + "="));
-    if (eq) return eq.slice(name.length + 1);
-    const i = rest.indexOf(name);
-    if (i >= 0 && i + 1 < rest.length && !rest[i + 1].startsWith("--")) return rest[i + 1];
-    return undefined;
-  };
-  const hasFlag = (name: string) => rest.includes(name);
   const KNOWN_COMMANDS = new Set([
     "fetch",
     "generate",
@@ -328,6 +311,10 @@ async function main() {
   ]);
   const MUTATING_COMMANDS = new Set(["fetch", "generate", "validate", "voice", "timeline", "render", "stress", "build", "variant"]);
   if (!cmd || !KNOWN_COMMANDS.has(cmd)) {
+    if (cmd === "--help" || cmd === "-h" || cmd === "help") {
+      usage();
+      return;
+    }
     usage();
     if (cmd) process.exitCode = 1;
     return;
@@ -338,7 +325,26 @@ async function main() {
     if (code) process.exitCode = code;
     return;
   }
-  const slugArg = findSlugArg(rest);
+  let parsedArgs: ReturnType<typeof parseArgs<{ options: typeof CLI_OPTIONS; allowPositionals: true }>>;
+  try {
+    parsedArgs = parseArgs({ args: rest, options: CLI_OPTIONS, allowPositionals: true, strict: true });
+  } catch (e) {
+    console.error((e as Error).message);
+    usage();
+    process.exitCode = 1;
+    return;
+  }
+  const values = parsedArgs.values as Record<string, string | boolean | undefined>;
+  const opt = (name: string): string | undefined => {
+    const value = values[name.slice(2)];
+    return typeof value === "string" ? value : undefined;
+  };
+  const hasFlag = (name: string) => values[name.slice(2)] === true;
+  if (hasFlag("--help")) {
+    usage();
+    return;
+  }
+  const slugArg = parsedArgs.positionals[0];
   if (!slugArg) {
     console.error("missing <slug>");
     usage();

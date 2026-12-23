@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { fetchRetry, parseEnvFile } from "../scripts/youtube/config.mjs";
+import { ensureSupport, parseCli, parseDescription } from "../scripts/youtube/upload.mjs";
 
 test("parseEnvFile supports comments, quotes, export and inline comments", () => {
   const env = parseEnvFile(
@@ -18,6 +19,36 @@ test("parseEnvFile supports comments, quotes, export and inline comments", () =>
   assert.equal(env.YOUTUBE_CLIENT_SECRET, "sec # ret");
   assert.equal(env.YOUTUBE_LANGUAGE, "ru");
   assert.equal(env.YOUTUBE_CAPTION_NAME, "Русский");
+});
+
+test("youtube upload helpers parse description metadata and tolerate stray --", () => {
+  const md = [
+    "# Two Sum — TDD-разбор | LeetCode #1",
+    "",
+    "Сложность: Easy.",
+    "",
+    "Поддержать канал: https://www.donationalerts.com/r/andd3dfx",
+    "GitHub: https://github.com/andrei-punko",
+    "",
+    "00:00 — Введение",
+    "",
+    "## Файлы",
+    "",
+    "- `video.mp4`",
+    "## Хештеги",
+    "",
+    "#leetcode #java #tdd",
+  ].join("\n");
+  const parsed = parseDescription(md);
+  assert.equal(parsed.title, "Two Sum — TDD-разбор | LeetCode #1");
+  assert.doesNotMatch(parsed.description, /## Файлы|video\.mp4|## Хештеги/);
+  assert.match(parsed.description, /00:00 — Введение/);
+  assert.deepEqual(parsed.hashtags, ["leetcode", "java", "tdd"]);
+  assert.match(ensureSupport("Описание"), /donationalerts\.com\/r\/andd3dfx/);
+  const cli = parseCli(["--", "two-sum", "--apply", "--id=abc"]);
+  assert.deepEqual(cli.positional, ["two-sum"]);
+  assert.equal(cli.flags.get("apply"), true);
+  assert.equal(cli.flags.get("id"), "abc");
 });
 
 test("fetchRetry retries 5xx/429 responses and returns the final response", async () => {

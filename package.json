@@ -12,7 +12,7 @@
     "smoke:render": "tsx scripts/render-smoke.ts",
     "models:check": "tsx scripts/models.ts --check",
     "models:download": "tsx scripts/models.ts --download",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p scripts/youtube/tsconfig.json",
     "studio": "remotion studio remotion/index.tsx",
     "youtube-auth": "node scripts/youtube/oauth.mjs",
     "youtube-upload": "node scripts/youtube/upload.mjs",
