@@ -46,7 +46,7 @@ OpenCode v2 removed `--dir` from `run`; the generator passes no `--dir` and sets
 
 ### CUDA is not available or VRAM is insufficient
 
-Qwen GPU synthesis needs an NVIDIA CUDA GPU; **8 GB VRAM or more is recommended** (tested on RTX 3060 12 GB). Full GPU mode will not run on 3–4 GB VRAM. Qwen batches are automatically split in half down to one segment on VRAM shortage; lower `qwen.batchSize`, use `align.device: "cpu"` (slower) or `edge-tts`/Silero for narration. The persistent GPU worker unloads the second model on VRAM shortage and retries. GPU/CPU behavior: [`VOICE.md#models-and-environment`](VOICE.md#models-and-environment).
+Qwen GPU synthesis needs an NVIDIA CUDA GPU; **8 GB VRAM or more is recommended** (tested on RTX 3060 12 GB). Full GPU mode will not run on 3–4 GB VRAM. Qwen batches are automatically split in half down to one segment on VRAM shortage; `qwen.batchSize` is already `1` by default for pronunciation quality, so on VRAM shortage use `align.device: "cpu"` (slower) or `edge-tts`/Silero for narration. The persistent GPU worker unloads the second model on VRAM shortage and retries. GPU/CPU behavior: [`VOICE.md#models-and-environment`](VOICE.md#models-and-environment).
 
 ### Qwen/Whisper model not found
 

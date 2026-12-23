@@ -30,6 +30,7 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 - **WER does not verify stress.** Whisper checks words, not accents; `stress` (Silero Stress) is a manual checklist, and ambiguous words are rephrased.
 - **Boundary guards for Qwen clone.** Disposable guard phrases keep head/tail synthesis artifacts away from real speech; trimming uses RMS silence detection and cache invalidation so stale cleaned audio is not reused. Full algorithm: [`VOICE.md#active-voice`](VOICE.md#active-voice).
 - **Caching.** Audio cache keys include engine, voice config, and TTS-normalized text; device does not change the key, while `qwen.batchSize`, algorithm revisions, and non-default dtype do (batched Qwen synthesis can change prosody/stress, so batch size affects audio).
+- **Single-segment synthesis for final narration.** Batched Qwen synthesis can shift prosody and vowel stress, so `voice.json` uses `batchSize: 1`; larger batches are for drafts/experiments only. Measurements: [`BENCHMARKS.md#qwen-batch-size-and-precision`](BENCHMARKS.md#qwen-batch-size-and-precision).
 
 ## Public repository
 

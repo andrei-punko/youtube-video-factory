@@ -23,11 +23,11 @@ The repository code and documentation are in English. The sample content under `
 
 A dated manual snapshot of the author's channel is in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) (not a live source of truth).
 
-Generated content for LeetCode tasks lives in `content/<slug>/` (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`). The project video draft for `project-overview` is assembled in `out/project-overview/`.
+Generated content for LeetCode tasks lives in `content/<slug>/` (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`). The project video draft for `project-overview` is assembled into `out/project-overview/` by `npx tsx src/cli.ts build project-overview`.
 
 Parameters of a finished video:
 
-- **voice** — Qwen voice clone (author's local reference; not included in the repository);
+- **voice** — Qwen voice clone (published videos use the author's local reference, which is not included in the repository; the repository default `voice.json` uses the bundled stock Dmitry reference);
 - **video** — 1920×1080, 30 fps, H.264 + AAC 48 kHz stereo, `+faststart`;
 - **audio** — mastered to **−16 LUFS**, TP ≤ −1.5 dBTP;
 - **subtitles** are not burned in; `subtitles.srt` next to the video is for YouTube (Russian, original script text with normal spelling, short cues aligned to word timings, up to 44 characters per line);
