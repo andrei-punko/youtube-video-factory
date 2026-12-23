@@ -23,8 +23,8 @@ Commands:
   render <slug>      render out/<slug>/video.mp4 + thumbnail.png + subtitles.srt (+ flicker check)
   flicker <slug>     check a rendered video for after-mode transition flicker (--props, --video)
   build <slug>       voice → timeline → render → flicker check (cached steps are reused; --config <file> overrides voice.json)
-  variant <slug> --config <voice-config.json>
-                     full pipeline for one voice variant:
+  variant <slug> [--config <voice-config.json>]
+                     full pipeline for one voice variant (config defaults to VOICE_CONFIG):
                      voice → timeline → render → out/<slug>/variants/<label>/video.mp4
   check <slug>       schema + reference consistency check for script.json
   stress <slug>      accentize narration (Silero Stress) + flag stress homographs → content/<slug>/stress/
@@ -404,12 +404,13 @@ async function main() {
     }
 
     if (cmd === "build") {
+      const manifestPath = opt("--manifest");
       if (!hasFlag("--skip-voice")) {
         const cfg = await loadVoiceConfig(opt("--config") ?? process.env.VOICE_CONFIG ?? "voice.json");
         console.log(`[voice] engine=${cfg.engine} label=${cfg.label}`);
-        await runVoice({ slug, config: cfg });
+        await runVoice({ slug, config: cfg, manifestPath });
       }
-      const result = await buildTimeline({ slug });
+      const result = await buildTimeline({ slug, manifestPath });
       const artifacts = await writeTimelineArtifacts(result, { slug, writeSrt: true });
       const outDir = paths.outDir;
       await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
@@ -418,7 +419,7 @@ async function main() {
       await mkdir(outDir, { recursive: true });
       const output = path.join(outDir, "video.mp4");
       await withRenderPublic(slug, outDir, async (publicDir) => {
-        const renderTiming = renderVideoFile({ propsPath: artifacts.propsPath, output, publicDir });
+        const renderTiming = renderVideoFile({ propsPath: artifacts.propsPath, output, concurrency: opt("--concurrency"), publicDir });
         console.log("video:", output);
         const post = await runPostRender({
           output,
@@ -427,6 +428,7 @@ async function main() {
           publicDir,
           thumbnail: true,
           flicker: true,
+          srt: toSrt(result.props.narration, result.props.fps),
         });
         logTimings(slug, {
           remotion: renderTiming.remotionMs,
@@ -440,8 +442,8 @@ async function main() {
     }
 
     if (cmd === "variant") {
-      const configPath = opt("--config");
-      if (!configPath) throw new Error("variant requires --config <voice-config.json>");
+      const configPath = opt("--config") ?? process.env.VOICE_CONFIG;
+      if (!configPath) throw new Error("variant requires --config <voice-config.json> or VOICE_CONFIG");
       const cfg = await loadVoiceConfig(configPath);
       const label = sanitizeLabel(opt("--label") ?? cfg.label);
       const manifestPath = paths.variantManifestPath(label);
@@ -451,7 +453,13 @@ async function main() {
       console.log(`[variant] ${label}: engine=${cfg.engine} config=${configPath}`);
       await runVoice({ slug, config: cfg, manifestPath });
       const result = await buildTimeline({ slug, manifestPath });
-      await writeTimelineArtifacts(result, { slug, outDir, propsOut: propsPath, writeSrt: true });
+      await writeTimelineArtifacts(result, {
+        slug,
+        outDir,
+        propsOut: propsPath,
+        timelineOut: path.join(outDir, "timeline.json"),
+        writeSrt: true,
+      });
       await writePackageExtras({ slug, propsPath, outDir });
       console.log(`[variant] ${label}: timeline ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
       if (hasFlag("--no-render")) return;

@@ -792,7 +792,7 @@ export function toSrt(narration: TimelineSegment[], fps: number): string {
 
 export async function writeTimelineArtifacts(
   result: BuildResult,
-  opts: { slug: string; contentDir?: string; publicDir?: string; outDir?: string; fps?: number; propsOut?: string; writeSrt?: boolean },
+  opts: { slug: string; contentDir?: string; publicDir?: string; outDir?: string; fps?: number; propsOut?: string; timelineOut?: string; writeSrt?: boolean },
 ): Promise<{ propsPath: string; timelinePath: string; srtPath?: string }> {
   const paths = slugPaths(opts.slug, {
     contentBase: opts.contentDir ?? "content",
@@ -804,7 +804,7 @@ export async function writeTimelineArtifacts(
   await mkdir(outDir, { recursive: true });
   const propsPath = opts.propsOut ?? paths.propsPath;
   await writeFileAtomic(propsPath, JSON.stringify(result.props, null, 2) + "\n");
-  const timelinePath = paths.timelinePath;
+  const timelinePath = opts.timelineOut ?? paths.timelinePath;
   await writeFileAtomic(
     timelinePath,
     JSON.stringify({ totalFrames: result.props.totalFrames, fps, scenes: result.props.scenes.map((s) => ({ id: s.id, type: s.type, startFrame: s.startFrame, durationFrames: s.durationFrames })) }, null, 2) + "\n",
