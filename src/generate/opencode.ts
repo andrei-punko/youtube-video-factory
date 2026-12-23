@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { loadScript } from "../content/script.js";
 import { slugPaths } from "../paths.js";
-import { validateJava, type ValidationResult } from "../validate/java.js";
+import { validateJava } from "../validate/java.js";
 
 const DEFAULT_GENERATION_MODEL = "opencode-go/deepseek-v4.1-flash";
 
@@ -89,7 +89,7 @@ export function authorPrompt(slug: string): string {
     "- В solution блоки blocks подряд покрывают все строки кода (fromLine=1, следующий fromLine = предыдущий toLine+1, последний toLine = число строк); plan — по пункту на блок с тем же atSegment.",
     "- В diagram-сцене walkthrough поле code.code — тот же текст, что в Solution.java; activeLines ссылаются на номера строк этого кода и перечисляются в порядке выполнения; если на один atSegment задано несколько групп строк, таймлайн сам привяжет их к предложениям реплики. Диапазон from..to из нескольких строк автоматически раскладывается на промежуточные кадры по одной строке, чтобы в дебаге подсвечивалась только одна активная строка за раз (красным).",
     "- В diagram-сцене idea состояния идут по одному на сегмент и полностью описывают текущее состояние (массив, указатели, подсветка, map, vars, caption).",
-    "- Меняй ТОЛЬКО эти три файла. Не трогай другие файлы проекта.",
+    "- Меняй ТОЛЬКО эти три файла. Не трогай другие файлы проекта. Не создавай и не изменяй content/<slug>/validation.json — его формирует validate.",
     "",
     "В конце кратко напиши, какие файлы записаны и сколько тестов.",
   ].join("\n");
@@ -172,10 +172,12 @@ export function runOpenCode(opts: {
   return { sessionID, model, text: text.trim(), tokens, cost, exitCode: res.status ?? -1, rawLogPath, stderr };
 }
 
-async function checkOutputs(slug: string, projectRoot: string): Promise<{ problems: string[]; validation?: ValidationResult }> {
+async function checkOutputs(slug: string, projectRoot: string, contentDir: string): Promise<{ problems: string[] }> {
   const problems: string[] = [];
-  const paths = slugPaths(slug, { contentBase: path.join(projectRoot, "content") });
-  for (const f of ["script.json", "Solution.java", "SolutionTest.java", "problem.json", "validation.json"]) {
+  const contentBase = path.resolve(projectRoot, contentDir);
+  const paths = slugPaths(slug, { contentBase });
+  // validation.json is produced by validateJava below; it is not an LLM-authored input file.
+  for (const f of ["script.json", "Solution.java", "SolutionTest.java", "problem.json"]) {
     if (!existsSync(path.join(paths.contentRoot, f))) problems.push(`missing file content/${slug}/${f}`);
   }
   if (problems.length) return { problems };
@@ -184,14 +186,13 @@ async function checkOutputs(slug: string, projectRoot: string): Promise<{ proble
   } catch (e) {
     return { problems: [`script.json is not valid JSON: ${(e as Error).message}`] };
   }
-  let validation: ValidationResult | undefined;
   try {
-    await loadScript("content", slug);
+    await loadScript(contentBase, slug);
   } catch (e) {
     problems.push(String((e as Error).message));
   }
   try {
-    validation = await validateJava({ slug, contentDir: path.join(projectRoot, "content"), runnerDir: path.join(projectRoot, "runner") });
+    const validation = await validateJava({ slug, contentDir: contentBase, runnerDir: path.join(projectRoot, "runner") });
     if (!validation.ok) {
       for (const p of validation.problems) problems.push(`validation: ${p}`);
       if (validation.red.exitCode === 0) problems.push("RED: tests pass on the stub — tests do not check the solution");
@@ -211,7 +212,7 @@ async function checkOutputs(slug: string, projectRoot: string): Promise<{ proble
   } catch (e) {
     problems.push(`validation crashed: ${String((e as Error).message ?? e)}`);
   }
-  return { problems, validation };
+  return { problems };
 }
 
 export async function generateWithOpenCode(opts: {
@@ -243,8 +244,9 @@ export async function generateWithOpenCode(opts: {
   let sessionID = run.sessionID;
   if (run.exitCode !== 0) console.warn(`[generate] opencode exited with ${run.exitCode}: ${run.stderr.slice(0, 400)}`);
 
+  const contentDir = opts.contentDir ?? "content";
   let iterations = 1;
-  let { problems, validation } = await checkOutputs(opts.slug, opts.projectRoot);
+  let { problems } = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
   console.log(`[generate] pass ${iterations}: ${problems.length ? problems.length + " problem(s)" : "OK"} (session ${sessionID ?? "?"})`);
 
   while (problems.length && iterations <= maxFix && sessionID) {
@@ -264,9 +266,8 @@ export async function generateWithOpenCode(opts: {
     totalCost += run.cost;
     if (run.sessionID) sessionID = run.sessionID;
     if (run.exitCode !== 0) console.warn(`[generate] opencode fix exited with ${run.exitCode}: ${run.stderr.slice(0, 400)}`);
-    const checked = await checkOutputs(opts.slug, opts.projectRoot);
+    const checked = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
     problems = checked.problems;
-    validation = checked.validation;
     console.log(`[generate] pass ${iterations}: ${problems.length ? problems.length + " problem(s)" : "OK"}`);
     if (problems.length) for (const p of problems) console.log("  - " + p.split("\n")[0]);
   }
