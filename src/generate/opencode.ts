@@ -7,8 +7,24 @@ import { loadScript } from "../content/script.js";
 import { slugPaths } from "../paths.js";
 import { validateJava, type ValidationResult } from "../validate/java.js";
 
+const DEFAULT_GENERATION_MODEL = "opencode-go/deepseek-v4.1-flash";
+
 /** Model used for content generation. Must stay on the opencode-go subscription to avoid pay-as-you-go charges. */
-export const GENERATION_MODEL = process.env.OPENCODE_MODEL ?? "opencode-go/deepseek-v4.1-flash";
+export const GENERATION_MODEL = process.env.OPENCODE_MODEL ?? DEFAULT_GENERATION_MODEL;
+
+export function generationModel(): string {
+  return process.env.OPENCODE_MODEL ?? DEFAULT_GENERATION_MODEL;
+}
+
+/** Refuse non-opencode-go models unless the user explicitly opted in (OpenCode Zen is pay-as-you-go). */
+export function assertModelBillingAllowed(model: string, env: NodeJS.ProcessEnv = process.env): void {
+  if (!model.startsWith("opencode-go/") && env.OPENCODE_ALLOW_NON_GO !== "1") {
+    throw new Error(
+      `[generate] refusing to run model "${model}" outside opencode-go/ (OpenCode Zen is pay-as-you-go). ` +
+        `Unset OPENCODE_MODEL or set OPENCODE_ALLOW_NON_GO=1 to allow this model intentionally.`,
+    );
+  }
+}
 
 export type OpenCodeRunResult = {
   sessionID: string | null;
@@ -109,13 +125,8 @@ export function runOpenCode(opts: {
   const rawLogPath = path.join(paths.logsDir, `generate-${opts.tag}-${stamp}.log`);
   // Explicitly pass the Go subscription model. The project-level opencode.json also pins it as the
   // default for this repo, so even a manual `opencode run` here uses the subscription.
-  const model = GENERATION_MODEL;
-  if (!model.startsWith("opencode-go/") && process.env.OPENCODE_ALLOW_NON_GO !== "1") {
-    console.warn(
-      `[generate] WARNING: model "${model}" is not under opencode-go/ — this may be billed pay-as-you-go (OpenCode Zen). ` +
-        `Unset OPENCODE_MODEL or set OPENCODE_ALLOW_NON_GO=1 if this is intentional.`,
-    );
-  }
+  const model = generationModel();
+  assertModelBillingAllowed(model);
   const args = ["run", "--format", "json", "--auto", "-m", model];
   if (opts.sessionID) args.push("--session", opts.sessionID);
   else if (opts.title) args.push("--title", opts.title);
@@ -224,7 +235,7 @@ export async function generateWithOpenCode(opts: {
   let totalTokens = 0;
   let totalCost = 0;
 
-  console.log(`[generate] running OpenCode author for "${opts.slug}" (model=${GENERATION_MODEL})…`);
+  console.log(`[generate] running OpenCode author for "${opts.slug}" (model=${generationModel()})…`);
   let run = runOpenCode({ slug: opts.slug, projectRoot: opts.projectRoot, prompt: authorPrompt(opts.slug), title: `youtube-video-factory: ${opts.slug}`, tag: opts.slug });
   rawLogs.push(run.rawLogPath);
   totalTokens += run.tokens;
@@ -262,7 +273,7 @@ export async function generateWithOpenCode(opts: {
 
   return {
     ok: problems.length === 0,
-    model: GENERATION_MODEL,
+    model: generationModel(),
     sessionID,
     iterations,
     problems,
