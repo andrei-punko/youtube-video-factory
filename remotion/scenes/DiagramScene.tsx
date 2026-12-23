@@ -3,7 +3,9 @@ import { stripTrailingPeriod } from "../format";
 import { AbsoluteFill } from "remotion";
 import { COLORS, FONT_MONO, FONT_UI, accent, appear, clamp01, progress } from "../theme";
 import { Kicker, WindowFrame } from "../components";
-import type { Accent, DiagramSceneT, DiagramStateT, TokenLine } from "../types";
+import type { Accent, DiagramSceneT, DiagramStateT } from "../types";
+import { CodePanel } from "./diagram/CodePanel";
+import { MapView } from "./diagram/MapView";
 
 // ---------- building blocks ----------
 
@@ -91,126 +93,6 @@ const ArrayView: React.FC<{
             </div>
           );
         })}
-      </div>
-    </div>
-  );
-};
-
-const MapView: React.FC<{
-  title: string;
-  entries: { key: string; value: string; accent?: Accent; isNew?: boolean }[];
-  width: number;
-  horizontal?: boolean;
-  focusKeys?: string[];
-  mapType?: string;
-  mapCaption?: string;
-}> = ({ title, entries, width, horizontal, focusKeys, mapType, mapCaption }) => {
-  return (
-    <div
-      style={{
-        width,
-        boxSizing: "border-box",
-        padding: "22px 26px",
-        borderRadius: 22,
-        background: "linear-gradient(160deg, rgba(15,23,42,0.9), rgba(9,14,28,0.92))",
-        border: "1px solid rgba(148,163,184,0.2)",
-        boxShadow: "0 18px 50px rgba(0,0,0,0.32)",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ fontFamily: FONT_MONO, fontSize: 23, fontWeight: 700, color: COLORS.textSoft }}>{title}</div>
-          <div style={{ fontFamily: FONT_MONO, fontSize: 17, color: COLORS.dim }}>{mapType ?? "HashMap<Integer, Integer>"}</div>
-        </div>
-        <div style={{ fontSize: 16, letterSpacing: 1.8, textTransform: "uppercase", color: COLORS.dim, fontWeight: 700 }}>{mapCaption ?? "число → индекс"}</div>
-      </div>
-      <div style={{ marginTop: 18, minHeight: 58, display: "flex", flexDirection: horizontal ? "row" : "column", flexWrap: "wrap", gap: 12 }}>
-        {entries.length === 0 ? (
-          <div
-            style={{
-              flex: 1,
-              height: 56,
-              borderRadius: 14,
-              border: "1.5px dashed rgba(148,163,184,0.28)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontFamily: FONT_MONO,
-              fontSize: 20,
-              color: COLORS.dim,
-            }}
-          >
-            пусто
-          </div>
-        ) : (
-          entries.map((e, i) => {
-            const c = accent(e.accent);
-            const focused = focusKeys?.includes(e.key) ?? false;
-            return (
-              <div
-                key={i}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "8px 14px",
-                  borderRadius: 14,
-                  background: e.isNew ? c.soft : "rgba(30,41,59,0.5)",
-                  border: `1.5px solid ${e.isNew ? c.border : "rgba(148,163,184,0.16)"}`,
-                  outline: focused ? `3px solid ${FocusRed}` : undefined,
-                  outlineOffset: focused ? 3 : undefined,
-                  boxShadow: focused
-                    ? "0 0 0 2px rgba(255,93,93,0.2), 0 0 26px rgba(255,93,93,0.5)"
-                    : e.isNew
-                      ? `0 0 24px ${c.soft}`
-                      : "none",
-                }}
-              >
-                <div
-                  style={{
-                    minWidth: 54,
-                    height: 48,
-                    padding: "0 10px",
-                    boxSizing: "border-box",
-                    borderRadius: 11,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontFamily: FONT_MONO,
-                    fontSize: 26,
-                    fontWeight: 700,
-                    color: c.text,
-                    background: c.soft,
-                    border: `1px solid ${c.border}`,
-                  }}
-                >
-                  {e.key}
-                </div>
-                <div style={{ fontFamily: FONT_MONO, fontSize: 24, color: COLORS.dim }}>→</div>
-                <div
-                  style={{
-                    minWidth: 54,
-                    height: 48,
-                    padding: "0 10px",
-                    boxSizing: "border-box",
-                    borderRadius: 11,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontFamily: FONT_MONO,
-                    fontSize: 26,
-                    fontWeight: 700,
-                    color: COLORS.text,
-                    background: "rgba(30,41,59,0.65)",
-                    border: "1px solid rgba(148,163,184,0.22)",
-                  }}
-                >
-                  {e.value}
-                </div>
-              </div>
-            );
-          })
-        )}
       </div>
     </div>
   );
@@ -891,67 +773,6 @@ function StateBlocks({
       )}
       <CaptionBand text={st.caption} left={1044} top={782} width={780} accent="cyan" />
     </>
-  );
-}
-
-function CodePanel({ tokens, activeLines, style }: { tokens: TokenLine[]; activeLines: Set<number>; style: React.CSSProperties }) {
-  const lines = tokens.slice();
-  while (lines.length > 1 && lines[lines.length - 1].every((t) => t.content.trim() === "")) lines.pop();
-  // Fit long solutions into the 658px code window (inner height ~634px) instead of clipping bottom lines.
-  const lineHeight = Math.max(15, Math.min(28, Math.floor(634 / Math.max(1, lines.length))));
-  const fontSize = Math.max(11, Math.min(19, Math.round(lineHeight * 0.68)));
-  const lineNumberSize = Math.max(10, Math.min(16, Math.round(lineHeight * 0.58)));
-  return (
-    <div style={{ ...style, display: "flex", flexDirection: "column", padding: "12px 0" }}>
-      {lines.map((line, i) => {
-        const lineNo = i + 1;
-        const active = activeLines.has(lineNo);
-        return (
-          <div
-            key={i}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              height: lineHeight,
-              flexShrink: 0,
-              background: active ? "rgba(255,93,93,0.14)" : "transparent",
-              borderLeft: `4px solid ${active ? "#FF5D5D" : "transparent"}`,
-              transition: "none",
-            }}
-          >
-            <div
-              style={{
-                width: 52,
-                paddingRight: 16,
-                boxSizing: "border-box",
-                textAlign: "right",
-                fontFamily: FONT_MONO,
-                fontSize: lineNumberSize,
-                color: active ? "#FFB3B8" : "#475569",
-                flexShrink: 0,
-                fontWeight: active ? 700 : 500,
-              }}
-            >
-              {lineNo}
-            </div>
-            <div style={{ fontFamily: FONT_MONO, fontSize, lineHeight: `${lineHeight}px`, whiteSpace: "pre", flex: 1, overflow: "hidden", paddingLeft: 8 }}>
-              {line.map((t, j) => (
-                <span
-                  key={j}
-                  style={{
-                    color: t.color ?? COLORS.text,
-                    fontStyle: t.fontStyle && t.fontStyle & 1 ? "italic" : "normal",
-                    fontWeight: t.fontStyle && t.fontStyle & 2 ? 700 : 400,
-                  }}
-                >
-                  {t.content}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </div>
   );
 }
 
