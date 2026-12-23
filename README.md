@@ -60,25 +60,26 @@ A LeetCode breakdown has 11 scenes in TDD style:
 
 | Component | Requirement | Notes |
 |---|---|---|
-| OS | Windows, Linux, macOS | CI runs on Ubuntu and Windows |
-| Node.js | 24+ | CLI, Remotion, TypeScript tooling |
-| Python | 3.12 in `.venv` | Qwen/Whisper/Silero/edge TTS workers; venv is detected automatically (override with `VOICE_PYTHON`) |
-| Java | JDK 21 | Maven/JUnit validation; looked up via `JDK_HOME`, `JAVA_HOME`, `~/.jdks/*21*`, and on Linux/macOS `/usr/lib/jvm/*21*` / Homebrew paths |
-| Maven | 3.x | `validate` step |
-| ffmpeg / ffprobe | recent | audio conversion, loudness mastering, video post-processing |
+| OS | Windows, Linux | CI runs unit tests on Ubuntu and Windows; full render/validate/voice are run manually (Linux: [docs/LINUX.md](docs/LINUX.md)) |
+| Node.js | 24+ | CLI, Remotion, TypeScript tooling; install dependencies separately per OS (`npm ci` on Linux; do not copy `node_modules/` from Windows) |
+| Python | 3.12 in `.venv` | Qwen/Whisper/Silero/edge TTS workers and the render flicker check; create `.venv` on the same OS (Linux: `.venv/bin/python`, Windows: `.venv\Scripts\python.exe`); override with an absolute path in `VOICE_PYTHON` |
+| Java | JDK 21 with `javac` | Maven/JUnit validation; looked up via `JDK_HOME`, `JAVA_HOME` (must contain `bin/javac`), `~/.jdks/*21*`, and on Linux `/usr/lib/jvm/*21*`. A JRE-only install fails `validate` |
+| Maven | 3.x | `validate` step (`mvn` on `PATH`) |
+| ffmpeg / ffprobe | recent, on `PATH` | audio conversion, loudness mastering, video post-processing, flicker check; install the system package — Remotion’s bundled ffmpeg is stripped down |
+| OpenCode CLI | v2 (`@opencode/cli`) on `PATH` | `generate` step (`opencode run ...`); the generator sets `cwd` and `PWD` for the workspace — see [`docs/LINUX.md`](docs/LINUX.md#opencode-cli-generate) |
 | NVIDIA GPU | optional; **8+ GB VRAM recommended** for local Qwen TTS and GPU alignment | tested on RTX 3060 12 GB; Qwen3-TTS 1.7B peaks at ~4.6 GB, plus faster-whisper large-v3. Rendering, Maven, and timeline work on CPU; Whisper alignment can run on CPU (`align.device: "cpu"`), but slower; `edge-tts` and Silero need no GPU |
 | Disk | ~12 GB for models + space for renders and audio cache | models live in `models/` |
 | RAM | 16 GB+ recommended for parallel renders | benchmarks were run on 64 GB |
-| Network | needed for `npm install`, `fetch`, `generate`, and `edge-tts` | local Qwen/Whisper/Remotion work offline once models and dependencies are installed |
+| Network | needed for `npm ci`, `fetch`, `generate`, `edge-tts`, and the first render | the first render downloads Remotion’s Linux Chrome Headless Shell (~102 MB); local Qwen/Whisper/Remotion work offline once models and dependencies are installed |
 
-See [`docs/VOICE.md`](docs/VOICE.md#models-and-environment) for model sizes, VRAM details, and CPU-mode limitations. On Linux with NVIDIA, `align_whisper.py` loads CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically.
+See [`docs/VOICE.md`](docs/VOICE.md#models-and-environment) for model sizes, VRAM details, and CPU-mode limitations. On Linux with NVIDIA, `align_whisper.py` loads CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically. Linux installation, Python environment, and platform caveats are in [`docs/LINUX.md`](docs/LINUX.md).
 
 ## Quick start
 
 ```bash
 npm install
 npm test                                   # infrastructure unit tests (node:test + Python unittest)
-# once: models are already in models/, the Python environment is in .venv
+# once: models are in models/, and .venv is created for the current OS (see docs/LINUX.md)
 
 npx tsx src/cli.ts fetch two-sum          # statement → content/two-sum/problem.json, statement.md
 npx tsx src/cli.ts generate two-sum       # OpenCode writes script.json, Solution.java, SolutionTest.java (with auto-fixes)
@@ -117,6 +118,7 @@ Voice variants, debugging commands, and details of each step are in [`docs/PIPEL
 | Document | Contents |
 |---|---|
 | [`docs/PIPELINE.md`](docs/PIPELINE.md) | pipeline steps, `script.json` schema, project mode, post-render checks, debugging commands |
+| [`docs/LINUX.md`](docs/LINUX.md) | Linux setup, Python environment, platform notes and troubleshooting |
 | [`docs/VOICE.md`](docs/VOICE.md) | engines and voices, voice variants, pronunciation dictionary, accent checks, models and VRAM |
 | [`docs/RULES.md`](docs/RULES.md) | rules for tests, visuals and timing, text, audio, and descriptions |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | script authoring guide: `script.json`, scene types, Java code and tests |
@@ -149,6 +151,7 @@ MIT — see [`LICENSE`](LICENSE). Attribution information is in [`NOTICE`](NOTIC
 ## Notes and limitations
 
 - **OpenCode and the generation model (important for billing).** The repository root contains `opencode.json` with `"model": "opencode-go/deepseek-v4.1-flash"` — the default model for any `opencode run` in this directory, tied to the OpenCode Go subscription. The generator also passes `-m opencode-go/deepseek-v4.1-flash` explicitly (`GENERATION_MODEL` in `src/generate/opencode.ts`) and logs the model. It can only be overridden deliberately via `OPENCODE_MODEL`; if the model does not start with `opencode-go/`, the generator warns about pay-as-you-go (OpenCode Zen) and requires `OPENCODE_ALLOW_NON_GO=1`. The `cost` field in events is an estimate based on the model price list, not confirmation of a charge; actual charges are in OpenCode billing. The V2 SDK (`@opencode/sdk`) from Node hit free-model limits / unavailable paid models without credentials, so generation goes through the CLI (the same OpenCode).
-- **JDK.** We do not rely on an inherited `JAVA_HOME`: `findJdk()` checks `JDK_HOME`, then an existing `JAVA_HOME`, then `~/.jdks/*21*` (for example, `~/.jdks/corretto-21.0.13.1`).
+- **OpenCode CLI compatibility.** `generate` uses OpenCode CLI v2 (`opencode run --format json --auto -m <model>`, without `--dir`, which v2 removed; the workspace is passed via `cwd` and `PWD` set by the generator). Tested with v2.6.7; see [`docs/LINUX.md`](docs/LINUX.md#opencode-cli-generate). `opencode` must be on `PATH`.
+- **JDK.** We do not rely on an inherited `JAVA_HOME`: `findJdk()` checks `JDK_HOME`, then an existing `JAVA_HOME`, then `~/.jdks/*21*` (for example, `~/.jdks/corretto-21.0.13.1`). On Linux see [`docs/LINUX.md`](docs/LINUX.md).
 - **edge-tts.** Unofficial and unstable; not used for production narration.
 - **Rights.** Only clone your own voice or a voice with explicit consent; Qwen3-TTS weights are Apache 2.0, Silero TTS is covered by the `silero` package license, and XTTS-v2 has a non-commercial license.

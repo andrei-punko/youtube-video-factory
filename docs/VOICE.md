@@ -205,9 +205,18 @@ The audio cache key is computed from normalized text, so after changing the dict
 |---|---|---|
 | Qwen3-TTS 1.7B Base/CustomVoice + Tokenizer-12Hz (0.6B models removed) | `models/Qwen3-TTS-*` | ~9.3 GB |
 | faster-whisper large-v3 (CTranslate2) | `models/whisper-large-v3` | ~2.9 GB |
-| Python environment for Qwen/Whisper/Silero/edge | `.venv` (Python 3.12, torch 2.11.0+cu128, `silero==0.5.5`, `silero-stress==1.5`) | — |
+| Python environment for Qwen/Whisper/Silero/edge | `.venv` (Python 3.12; created on the same OS: Linux `.venv/bin/python`, Windows `.venv\Scripts\python.exe`; torch 2.11.0+cu128, `silero==0.5.5`, `silero-stress==1.5`) | — |
 
 The Silero TTS v5 model (`v5_ru`, ~139 MB) is downloaded automatically by the `silero` package on the first run of `scripts/tts_silero_batch.py`. Models take about 12 GB on disk.
+
+### Python environment (Linux)
+
+`.venv` is platform-specific and gitignored — create it on the same OS where the pipeline runs; never copy a Windows `.venv` (`Scripts/python.exe`) to Linux. Full Linux install commands and the tested package set are in [`docs/LINUX.md`](LINUX.md#python-virtualenv).
+
+- **CUDA/driver:** `nvidia-smi` must work on a GPU machine. The `cu128` torch wheel bundles CUDA/cuDNN libraries; only the NVIDIA driver is required from the system. CPU-only machines can install the CPU torch wheel and use `align.device: "cpu"` (or `edge-tts`/Silero).
+- **System ffmpeg/ffprobe:** install full `ffmpeg`/`ffprobe` on `PATH` (`apt install ffmpeg`, or a static build). `scripts/align_whisper.py`, `voice` duration probing, audio mastering, and `scripts/check_flicker.py` call the system binaries; Remotion’s bundled ffmpeg is stripped down (no `format` filter).
+- **Python packages for checks:** `stress_lint.py` needs `silero-stress`; `check_flicker.py` (run by every full render) needs `numpy` in the interpreter returned by `venvPython()`. That is why a working Linux `.venv` is needed even for render-only runs.
+- **`VOICE_PYTHON`:** overrides interpreter detection; use an existing executable path if the venv is not at `.venv` (for example `VOICE_PYTHON=/opt/yvf-venv/bin/python` or `VOICE_PYTHON=.venv/bin/python`). A bare command name like `python3` works for worker spawns, but `render`’s flicker check validates the path with `existsSync()` and fails unless it is a real file path.
 
 **GPU.** Local TTS and GPU alignment require an NVIDIA CUDA GPU: **8 GB VRAM or more is recommended** (tested on an RTX 3060 12 GB; Qwen3-TTS 1.7B peaks at ~4.6 GB, plus faster-whisper large-v3). Full GPU mode will not run on 3–4 GB VRAM. Without CUDA, Remotion rendering, ffmpeg, Maven, and the timeline still work, and Silero/edge-tts remain available for narration; Whisper alignment can run on CPU (`align.device: "cpu"`, where the worker chooses `compute_type=int8`), but it is noticeably slower.
 

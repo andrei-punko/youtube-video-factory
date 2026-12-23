@@ -15,6 +15,12 @@ Pipeline steps, script schema, project mode, and post-render checks. For the qui
 | `variant` | `src/cli.ts`, `voices/*.json` | full pipeline for one voice: separate manifest, props, `out/<slug>/variants/<label>/video.mp4` |
 | `batch` | `src/batch.ts` | multiple slugs in resource lanes (`content`/`gpu`/`timeline`/`render`): overlaps rendering one slug with narration for another, writes a summary and stage logs |
 
+Platform prerequisites (details for Linux in [`docs/LINUX.md`](LINUX.md) and [`docs/VOICE.md`](VOICE.md#python-environment-linux)):
+
+- `generate` needs OpenCode CLI v2 (`@opencode/cli`, tested 2.6.7) on `PATH`; `src/generate/opencode.ts` calls `opencode run --format json --auto -m <model>` with `cwd`/`PWD` set to the project root (`--dir` was removed in v2); see [`docs/LINUX.md`](LINUX.md#opencode-cli-generate).
+- `validate` needs a **JDK 21 with `javac`** (`JDK_HOME`/`JAVA_HOME` or `/usr/lib/jvm/*21*`) and `mvn` on `PATH`; a JRE-only install fails.
+- `voice` and `stress` need a Python 3.12 `.venv` created on the same OS with the packages from [`docs/LINUX.md`](LINUX.md#python-virtualenv), plus system `ffmpeg`/`ffprobe` on `PATH` for alignment and audio probing.
+
 Every full render (`render`, `build`, `variant` — including voice variants) runs:
 
 - **audio master** — two-pass loudnorm to −16 LUFS, TP ≤ −1.5 dBTP, video stream copied, AAC 192k 48k stereo, `+faststart`;
@@ -23,6 +29,8 @@ Every full render (`render`, `build`, `variant` — including voice variants) ru
 `build`, `timeline`, `render`, and `variant` automatically write `subtitles.srt`.
 
 `render` runs Remotion with `--concurrency=8` by default (override with `--concurrency=N`) and prints phase timings: `[timings] <slug>: remotion=… master=… thumbnail=… srt=… flicker=… post=…`. Loudness measurement in the master uses `-vn` (without decoding video). Post phases (master, thumbnail, srt, flicker) run in parallel; Remotion receives a `.render-public` staging directory containing only `audio/<slug>` instead of all of `public/`; `check_flicker.py` checks transitions with a pool of 4 threads.
+
+On Linux, `masterForYouTube` and `check_flicker.py` call system `ffmpeg`/`ffprobe` from `PATH` (Remotion’s bundled ffmpeg is stripped down and lacks the `format` filter), and `check_flicker.py` needs `numpy` in the Python interpreter from `venvPython()`. Remotion downloads Linux Chrome Headless Shell (`chrome-headless-shell`) automatically on the first render unless one is already cached (`npx remotion browser ensure` downloads it ahead of time).
 
 ## Per-slug isolation
 

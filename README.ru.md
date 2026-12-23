@@ -61,25 +61,26 @@ LeetCode-разбор — 11 сцен в стиле TDD:
 
 | Компонент | Требование | Примечания |
 |---|---|---|
-| ОС | Windows, Linux, macOS | CI проверяет Ubuntu и Windows |
-| Node.js | 24+ | CLI, Remotion, TypeScript-инструменты |
-| Python | 3.12 в `.venv` | воркеры Qwen/Whisper/Silero/edge TTS; venv определяется автоматически (переопределяется `VOICE_PYTHON`) |
-| Java | JDK 21 | Maven/JUnit-валидация; ищется в `JDK_HOME`, `JAVA_HOME`, `~/.jdks/*21*`, а на Linux/macOS — в `/usr/lib/jvm/*21*` и путях Homebrew |
-| Maven | 3.x | шаг `validate` |
-| ffmpeg / ffprobe | актуальные | конвертация аудио, loudnorm-мастеринг, постобработка видео |
+| ОС | Windows, Linux | CI запускает unit-тесты на Ubuntu и Windows; полные render/validate/voice запускаются вручную (Linux: [docs/LINUX.md](docs/LINUX.md)) |
+| Node.js | 24+ | CLI, Remotion, TypeScript-инструменты; ставьте зависимости отдельно под каждую ОС (`npm ci` на Linux; не копируйте `node_modules/` из Windows) |
+| Python | 3.12 в `.venv` | воркеры Qwen/Whisper/Silero/edge TTS и flicker-проверка рендера; создавайте `.venv` на той же ОС (Linux: `.venv/bin/python`, Windows: `.venv\Scripts\python.exe`); переопределяется абсолютным путём в `VOICE_PYTHON` |
+| Java | JDK 21 с `javac` | Maven/JUnit-валидация; ищется в `JDK_HOME`, `JAVA_HOME` (должен содержать `bin/javac`), `~/.jdks/*21*`, а на Linux — в `/usr/lib/jvm/*21*`. Один только JRE не проходит `validate` |
+| Maven | 3.x | шаг `validate` (`mvn` в `PATH`) |
+| ffmpeg / ffprobe | актуальные, в `PATH` | конвертация аудио, loudnorm-мастеринг, постобработка видео, flicker-проверка; ставьте системный пакет — встроенный ffmpeg Remotion урезан |
+| OpenCode CLI | v2 (`@opencode/cli`) в `PATH` | шаг `generate` (`opencode run ...`); генератор задаёт `cwd` и `PWD` для рабочей директории — см. [`docs/LINUX.md`](docs/LINUX.md#opencode-cli-generate) |
 | NVIDIA GPU | опционально; **рекомендуется от 8 ГБ VRAM** для локального Qwen TTS и GPU-выравнивания | проверено на RTX 3060 12 ГБ; Qwen3-TTS 1.7B занимает пик ~4,6 ГБ плюс faster-whisper large-v3. Рендер, Maven и timeline работают на CPU; выравнивание Whisper можно запустить на CPU (`align.device: "cpu"`), но медленнее; `edge-tts` и Silero GPU не требуют |
 | Диск | ~12 ГБ под модели + место под рендеры и аудио-кэш | модели лежат в `models/` |
 | RAM | рекомендуется 16 ГБ+ для параллельных рендеров | замеры проводились на 64 ГБ |
-| Сеть | нужна для `npm install`, `fetch`, `generate` и `edge-tts` | локальные Qwen/Whisper/Remotion после установки моделей и зависимостей работают офлайн |
+| Сеть | нужна для `npm ci`, `fetch`, `generate`, `edge-tts` и первого рендера | при первом рендере Remotion скачивает Linux Chrome Headless Shell (~102 МБ); локальные Qwen/Whisper/Remotion работают офлайн после установки моделей и зависимостей |
 
-Подробности о размерах моделей, VRAM и ограничениях CPU-режима — в [`docs/VOICE.md`](docs/VOICE.md#models-and-environment). На Linux с NVIDIA `align_whisper.py` сам подгружает CUDA/cuDNN-библиотеки из `torch/lib` и `site-packages/nvidia/*/lib`.
+Подробности о размерах моделей, VRAM и ограничениях CPU-режима — в [`docs/VOICE.md`](docs/VOICE.md#models-and-environment). На Linux с NVIDIA `align_whisper.py` сам подгружает CUDA/cuDNN-библиотеки из `torch/lib` и `site-packages/nvidia/*/lib`. Установка и настройка Linux, Python-окружение и особенности платформы — в [`docs/LINUX.md`](docs/LINUX.md).
 
 ## Быстрый старт
 
 ```bash
 npm install
 npm test                                   # unit-тесты инфраструктуры (node:test + Python unittest)
-# один раз: модели уже скачаны в models/, Python-окружение — .venv
+# один раз: модели лежат в models/, а .venv создан под текущую ОС (см. docs/LINUX.md)
 
 npx tsx src/cli.ts fetch two-sum          # условие → content/two-sum/problem.json, statement.md
 npx tsx src/cli.ts generate two-sum       # OpenCode пишет script.json, Solution.java, SolutionTest.java (с авто-исправлениями)
@@ -118,6 +119,7 @@ npx tsx src/cli.ts build project-overview
 | Документ | О чём |
 |---|---|
 | [`docs/PIPELINE.md`](docs/PIPELINE.md) | шаги пайплайна, схема `script.json`, проектный режим, проверки рендера, отладочные команды |
+| [`docs/LINUX.md`](docs/LINUX.md) | установка и настройка Linux, Python-окружение, особенности платформы и устранение проблем |
 | [`docs/VOICE.md`](docs/VOICE.md) | движки и голоса, варианты озвучки, словарь произношения, проверка ударений, модели и VRAM |
 | [`docs/RULES.md`](docs/RULES.md) | правила тестов, визуала и тайминга, текста, звука и описаний |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | руководство автора сценария: `script.json`, типы сцен, Java-код и тесты |
@@ -150,6 +152,7 @@ MIT — см. [`LICENSE`](LICENSE). Информация об атрибуции
 ## Замечания и ограничения
 
 - **OpenCode и модель генерации (важно для биллинга).** В корне проекта лежит `opencode.json` с `"model": "opencode-go/deepseek-v4.1-flash"` — это дефолтная модель для любых `opencode run` в этой папке, привязанная к подписке OpenCode Go. Дополнительно генератор сам передаёт `-m opencode-go/deepseek-v4.1-flash` (константа `GENERATION_MODEL` в `src/generate/opencode.ts`) и печатает модель в логе. Переопределить её можно только осознанно через `OPENCODE_MODEL`; если модель не начинается с `opencode-go/`, генератор выводит предупреждение про pay-as-you-go (OpenCode Zen) и требует `OPENCODE_ALLOW_NON_GO=1`. Поле `cost` в событиях — расчётная стоимость по прайсу модели, а не подтверждение списания; фактические списания — в биллинге OpenCode. V2 SDK (`@opencode/sdk`) из Node упирался в лимит бесплатной модели/недоступность платных моделей без credentials, поэтому генерация идёт через CLI (тот же OpenCode).
-- **JDK.** В проекте не полагаемся на унаследованный `JAVA_HOME`: `findJdk()` берёт `JDK_HOME`, затем существующий `JAVA_HOME`, затем `~/.jdks/*21*` (например, `~/.jdks/corretto-21.0.13.1`).
+- **Совместимость OpenCode CLI.** `generate` использует OpenCode CLI v2 (`opencode run --format json --auto -m <model>`, без `--dir`, удалённого в v2; рабочая директория передаётся через `cwd` и `PWD`, которые выставляет генератор). Проверено на v2.6.7; см. [`docs/LINUX.md`](docs/LINUX.md#opencode-cli-generate). `opencode` должен быть в `PATH`.
+- **JDK.** В проекте не полагаемся на унаследованный `JAVA_HOME`: `findJdk()` берёт `JDK_HOME`, затем существующий `JAVA_HOME`, затем `~/.jdks/*21*` (например, `~/.jdks/corretto-21.0.13.1`). Для Linux см. [`docs/LINUX.md`](docs/LINUX.md).
 - **edge-tts.** Неофициальный и нестабильный; для продакшена озвучки не используется.
 - **Права.** Для клонирования используйте только свой голос или голос с явным согласием; веса Qwen3-TTS — Apache 2.0, Silero TTS — см. лицензию пакета `silero`, XTTS-v2 — некоммерческая лицензия.
