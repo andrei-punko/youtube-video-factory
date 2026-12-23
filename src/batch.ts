@@ -1,9 +1,10 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { assertSlug, slugPaths, venvPython } from "./paths.js";
+import { isValidationFresh } from "./validate/freshness.js";
 
 export type BatchStage = "fetch" | "generate" | "validate" | "voice" | "timeline" | "render";
 type Lane = "content" | "gpu" | "timeline" | "render";
@@ -140,19 +141,6 @@ function detectGpuDevices(explicit: string[] | null): string[] {
   return ["0"];
 }
 
-function validationIsFresh(paths: ReturnType<typeof slugPaths>): boolean {
-  if (!existsSync(paths.validationPath)) return false;
-  try {
-    const validated = statSync(paths.validationPath).mtimeMs;
-    for (const f of [paths.solutionPath, paths.testPath, paths.problemPath]) {
-      if (existsSync(f) && statSync(f).mtimeMs > validated) return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function planStages(slug: string, opts: BatchOptions): { paths: ReturnType<typeof slugPaths>; stages: BatchStage[]; skipReason?: string } {
   const paths = slugPaths(slug);
   const videoPath = path.join(paths.outDir, "video.mp4");
@@ -166,7 +154,7 @@ function planStages(slug: string, opts: BatchOptions): { paths: ReturnType<typeo
     }
     if (!existsSync(paths.problemPath)) stages.push("fetch");
     stages.push("generate");
-  } else if (!validationIsFresh(paths)) {
+  } else if (!isValidationFresh(paths)) {
     // Missing or stale validation.json would either crash the timeline or render old RED/GREEN results.
     stages.push("validate");
   }

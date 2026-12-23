@@ -90,7 +90,7 @@ npx tsx src/cli.ts timeline two-sum       # public/props/two-sum.json, content/t
 npx tsx src/cli.ts render two-sum         # Remotion → out/two-sum/video.mp4 + thumbnail.png + subtitles.srt
 ```
 
-Build a prepared script (cached steps are reused): `voice → timeline → render → post-render checks`. `build` does **not** run `fetch`, `generate`, `check`, `validate` or `stress` — run those first (in particular `validate`, because RED/GREEN scenes require `validation.json`):
+Build a prepared script (cached steps are reused): `validate (if validation.json is missing or stale) → voice → timeline → render → post-render checks`. `build` does **not** run `fetch`, `generate`, `check` or `stress` — run those first; validation is refreshed automatically for LeetCode tasks (use `--skip-validate` to disable):
 
 ```bash
 npx tsx src/cli.ts build two-sum

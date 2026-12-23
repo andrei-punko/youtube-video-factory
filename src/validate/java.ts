@@ -6,6 +6,7 @@ import path from "node:path";
 import type { ProblemJson } from "../schemas.js";
 import { javaStubFromSnippet } from "../fetch/leetcode.js";
 import { slugPaths, writeFileAtomic } from "../paths.js";
+import { computeValidationInputsHash } from "./freshness.js";
 
 export type TestSummary = { run: number; failures: number; errors: number; skipped: number };
 export type TestCaseResult = {
@@ -34,6 +35,8 @@ export type ValidationResult = {
   green: PhaseResult;
   ok: boolean;
   problems: string[];
+  /** sha256 of Solution.java + SolutionTest.java + problem.javaCode; used to detect stale validation. */
+  inputsHash?: string;
 };
 
 export function findJdk(): string {
@@ -309,6 +312,7 @@ export async function validateJava(opts: {
     green,
     ok: problems.length === 0,
     problems,
+    inputsHash: computeValidationInputsHash(solutionCode, testCode, problem.javaCode ?? ""),
   };
   await writeFileAtomic(paths.validationPath, JSON.stringify(result, null, 2) + "\n");
   return result;
