@@ -26,7 +26,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { REPO_ROOT, SUPPORT_BLOCK, SUPPORT_MARKER, getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
+import { REPO_ROOT, getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
 const LOG_FILE = path.join(REPO_ROOT, "logs", "youtube-uploads.csv");
 const SESSION_LOG = path.join(REPO_ROOT, "logs", "youtube-upload-sessions.log");
@@ -117,10 +117,13 @@ async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
   }
 }
 
-// Channel convention: support/GitHub block goes before the chapters (or before
-// the hashtags when there are no chapters). Added only if missing.
-export function ensureSupport(description) {
-  if (description.includes(SUPPORT_MARKER)) return description;
+// Channel convention: the configured support block (channel.config.json) goes before the chapters
+// (or before the hashtags when there are no chapters). Added only if missing; empty config = no block.
+export function ensureSupport(description, channel = { supportBlock: [], supportMarker: "" }) {
+  const block = Array.isArray(channel.supportBlock) ? channel.supportBlock.filter(Boolean) : [];
+  if (!block.length) return description;
+  const marker = channel.supportMarker || block[0];
+  if (marker && description.includes(marker)) return description;
   const lines = description.split("\n");
   let idx = lines.findIndex((l) => /^\d{1,2}:\d{2}(?::\d{2})?\s/.test(l));
   if (idx < 0) {
@@ -128,16 +131,16 @@ export function ensureSupport(description) {
     idx = hashtags >= 0 ? hashtags : -1;
   }
   if (idx >= 0) {
-    lines.splice(idx, 0, SUPPORT_BLOCK, "");
+    lines.splice(idx, 0, ...block, "");
     return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  return description + "\n\n" + SUPPORT_BLOCK;
+  return description + "\n\n" + block.join("\n");
 }
 
 // Legacy fallback: description.md -> YouTube title + description: "# Title" is the title,
 // "## Файлы" (local repo paths) is dropped, "## Главы" / "## Хештеги" headings are dropped.
 // New outputs carry structured out/<slug>/metadata.json and skip this markdown parsing.
-export function parseDescription(md) {
+export function parseDescription(md, channel = { supportBlock: [], supportMarker: "" }) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   let title = "";
   const out = [];
@@ -155,7 +158,7 @@ export function parseDescription(md) {
     if (skip) continue;
     out.push(line);
   }
-  const description = ensureSupport(out.join("\n").replace(/\n{3,}/g, "\n\n").trim());
+  const description = ensureSupport(out.join("\n").replace(/\n{3,}/g, "\n\n").trim(), channel);
   const hashtagLine = out.map((l) => l.trim()).find((l) => /^#[^\s#]+(?:\s+#[^\s#]+)+$/.test(l));
   const hashtags = hashtagLine ? hashtagLine.split(/\s+/).map((h) => h.slice(1)) : [];
   return { title, description, hashtags };
@@ -343,7 +346,7 @@ export async function main() {
     tags = meta.tags.map(String);
   } else {
     // Backward compatibility for out/<slug>/ created before metadata.json existed.
-    const parsed = parseDescription(fs.readFileSync(descFile, "utf8"));
+    const parsed = parseDescription(fs.readFileSync(descFile, "utf8"), cfg.channel);
     title = parsed.title;
     description = parsed.description;
     tags = parsed.hashtags.length

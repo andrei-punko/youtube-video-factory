@@ -47,7 +47,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 
 ## YouTube
 
-Read by `scripts/youtube/*` from `.env` (template: `.env.example`); process `YOUTUBE_*` variables override the file. See [`YOUTUBE.md`](YOUTUBE.md).
+Read by `scripts/youtube/*` from `.env` (template: `.env.example`); process `YOUTUBE_*` variables override the file. Channel branding/defaults live in `channel.config.json` (the repository ships the author's config; neutral template: `channel.config.example.json`). See [`YOUTUBE.md`](YOUTUBE.md).
 
 | Variable | Default | Description |
 |---|---|---|

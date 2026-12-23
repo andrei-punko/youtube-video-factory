@@ -14,6 +14,7 @@ cp .env.example .env    # then fill in the values; on Windows use Copy-Item .env
 
 All variables and their defaults are listed in [`ENV.md#youtube`](ENV.md#youtube). In short:
 
+- `channel.config.json` — channel branding and defaults: `repoUrl`, `supportBlock`, `supportMarker`, `defaultTags`, `categoryId`, `playlistId`. The repository ships the author's channel config in `channel.config.json`; replace it with your values or copy the neutral `channel.config.example.json` (without the file the generator uses neutral defaults: no support block, no playlist);
 - `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` — OAuth 2.0 **Desktop client** from Google Cloud Console (project with YouTube Data API v3 enabled);
 - `YOUTUBE_REFRESH_TOKEN` — long-lived refresh token; issued by `npm run youtube-auth`;
 - `YOUTUBE_PLAYLIST_ID` — playlist to add videos to (empty in `.env.example`; set your own `PL...`); override with `--playlist=` or disable with `--no-playlist`;

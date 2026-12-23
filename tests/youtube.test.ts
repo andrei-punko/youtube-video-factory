@@ -44,7 +44,11 @@ test("youtube upload helpers parse description metadata and tolerate stray --", 
   assert.doesNotMatch(parsed.description, /## Файлы|video\.mp4|## Хештеги/);
   assert.match(parsed.description, /00:00 — Введение/);
   assert.deepEqual(parsed.hashtags, ["leetcode", "java", "tdd"]);
-  assert.match(ensureSupport("Описание"), /donationalerts\.com\/r\/andd3dfx/);
+  assert.equal(ensureSupport("Описание"), "Описание");
+  assert.match(
+    ensureSupport("Описание", { supportBlock: ["Поддержать канал: example"], supportMarker: "example" }),
+    /Поддержать канал: example/,
+  );
   const cli = parseCli(["--", "two-sum", "--apply", "--id=abc"]);
   assert.deepEqual(cli.positional, ["two-sum"]);
   assert.equal(cli.flags.get("apply"), true);

@@ -10,12 +10,26 @@ import { fileURLToPath } from "node:url";
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ENV_FILE = process.env.YOUTUBE_ENV_FILE || path.join(REPO_ROOT, ".env");
 
-// Channel-wide support block inserted into every description (mirrors src/package.ts).
-export const SUPPORT_BLOCK =
-  "Поддержать канал: https://www.donationalerts.com/r/andd3dfx\n" +
-  "GitHub: https://github.com/andrei-punko";
-
-export const SUPPORT_MARKER = "donationalerts.com/r/andd3dfx";
+// Optional local channel.config.json (template: channel.config.example.json); neutral defaults when absent.
+export function loadChannelConfig() {
+  const file = path.join(REPO_ROOT, "channel.config.json");
+  let raw = {};
+  if (fs.existsSync(file)) {
+    try {
+      raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch (e) {
+      throw new Error("invalid channel.config.json: " + e.message);
+    }
+  }
+  return {
+    repoUrl: typeof raw.repoUrl === "string" ? raw.repoUrl : "",
+    supportBlock: Array.isArray(raw.supportBlock) ? raw.supportBlock.map(String) : [],
+    supportMarker: typeof raw.supportMarker === "string" ? raw.supportMarker : "",
+    defaultTags: Array.isArray(raw.defaultTags) ? raw.defaultTags.map(String) : [],
+    categoryId: typeof raw.categoryId === "string" && raw.categoryId ? raw.categoryId : "28",
+    playlistId: typeof raw.playlistId === "string" ? raw.playlistId : "",
+  };
+}
 
 /** Minimal KEY=VALUE .env parser: comments, blank lines, optional `export`, single/double quotes. */
 export function parseEnvFile(text) {
@@ -55,16 +69,18 @@ export function getConfig() {
   for (const [k, v] of Object.entries(process.env)) {
     if (v !== undefined && k.startsWith("YOUTUBE_")) env[k] = v;
   }
+  const channel = loadChannelConfig();
   const port = Number(env.YOUTUBE_OAUTH_PORT || 80);
   return {
     env,
     envFile: ENV_FILE,
+    channel,
     clientId: env.YOUTUBE_CLIENT_ID || "",
     clientSecret: env.YOUTUBE_CLIENT_SECRET || "",
     refreshToken: env.YOUTUBE_REFRESH_TOKEN || "",
     tokenUri: env.YOUTUBE_TOKEN_URI || "https://oauth2.googleapis.com/token",
-    playlistId: env.YOUTUBE_PLAYLIST_ID || "",
-    categoryId: env.YOUTUBE_CATEGORY_ID || "28", // Наука и техника
+    playlistId: env.YOUTUBE_PLAYLIST_ID || channel.playlistId || "",
+    categoryId: env.YOUTUBE_CATEGORY_ID || channel.categoryId || "28",
     language: env.YOUTUBE_LANGUAGE || "ru",
     privacy: env.YOUTUBE_PRIVACY || "private",
     captionName: env.YOUTUBE_CAPTION_NAME || "Русский",
