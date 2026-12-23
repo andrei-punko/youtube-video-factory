@@ -186,45 +186,128 @@ export function spreadWords(text: string, durationMs: number): WordTiming[] {
   });
 }
 
-const CARDINAL_ONES = [
-  "ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять",
-  "десять", "одиннадцать", "двенадцать", "тринадцать", "четырнадцать", "пятнадцать",
-  "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать",
-];
-const CARDINAL_TENS = ["", "", "двадцать", "тридцать", "сорок", "пятьдесят", "шестьдесят", "семьдесят", "восемьдесят", "девяносто"];
-const DATIVE: Record<number, string> = {
-  0: "нулЮ", 1: "одному", 2: "двум", 3: "трём", 4: "четырём", 5: "пяти", 6: "шести", 7: "семи", 8: "восьми",
-  9: "девяти", 10: "десяти", 11: "одиннадцати", 12: "двенадцати", 15: "пятнадцати", 21: "двадцати одному", 50: "пятидесяти",
+type NumForm = "nom" | "gen" | "dat";
+
+const UNITS: Record<NumForm, string[]> = {
+  nom: ["", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"],
+  gen: ["", "одного", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
+  dat: ["", "одному", "двум", "трём", "четырём", "пяти", "шести", "семи", "восьми", "девяти"],
+};
+const UNITS_FEM: Record<NumForm, string[]> = {
+  nom: ["", "одна", "две", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"],
+  gen: ["", "одной", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
+  dat: ["", "одной", "двум", "трём", "четырём", "пяти", "шести", "семи", "восьми", "девяти"],
+};
+const TEENS: Record<NumForm, string[]> = {
+  nom: [
+    "десять", "одиннадцать", "двенадцать", "тринадцать", "четырнадцать", "пятнадцать",
+    "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать",
+  ],
+  gen: [
+    "десяти", "одиннадцати", "двенадцати", "тринадцати", "четырнадцати", "пятнадцати",
+    "шестнадцати", "семнадцати", "восемнадцати", "девятнадцати",
+  ],
+  dat: [
+    "десяти", "одиннадцати", "двенадцати", "тринадцати", "четырнадцати", "пятнадцати",
+    "шестнадцати", "семнадцати", "восемнадцати", "девятнадцати",
+  ],
+};
+const TENS: Record<NumForm, string[]> = {
+  nom: ["", "", "двадцать", "тридцать", "сорок", "пятьдесят", "шестьдесят", "семьдесят", "восемьдесят", "девяносто"],
+  gen: ["", "", "двадцати", "тридцати", "сорока", "пятидесяти", "шестидесяти", "семидесяти", "восьмидесяти", "девяноста"],
+  dat: ["", "", "двадцати", "тридцати", "сорока", "пятидесяти", "шестидесяти", "семидесяти", "восьмидесяти", "девяноста"],
+};
+const HUNDREDS: Record<NumForm, string[]> = {
+  nom: ["", "сто", "двести", "триста", "четыреста", "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот"],
+  gen: ["", "ста", "двухсот", "трёхсот", "четырёхсот", "пятисот", "шестисот", "семисот", "восьмисот", "девятисот"],
+  dat: ["", "ста", "двумстам", "трёмстам", "четырёмстам", "пятистам", "шестистам", "семистам", "восьмистам", "девятистам"],
 };
 
-const CARDINAL_HUNDREDS = ["", "сто", "двести", "триста", "четыреста", "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот"];
-
-function under1000(n: number): string {
-  if (n < 20) return CARDINAL_ONES[n];
-  if (n < 100) return CARDINAL_TENS[Math.floor(n / 10)] + (n % 10 ? " " + CARDINAL_ONES[n % 10] : "");
-  const h = Math.floor(n / 100);
+function under1000(n: number, form: NumForm, feminine = false): string {
+  const units = feminine ? UNITS_FEM : UNITS;
+  if (n < 10) return units[form][n];
+  if (n < 20) return TEENS[form][n - 10];
+  if (n < 100) {
+    const tens = TENS[form][Math.floor(n / 10)];
+    return n % 10 ? `${tens} ${units[form][n % 10]}` : tens;
+  }
+  const h = HUNDREDS[form][Math.floor(n / 100)];
   const rem = n % 100;
-  return CARDINAL_HUNDREDS[h] + (rem ? " " + (rem < 20 ? CARDINAL_ONES[rem] : CARDINAL_TENS[Math.floor(rem / 10)] + (rem % 10 ? " " + CARDINAL_ONES[rem % 10] : "")) : "");
+  if (!rem) return h;
+  return `${h} ${rem < 10 ? units[form][rem] : rem < 20 ? TEENS[form][rem - 10] : under1000(rem, form, feminine)}`;
+}
+
+function pluralIndex(n: number): 0 | 1 | 2 {
+  const last2 = n % 100;
+  const last1 = n % 10;
+  if (last1 === 1 && last2 !== 11) return 0;
+  if (last1 >= 2 && last1 <= 4 && (last2 < 12 || last2 > 14)) return 1;
+  return 2;
+}
+
+const SCALES: { value: number; feminine: boolean; forms: Record<NumForm, [string, string, string]> }[] = [
+  {
+    value: 1_000_000_000,
+    feminine: false,
+    forms: {
+      nom: ["миллиард", "миллиарда", "миллиардов"],
+      gen: ["миллиарда", "миллиардов", "миллиардов"],
+      dat: ["миллиарду", "миллиардам", "миллиардам"],
+    },
+  },
+  {
+    value: 1_000_000,
+    feminine: false,
+    forms: {
+      nom: ["миллион", "миллиона", "миллионов"],
+      gen: ["миллиона", "миллионов", "миллионов"],
+      dat: ["миллиону", "миллионам", "миллионам"],
+    },
+  },
+  {
+    value: 1000,
+    feminine: true,
+    forms: {
+      nom: ["тысяча", "тысячи", "тысяч"],
+      gen: ["тысячи", "тысяч", "тысяч"],
+      dat: ["тысяче", "тысячам", "тысячам"],
+    },
+  },
+];
+
+function declineRu(n: number, form: NumForm): string {
+  if (n === 0) return form === "nom" ? "ноль" : form === "gen" ? "нулЯ" : "нулЮ";
+  if (n >= 1_000_000_000_000) return String(n);
+  const parts: string[] = [];
+  let rest = n;
+  for (const scale of SCALES) {
+    const k = Math.floor(rest / scale.value);
+    if (!k) continue;
+    rest %= scale.value;
+    parts.push(`${under1000(k, form, scale.feminine)} ${scale.forms[form][pluralIndex(k)]}`);
+  }
+  if (rest) parts.push(under1000(rest, form));
+  return parts.join(" ");
 }
 
 function cardinalRu(n: number): string {
-  if (n < 1000) return under1000(n);
-  if (n < 1_000_000) {
-    const th = Math.floor(n / 1000);
-    const rem = n % 1000;
-    const last2 = th % 100;
-    const last1 = th % 10;
-    const suffix = (last2 >= 11 && last2 <= 14) || last1 === 0 || last1 >= 5 ? "тысяч" : last1 === 1 ? "тысяча" : "тысячи";
-    let thWords = th === 1 ? "одна" : th === 2 ? "две" : cardinalRu(th);
-    if (th > 2 && last1 === 1 && last2 !== 11) thWords = thWords.replace(/один$/, "одна");
-    if (th > 2 && last1 === 2 && last2 !== 12) thWords = thWords.replace(/два$/, "две");
-    return thWords + " " + suffix + (rem ? " " + under1000(rem) : "");
-  }
-  return String(n);
+  return declineRu(n, "nom");
 }
 
 function dativeRu(n: number): string {
-  return DATIVE[n] ?? cardinalRu(n);
+  return declineRu(n, "dat");
+}
+
+function genitiveRu(n: number): string {
+  return declineRu(n, "gen");
+}
+
+function genitiveAfterIz(n: number): string {
+  if (n === 1000 || n === 1_000_000 || n === 1_000_000_000) {
+    // «из тысячи», «из миллиона», «из миллиарда» — drop the leading «одной/одного».
+    return genitiveRu(n).replace(/^(одной|одного) /, "");
+  }
+  return genitiveRu(n);
 }
 
 /**
@@ -233,18 +316,13 @@ function dativeRu(n: number): string {
  */
 export function ttsNormalizeNumbers(text: string): string {
   let s = text;
-  s = s.replace(/из 1000000000 (элементов|чисел|значений)/g, "из миллиарда $1");
-  // genitive after «из» for round thousands; dative after «около»; dative after «равен/равно»
+  // Genitive after «из»; genitive after «около»; dative after «равен/равно».
   s = s.replace(/из (\d+) (элементов|чисел|значений)/g, (_m, d: string, noun: string) => {
-    const n = Number(d);
-    if (n === 1000) return "из тысячи " + noun;
-    if (n === 10000) return "из десяти тысяч " + noun;
-    if (n === 100000) return "из ста тысяч " + noun;
-    return "из " + cardinalRu(n) + " " + noun;
+    return `из ${genitiveAfterIz(Number(d))} ${noun}`;
   });
-  s = s.replace(/около (\d+)/g, (_m, d: string) => "около " + dativeRu(Number(d)));
-  s = s.replace(/равен (\d+)/g, (_m, d: string) => "равен " + dativeRu(Number(d)));
-  s = s.replace(/равно (\d+)/g, (_m, d: string) => "равно " + dativeRu(Number(d)));
+  s = s.replace(/около (\d+)/g, (_m, d: string) => `около ${genitiveRu(Number(d))}`);
+  s = s.replace(/равен (\d+)/g, (_m, d: string) => `равен ${dativeRu(Number(d))}`);
+  s = s.replace(/равно (\d+)/g, (_m, d: string) => `равно ${dativeRu(Number(d))}`);
   // Do not touch digits glued to Latin letters (e.g. "A1b2b1a") — those tokens are read as characters.
   s = s.replace(/(?<![A-Za-z0-9])\d+(?![A-Za-z0-9])/g, (d) => cardinalRu(Number(d)));
   return s;

@@ -23,6 +23,8 @@ import torch
 
 from silero import silero_tts
 
+from tts_numbers import cardinal, dative, genitive, genitive_after_iz
+
 sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -73,18 +75,6 @@ def fix_overrides(marked: str) -> str:
 
 
 # ---------- normalization for Silero v5: it drops bare digits and mangles Latin words ----------
-
-CARDINAL = {
-    0: "ноль", 1: "один", 2: "два", 3: "три", 4: "четыре", 5: "пять", 6: "шесть", 7: "семь", 8: "восемь",
-    9: "девять", 10: "десять", 11: "одиннадцать", 12: "двенадцать", 13: "тринадцать", 14: "четырнадцать",
-    15: "пятнадцать", 16: "шестнадцать", 17: "семнадцать", 18: "восемнадцать", 19: "девятнадцать",
-    20: "двадцать", 30: "тридцать", 40: "сорок", 50: "пятьдесят", 100: "сто",
-}
-DATIVE = {
-    0: "нулю", 1: "одному", 2: "двум", 3: "трём", 4: "четырём", 5: "пяти", 6: "шести", 7: "семи",
-    8: "восьми", 9: "девяти", 10: "десяти", 11: "одиннадцати", 12: "двенадцати", 15: "пятнадцати",
-    21: "двадцати одному", 50: "пятидесяти",
-}
 
 LATIN_MAP = [
     (r"исключение\s+IllegalArgumentException", "исключение о недопустимом аргументе"),
@@ -173,14 +163,6 @@ LATIN_MAP = [
 ]
 
 
-def cardinal(n: int) -> str:
-    if n in CARDINAL:
-        return CARDINAL[n]
-    if 20 < n < 100:
-        return f"{CARDINAL[n // 10 * 10]} {CARDINAL[n % 10]}"
-    return " ".join(CARDINAL.get(int(d), d) for d in str(n))
-
-
 def normalize_for_silero(text: str) -> str:
     s = text
     for pat, rep in LATIN_MAP:
@@ -188,10 +170,10 @@ def normalize_for_silero(text: str) -> str:
     # «стек» and its declensions: hard т + stress on э (стэк, стэка, стэком, ...)
     s = re.sub(r"(?<![А-Яа-яЁё])([сС])тек(а|у|ом|е|и|ов|ам|ами|ах)?(?![А-Яа-яЁё])", r"\1тэк\2", s)
     # phrase-level grammar first
-    s = re.sub(r"\bиз\s+10000\s+элементов\b", "из десяти тысяч элементов", s)
-    s = re.sub(r"\bоколо\s+50\s+миллионов\b", "около пятидесяти миллионов", s)
-    s = re.sub(r"\bравен\s+(\d+)", lambda m: "равен " + DATIVE.get(int(m.group(1)), cardinal(int(m.group(1)))), s)
-    s = re.sub(r"\bравно\s+(\d+)", lambda m: "равно " + DATIVE.get(int(m.group(1)), cardinal(int(m.group(1)))), s)
+    s = re.sub(r"\bиз\s+(\d+)\s+(элементов|чисел|значений)\b", lambda m: f"из {genitive_after_iz(int(m.group(1)))} {m.group(2)}", s)
+    s = re.sub(r"\bоколо\s+(\d+)", lambda m: "около " + genitive(int(m.group(1))), s)
+    s = re.sub(r"\bравен\s+(\d+)", lambda m: "равен " + dative(int(m.group(1))), s)
+    s = re.sub(r"\bравно\s+(\d+)", lambda m: "равно " + dative(int(m.group(1))), s)
     # remaining numbers: nominative cardinal (lists, indices, counts)
     s = re.sub(r"\d+", lambda m: cardinal(int(m.group(0))), s)
     return s

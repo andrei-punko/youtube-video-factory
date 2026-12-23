@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from align_utils import monotonic, norm_tokens, resolve_device, wer  # noqa: E402
+from tts_numbers import cardinal, dative, genitive, genitive_after_iz  # noqa: E402
 from tts_utils import boundary_guard_text, group_batches, guarded_cut_bounds, safe_id, silence_boundary_offset  # noqa: E402
 
 
@@ -70,6 +71,26 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(norm_tokens("Ёлка, Test!"), ["елка", "test"])
         self.assertEqual(wer("a b", "a b"), 0.0)
         self.assertEqual(wer("a b c", "a x c"), 0.333)
+
+    def test_tts_numbers(self):
+        for n in range(0, 121):
+            self.assertTrue(cardinal(n), n)
+        self.assertEqual(cardinal(65), "шестьдесят пять")
+        self.assertEqual(cardinal(100), "сто")
+        self.assertEqual(cardinal(1234), "одна тысяча двести тридцать четыре")
+        self.assertEqual(cardinal(1000000), "один миллион")
+        self.assertEqual(cardinal(2500), "две тысячи пятьсот")
+        self.assertEqual(cardinal(2000000), "два миллиона")
+        self.assertEqual(dative(13), "тринадцати")
+        self.assertEqual(dative(20), "двадцати")
+        self.assertEqual(dative(21), "двадцати одному")
+        self.assertEqual(dative(0), "нулЮ")
+        self.assertEqual(genitive(3), "трёх")
+        self.assertEqual(genitive(2), "двух")
+        self.assertEqual(genitive(50), "пятидесяти")
+        self.assertEqual(genitive(0), "нулЯ")
+        self.assertEqual(genitive_after_iz(1000), "тысячи")
+        self.assertEqual(genitive_after_iz(10000), "десяти тысяч")
 
     def test_monotonic(self):
         words = [

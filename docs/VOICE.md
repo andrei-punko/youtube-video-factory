@@ -131,7 +131,7 @@ For project videos (for example, `content/project-overview`), the dictionary als
 | `Google Cloud` / `GitHub` / `RTX` / `Full HD` | `Гугл клауд` / `ГитхАб` / `эр ти икс` / `фул эйч ди` |
 | `WAV` / `MP3` / `SRT` / `JSON` / `GPU` / `CPU` | `вэйв` / `эм пэ три` / `эс эр ти` / `джейсон` / `гэ пэ у` / `цэ пэ у` |
 
-**Numbers** are written as words with the correct gender and case: «запоминаем 2» → «запоминаем два» (not «две»), «равен 9» → «равен девяти», «равно 3» → «равно трём», «10000» → «десяти тысяч», «около 50» → «около пятидесяти», «массив 3, 2, 4» → «массив три, два, четыре».
+**Numbers** are written as words with the correct gender and case: «запоминаем 2» → «запоминаем два» (not «две»), «равен 9» → «равен девяти», «равен 13» → «равен тринадцати», «равно 3» → «равно трём», «из 10000 элементов» → «из десяти тысяч элементов», «около 3» → «около трёх», «около 50» → «около пятидесяти», «массив 3, 2, 4» → «массив три, два, четыре».
 
 The audio cache key is computed from normalized text, so after changing the dictionary only affected segments are resynthesized. For Silero, the worker additionally transliterates Latin words (`Two Sum` → «Ту Сам», `HashMap` → «хэш-мапу», `i` → «ай») and places accents: `т+эсты`, `+индэкс`, `уж+е`.
 

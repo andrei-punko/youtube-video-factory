@@ -21,9 +21,20 @@ test("ttsPronounce applies pronunciation dictionary", () => {
 
 test("ttsNormalizeNumbers handles grammar-sensitive numbers", () => {
   assert.equal(ttsNormalizeNumbers("из 1000 элементов"), "из тысячи элементов");
+  assert.equal(ttsNormalizeNumbers("из 10000 элементов"), "из десяти тысяч элементов");
+  assert.equal(ttsNormalizeNumbers("около 3"), "около трёх");
+  assert.equal(ttsNormalizeNumbers("около 2"), "около двух");
+  assert.equal(ttsNormalizeNumbers("около 50"), "около пятидесяти");
+  assert.equal(ttsNormalizeNumbers("равен 13"), "равен тринадцати");
+  assert.equal(ttsNormalizeNumbers("равен 20"), "равен двадцати");
+  assert.equal(ttsNormalizeNumbers("равен 21"), "равен двадцати одному");
+  assert.equal(ttsNormalizeNumbers("равно 3"), "равно трём");
   assert.equal(ttsNormalizeNumbers("равен 9"), "равен девяти");
   assert.equal(ttsNormalizeNumbers("равен 0"), "равен нулЮ");
   assert.equal(ttsNormalizeNumbers("2"), "два");
+  assert.equal(ttsNormalizeNumbers("1000000"), "один миллион");
+  assert.equal(ttsNormalizeNumbers("2500"), "две тысячи пятьсот");
+  assert.equal(ttsNormalizeNumbers("2000000"), "два миллиона");
 });
 
 test("ttsPronounce stresses oblique forms of ноль", () => {
