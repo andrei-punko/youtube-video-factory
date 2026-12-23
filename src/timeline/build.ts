@@ -183,17 +183,32 @@ function parseGradleFailures(validation: ValidationResult): GradleFailure[] {
   return failures;
 }
 
+function terminalMethodName(name: string): string {
+  return name.includes("(") || name.includes("[") ? name : `${name}()`;
+}
+
 /** Gradle-style console lines derived from the real validation.json run (the test harness itself is Maven/JUnit). */
-function autoTerminalLines(phase: "red" | "green", validation: ValidationResult): TerminalLineT[] {
-  const tests = parseGradleFailures(validation);
+export function autoTerminalLines(phase: "red" | "green", validation: ValidationResult): TerminalLineT[] {
   if (phase === "green") {
     const s = validation.green.summary!;
     const passed = Math.max(0, s.run - s.skipped);
     const lines: TerminalLineT[] = [{ text: "> Task :test", tone: "cyan" }];
-    if (tests.length === s.run) {
-      for (const t of tests) lines.push({ text: `${t.className} > ${t.method}() PASSED`, tone: "green" });
+    const greenTests = validation.green.tests;
+    if (greenTests?.length) {
+      for (const t of greenTests) {
+        if (t.status === "skipped") continue;
+        const ok = t.status === "passed";
+        lines.push({ text: `${t.className} > ${terminalMethodName(t.name)} ${ok ? "PASSED" : "FAILED"}`, tone: ok ? "green" : "red" });
+        if (!ok && t.message) lines.push({ text: `    ${cleanJavaMessage(t.message)}`, tone: "red" });
+      }
     } else {
-      lines.push({ text: `${validation.testClass ?? "SolutionTest"} > tests PASSED`, tone: "green" });
+      // Older validation.json without per-test results: parse RED stdout failures as the test list.
+      const tests = parseGradleFailures(validation);
+      if (tests.length === s.run) {
+        for (const t of tests) lines.push({ text: `${t.className} > ${t.method}() PASSED`, tone: "green" });
+      } else {
+        lines.push({ text: `${validation.testClass ?? "SolutionTest"} > tests PASSED`, tone: "green" });
+      }
     }
     lines.push({ text: `${s.run} tests completed, ${passed} passed${s.skipped ? `, ${s.skipped} skipped` : ""}`, tone: "bold" });
     lines.push({ text: "BUILD SUCCESSFUL", tone: "green" });
@@ -202,14 +217,24 @@ function autoTerminalLines(phase: "red" | "green", validation: ValidationResult)
   const s = validation.red.summary!;
   const failed = s.failures + s.errors;
   const lines: TerminalLineT[] = [{ text: "> Task :test FAILED", tone: "red" }];
-  if (tests.length) {
-    for (const t of tests) {
-      lines.push({ text: `${t.className} > ${t.method}() FAILED`, tone: "red" });
-      lines.push({ text: `    ${t.error}`, tone: "red" });
+  const redTests = validation.red.tests;
+  if (redTests?.length) {
+    for (const t of redTests) {
+      if (t.status !== "failed" && t.status !== "error") continue;
+      lines.push({ text: `${t.className} > ${terminalMethodName(t.name)} FAILED`, tone: "red" });
+      if (t.message) lines.push({ text: `    ${cleanJavaMessage(t.message)}`, tone: "red" });
     }
   } else {
-    lines.push({ text: `${validation.testClass ?? "SolutionTest"} > tests FAILED`, tone: "red" });
-    lines.push({ text: "    UnsupportedOperationException: not implemented yet", tone: "red" });
+    const tests = parseGradleFailures(validation);
+    if (tests.length) {
+      for (const t of tests) {
+        lines.push({ text: `${t.className} > ${t.method}() FAILED`, tone: "red" });
+        lines.push({ text: `    ${t.error}`, tone: "red" });
+      }
+    } else {
+      // Do not invent an exception line: without per-test data only the summary is known.
+      lines.push({ text: `${validation.testClass ?? "SolutionTest"} > tests FAILED`, tone: "red" });
+    }
   }
   lines.push({ text: `${s.run} tests completed, ${failed} failed`, tone: "bold" });
   lines.push({ text: "BUILD FAILED", tone: "red" });

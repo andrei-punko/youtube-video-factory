@@ -104,7 +104,7 @@ Scene types:
 
 All visual elements reference segment ids through `atSegment`; `check` catches broken references, duplicate ids, and gaps in code blocks.
 
-RED/GREEN terminal scenes do not store invented test results: with `"auto": "red" | "green"`, lines are built from the real `validation.json` (test counts, failed method names, exception lines, `BUILD SUCCESS`/`BUILD FAILED`). The console look is Gradle-style (`> Task :test`, `SolutionTest > method() FAILED`, `command` shown as `gradle test --tests SolutionTest`), while the test harness itself is Maven/JUnit; no build duration is shown.
+RED/GREEN terminal scenes do not store invented test results: with `"auto": "red" | "green"`, lines are built from the real `validation.json` (test counts, failed method names, exception lines, `BUILD SUCCESS`/`BUILD FAILED`). Per-test results are parsed from Maven Surefire XML (`target/surefire-reports/TEST-*.xml`) into `red.tests`/`green.tests`; older `validation.json` files without that field fall back to parsing the Maven stdout. The console look is Gradle-style (`> Task :test`, `SolutionTest > method() FAILED`, `command` shown as `gradle test --tests SolutionTest`), while the test harness itself is Maven/JUnit; no build duration is shown.
 
 ## Project videos
 

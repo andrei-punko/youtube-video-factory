@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { ProblemJson } from "../schemas.js";
@@ -8,6 +8,13 @@ import { javaStubFromSnippet } from "../fetch/leetcode.js";
 import { slugPaths, writeFileAtomic } from "../paths.js";
 
 export type TestSummary = { run: number; failures: number; errors: number; skipped: number };
+export type TestCaseResult = {
+  name: string;
+  className: string;
+  status: "passed" | "failed" | "error" | "skipped";
+  message?: string;
+  timeMs?: number;
+};
 export type PhaseResult = {
   exitCode: number;
   summary: TestSummary | null;
@@ -15,6 +22,8 @@ export type PhaseResult = {
   output: string;
   /** Output lines worth showing in the video terminal. */
   keyLines: string[];
+  /** Per-test results parsed from target/surefire-reports/TEST-*.xml (absent in older validation.json). */
+  tests?: TestCaseResult[];
 };
 export type ValidationResult = {
   slug: string;
@@ -74,6 +83,76 @@ function stripAnsi(s: string): string {
   return s.replace(/\x1b\[[0-9;]*m/g, "");
 }
 
+function decodeXml(s: string): string {
+  return s
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function parseXmlAttrs(source: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  const re = /([\w:.-]+)\s*=\s*"([^"]*)"/g;
+  for (const m of source.matchAll(re)) attrs[m[1]] = decodeXml(m[2]);
+  return attrs;
+}
+
+/** Parse Surefire XML (`TEST-*.xml`) into per-test results. Pure function for tests. */
+export function parseSurefireXml(xml: string): TestCaseResult[] {
+  const tests: TestCaseResult[] = [];
+  const testcaseRe = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
+  for (const m of xml.matchAll(testcaseRe)) {
+    const attrs = parseXmlAttrs(m[1]);
+    const body = m[2] ?? "";
+    const timeMs = attrs.time !== undefined && Number.isFinite(Number(attrs.time)) ? Math.round(Number(attrs.time) * 1000) : undefined;
+    let status: TestCaseResult["status"] = "passed";
+    let message: string | undefined;
+    const problem = /<(failure|error|skipped)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/.exec(body);
+    if (problem) {
+      const kind = problem[1];
+      const problemAttrs = parseXmlAttrs(problem[2]);
+      status = kind === "skipped" ? "skipped" : kind === "failure" ? "failed" : "error";
+      const bodyMessage =
+        (problem[3] ?? "")
+          .replace(/<[^>]+>/g, " ")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .find(Boolean) || "";
+      const rawMessage = problemAttrs.message || bodyMessage;
+      const typeName = problemAttrs.type;
+      const combined = rawMessage && typeName && !rawMessage.includes(typeName) ? `${typeName}: ${rawMessage}` : rawMessage;
+      if (combined) message = combined.slice(0, 500);
+    }
+    const result: TestCaseResult = {
+      name: attrs.name ?? "",
+      className: attrs.classname ?? "",
+      status,
+      ...(message ? { message } : {}),
+      ...(timeMs !== undefined ? { timeMs } : {}),
+    };
+    tests.push(result);
+  }
+  return tests;
+}
+
+function readSurefireReports(workDir: string): TestCaseResult[] {
+  const reportsDir = path.join(workDir, "target", "surefire-reports");
+  if (!existsSync(reportsDir)) return [];
+  const tests: TestCaseResult[] = [];
+  for (const file of readdirSync(reportsDir).filter((f) => /^TEST-.*\.xml$/.test(f)).sort()) {
+    try {
+      tests.push(...parseSurefireXml(readFileSync(path.join(reportsDir, file), "utf8")));
+    } catch {
+      // Corrupt or incomplete report: fall back to stdout parsing in buildTimeline.
+    }
+  }
+  return tests;
+}
+
 function parseSummary(output: string): TestSummary | null {
   const re = /Tests run:\s*(\d+),\s*Failures:\s*(\d+),\s*Errors:\s*(\d+),\s*Skipped:\s*(\d+)/g;
   let last: TestSummary | null = null;
@@ -123,11 +202,13 @@ function runMaven(workDir: string, jdkHome: string, testClass: string): PhaseRes
   });
   const raw = `${res.stdout ?? ""}${res.stderr ?? ""}`;
   const output = stripAnsi(raw).replace(/\r\n/g, "\n");
+  const tests = readSurefireReports(workDir);
   return {
     exitCode: res.status ?? -1,
     summary: parseSummary(output),
     output,
     keyLines: pickKeyLines(output, (res.status ?? 1) === 0 ? "green" : "red"),
+    ...(tests.length ? { tests } : {}),
   };
 }
 
