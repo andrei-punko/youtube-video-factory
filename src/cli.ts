@@ -2,10 +2,10 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, renameSync } from "node:fs";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import type { VideoProps } from "../remotion/types.js";
 import { loadScript } from "./content/script.js";
 import { saveProblem } from "./fetch/leetcode.js";
 import { writePackageExtras } from "./package.js";
+import { parseVideoProps } from "./props-schema.js";
 import { acquireSlugLock, assertSlug, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "./paths.js";
 import { buildTimeline, toSrt, writeTimelineArtifacts } from "./timeline/build.js";
 import { validateJava } from "./validate/java.js";
@@ -166,7 +166,7 @@ function renderVideoFile(opts: { propsPath: string; output: string; concurrency?
 }
 
 async function renderThumbnail(propsPath: string, outDir: string, publicDir?: string): Promise<void> {
-  const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+  const props = parseVideoProps(JSON.parse(await readFile(propsPath, "utf8")), propsPath);
   const title = props.scenes[0];
   const frame = title.startFrame + Math.floor(title.durationFrames * 0.5);
   console.log(`[thumbnail] frame ${frame}`);
@@ -446,7 +446,7 @@ async function main() {
         return;
       }
       const output = path.join(outDir, "video.mp4");
-      const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+      const props = parseVideoProps(JSON.parse(await readFile(propsPath, "utf8")), propsPath);
       const { remotionMs, post } = await renderFullVideo({
         slug,
         outDir,

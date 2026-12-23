@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadScript } from "../src/content/script.js";
+import { parseVideoProps } from "../src/props-schema.js";
 import { buildTimeline } from "../src/timeline/build.js";
 import { collectSegments, spreadWords } from "../src/voice/tts.js";
 
@@ -49,6 +50,7 @@ async function main(): Promise<void> {
       const manifestPath = path.join(work, `${slug}-manifest.json`);
       writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
       const result = await buildTimeline({ slug, manifestPath });
+      parseVideoProps(result.props, `${slug} timeline`);
       const propsPath = path.join(work, `${slug}-props.json`);
       writeFileSync(propsPath, JSON.stringify(result.props), "utf8");
       for (const scene of result.props.scenes) {

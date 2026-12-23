@@ -1,7 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { VideoProps } from "../remotion/types.js";
 import { slugPaths, writeFileAtomic } from "./paths.js";
+import { parseVideoProps } from "./props-schema.js";
 
 const CHAPTER_TITLES: Record<string, string> = {
   title: "Введение",
@@ -28,7 +28,7 @@ export async function writePackageExtras(opts: { slug: string; propsPath?: strin
   const paths = slugPaths(opts.slug, { outDir: opts.outDir });
   const propsPath = opts.propsPath ?? paths.propsPath;
   const outDir = paths.outDir;
-  const props = JSON.parse(await readFile(propsPath, "utf8")) as VideoProps;
+  const props = parseVideoProps(JSON.parse(await readFile(propsPath, "utf8")), propsPath);
   await mkdir(outDir, { recursive: true });
 
   const chapters = props.scenes.map((s) => `${mmss(s.startFrame, props.fps)} — ${CHAPTER_TITLES[s.id] ?? s.sectionLabel}`).join("\n");
