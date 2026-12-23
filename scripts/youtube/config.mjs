@@ -90,7 +90,7 @@ export function assertAuth(cfg) {
 /** Exchanges the refresh token for a short-lived access token. The OAuth token endpoint does not count against API quota. */
 export async function getAccessToken(cfg) {
   assertAuth(cfg);
-  const res = await fetch(cfg.tokenUri, {
+  const res = await fetchRetry(cfg.tokenUri, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -110,13 +110,43 @@ export async function getAccessToken(cfg) {
   return body.access_token;
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * fetch with a per-request timeout and exponential-backoff retries for network errors, 429 and 5xx.
+ * Non-retryable statuses (including the resumable-upload 308) are returned to the caller as-is.
+ */
+export async function fetchRetry(url, init = {}, opts = {}) {
+  const retries = opts.retries ?? 3;
+  const timeoutMs = opts.timeoutMs ?? 60_000;
+  const backoffMs = opts.backoffMs ?? 1000;
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+        await sleep(backoffMs * 2 ** attempt);
+        continue;
+      }
+      return res;
+    } catch (e) {
+      lastErr = e;
+      if (attempt >= retries) break;
+      await sleep(backoffMs * 2 ** attempt);
+    }
+  }
+  throw lastErr;
+}
+
 /** Authenticated GET with query params; throws on non-2xx. */
 export async function apiGet(url, params, token) {
   const u = new URL(url);
   for (const [k, v] of Object.entries(params || {})) {
     if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
   }
-  const res = await fetch(u, { headers: { authorization: "Bearer " + token } });
+  const res = await fetchRetry(u, { headers: { authorization: "Bearer " + token } });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error("HTTP " + res.status + ": " + JSON.stringify(body.error || body).slice(0, 500));

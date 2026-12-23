@@ -10,7 +10,7 @@
 // Quota: videos.delete 50; cleanup scans playlists (~1 unit per request), playlistItems.delete 50 each.
 // See docs/YOUTUBE.md.
 
-import { getConfig, getAccessToken, apiGet } from "./config.mjs";
+import { getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
 function parseCli(argv) {
   const flags = new Map();
@@ -67,7 +67,7 @@ async function main() {
   console.log("PLAN: delete video" + (v ? "" : " (skip, already gone)") + " and remove its «Deleted video» placeholders from playlists.");
 
   if (v) {
-    const res = await fetch("https://www.googleapis.com/youtube/v3/videos?id=" + encodeURIComponent(videoId), {
+    const res = await fetchRetry("https://www.googleapis.com/youtube/v3/videos?id=" + encodeURIComponent(videoId), {
       method: "DELETE",
       headers: { authorization: "Bearer " + token },
     });
@@ -96,7 +96,7 @@ async function main() {
     });
     const dead = items.filter((it) => it.contentDetails.videoId === videoId);
     for (const d of dead) {
-      const r = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?id=" + encodeURIComponent(d.id), {
+      const r = await fetchRetry("https://www.googleapis.com/youtube/v3/playlistItems?id=" + encodeURIComponent(d.id), {
         method: "DELETE",
         headers: { authorization: "Bearer " + token },
       });

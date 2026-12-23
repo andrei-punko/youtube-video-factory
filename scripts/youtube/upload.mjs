@@ -23,9 +23,96 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { REPO_ROOT, SUPPORT_BLOCK, SUPPORT_MARKER, getConfig, getAccessToken, apiGet } from "./config.mjs";
+import { REPO_ROOT, SUPPORT_BLOCK, SUPPORT_MARKER, getConfig, getAccessToken, apiGet, fetchRetry } from "./config.mjs";
 
 const LOG_FILE = path.join(REPO_ROOT, "logs", "youtube-uploads.csv");
+const SESSION_LOG = path.join(REPO_ROOT, "logs", "youtube-upload-sessions.log");
+const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
+
+function logUploadSession(slug, file, location, size) {
+  try {
+    fs.mkdirSync(path.dirname(SESSION_LOG), { recursive: true });
+    fs.appendFileSync(
+      SESSION_LOG,
+      JSON.stringify({ time: new Date().toISOString(), slug, file, size, sessionUri: location }) + "\n"
+    );
+  } catch (e) {
+    console.warn("WARN: could not write upload session log:", e.message);
+  }
+}
+
+/**
+ * Chunked resumable upload: sends 8 MiB ranges, follows 308 Resume Incomplete / Range headers, and
+ * retries transient errors without re-reading the whole file into memory.
+ */
+async function uploadVideoResumable(token, videoFile, snippet, privacy, slug) {
+  const size = fs.statSync(videoFile).size;
+  const init = await fetchRetry(
+    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + token,
+        "content-type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Length": String(size),
+        "X-Upload-Content-Type": "video/mp4",
+      },
+      body: JSON.stringify({ snippet, status: { privacyStatus: privacy, selfDeclaredMadeForKids: false } }),
+    }
+  );
+  if (!init.ok) {
+    const body = await init.json().catch(() => ({}));
+    throw new Error("videos.insert init HTTP " + init.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+  }
+  const location = init.headers.get("location");
+  if (!location) throw new Error("videos.insert: no resumable upload Location header");
+  logUploadSession(slug, videoFile, location, size);
+
+  const fd = fs.openSync(videoFile, "r");
+  try {
+    let offset = 0;
+    while (offset < size) {
+      const length = Math.min(UPLOAD_CHUNK_BYTES, size - offset);
+      const buf = Buffer.allocUnsafe(length);
+      fs.readSync(fd, buf, 0, length, offset);
+      const end = offset + length - 1;
+      console.log(`uploading bytes ${offset}-${end}/${size}...`);
+      try {
+        const put = await fetchRetry(
+          location,
+          {
+            method: "PUT",
+            headers: {
+              "content-type": "video/mp4",
+              "content-length": String(length),
+              "content-range": `bytes ${offset}-${end}/${size}`,
+            },
+            body: buf,
+          },
+          { timeoutMs: 300_000 }
+        );
+        if (put.status === 308) {
+          const range = put.headers.get("range");
+          const m = range ? /bytes=(\d+)-(\d+)/.exec(range) : null;
+          offset = m ? Number(m[2]) + 1 : end + 1;
+          continue;
+        }
+        const body = await put.json().catch(() => ({}));
+        if (!put.ok) {
+          throw new Error("videos.insert upload HTTP " + put.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+        }
+        return body;
+      } catch (e) {
+        // Keep the session URI in the log so an interrupted upload can be resumed after inspecting the log.
+        console.warn("UPLOAD INTERRUPTED at offset", offset, "- session:", location, "-", e.message);
+        throw e;
+      }
+    }
+    throw new Error("videos.insert upload finished without a video resource");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 // Channel convention: support/GitHub block goes before the chapters (or before
 // the hashtags when there are no chapters). Added only if missing.
@@ -90,7 +177,7 @@ function multipartBody(parts) {
 async function insertSnippet(token, id, snippet, privacy) {
   const body = { id, snippet };
   if (privacy) body.status = { privacyStatus: privacy, selfDeclaredMadeForKids: false };
-  const res = await fetch(
+  const res = await fetchRetry(
     "https://www.googleapis.com/youtube/v3/videos?part=" + (privacy ? "snippet,status" : "snippet"),
     {
       method: "PUT",
@@ -117,7 +204,7 @@ async function uploadCaptions(token, videoId, srtFile, language, name, captionId
       body: fs.readFileSync(srtFile),
     },
   ]);
-  const res = await fetch(
+  const res = await fetchRetry(
     "https://www.googleapis.com/upload/youtube/v3/captions?part=snippet&uploadType=multipart",
     {
       method: captionId ? "PUT" : "POST",
@@ -127,7 +214,8 @@ async function uploadCaptions(token, videoId, srtFile, language, name, captionId
         "content-length": String(mp.body.length),
       },
       body: mp.body,
-    }
+    },
+    { timeoutMs: 120_000 }
   );
   const body = await res.json();
   if (!res.ok) {
@@ -140,7 +228,7 @@ async function uploadCaptions(token, videoId, srtFile, language, name, captionId
 }
 
 async function addToPlaylist(token, playlistId, videoId) {
-  const res = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
+  const res = await fetchRetry("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
     body: JSON.stringify({
@@ -273,36 +361,7 @@ async function main() {
       const j = await insertSnippet(token, targetId, snippet, privacyExplicit ? privacy : "");
       console.log("VIDEO UPDATED:", j.id, "| title:", j.snippet && j.snippet.title, "| tags:", ((j.snippet && j.snippet.tags) || []).join(", "));
     } else {
-      const size = fs.statSync(videoFile).size;
-      const init = await fetch(
-        "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-        {
-          method: "POST",
-          headers: {
-            authorization: "Bearer " + token,
-            "content-type": "application/json; charset=UTF-8",
-            "X-Upload-Content-Length": String(size),
-            "X-Upload-Content-Type": "video/mp4",
-          },
-          body: JSON.stringify({ snippet, status: { privacyStatus: privacy, selfDeclaredMadeForKids: false } }),
-        }
-      );
-      if (!init.ok) {
-        const body = await init.json().catch(() => ({}));
-        throw new Error("videos.insert init HTTP " + init.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
-      }
-      const location = init.headers.get("location");
-      if (!location) throw new Error("videos.insert: no resumable upload Location header");
-
-      console.log("uploading", size, "bytes...");
-      const put = await fetch(location, {
-        method: "PUT",
-        headers: { "content-type": "video/mp4", "content-length": String(size) },
-        body: fs.readFileSync(videoFile),
-        duplex: "half",
-      });
-      const body = await put.json().catch(() => ({}));
-      if (!put.ok) throw new Error("videos.insert upload HTTP " + put.status + ": " + JSON.stringify(body.error || body).slice(0, 500));
+      const body = await uploadVideoResumable(token, videoFile, snippet, privacy, slug);
       videoId = body.id;
       row.videoId = videoId;
       console.log("VIDEO UPLOADED:", videoId, "| privacy:", body.status && body.status.privacyStatus, "| uploadStatus:", body.status && body.status.uploadStatus);
@@ -322,13 +381,14 @@ async function main() {
 
     if (!noThumb) {
       const img = fs.readFileSync(thumbFile);
-      const res = await fetch(
+      const res = await fetchRetry(
         "https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=" + encodeURIComponent(videoId) + "&uploadType=media",
         {
           method: "POST",
           headers: { authorization: "Bearer " + token, "content-type": "image/png" },
           body: img,
-        }
+        },
+        { timeoutMs: 120_000 }
       );
       const tb = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error("thumbnails.set HTTP " + res.status + ": " + JSON.stringify(tb.error || tb).slice(0, 500));
