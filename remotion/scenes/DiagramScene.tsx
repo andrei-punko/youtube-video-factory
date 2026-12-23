@@ -102,7 +102,9 @@ const MapView: React.FC<{
   width: number;
   horizontal?: boolean;
   focusKeys?: string[];
-}> = ({ title, entries, width, horizontal, focusKeys }) => {
+  mapType?: string;
+  mapCaption?: string;
+}> = ({ title, entries, width, horizontal, focusKeys, mapType, mapCaption }) => {
   return (
     <div
       style={{
@@ -118,9 +120,9 @@ const MapView: React.FC<{
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ fontFamily: FONT_MONO, fontSize: 23, fontWeight: 700, color: COLORS.textSoft }}>{title}</div>
-          <div style={{ fontFamily: FONT_MONO, fontSize: 17, color: COLORS.dim }}>HashMap&lt;Integer, Integer&gt;</div>
+          <div style={{ fontFamily: FONT_MONO, fontSize: 17, color: COLORS.dim }}>{mapType ?? "HashMap<Integer, Integer>"}</div>
         </div>
-        <div style={{ fontSize: 16, letterSpacing: 1.8, textTransform: "uppercase", color: COLORS.dim, fontWeight: 700 }}>число → индекс</div>
+        <div style={{ fontSize: 16, letterSpacing: 1.8, textTransform: "uppercase", color: COLORS.dim, fontWeight: 700 }}>{mapCaption ?? "число → индекс"}</div>
       </div>
       <div style={{ marginTop: 18, minHeight: 58, display: "flex", flexDirection: horizontal ? "row" : "column", flexWrap: "wrap", gap: 12 }}>
         {entries.length === 0 ? (
@@ -829,7 +831,7 @@ function StateBlocks({
           </div>
         ) : hasMap ? (
           <div style={{ position: "absolute", left: 1084, top: 318 }}>
-            <MapView title={st.mapTitle ?? "seen"} entries={st.map ?? []} width={716} focusKeys={mapFocus} />
+            <MapView title={st.mapTitle ?? "seen"} entries={st.map ?? []} width={716} focusKeys={mapFocus} mapType={st.mapType} mapCaption={st.mapCaption} />
           </div>
         ) : hasSet ? (
           <div style={{ position: "absolute", left: 1084, top: 318 }}>
@@ -873,27 +875,15 @@ function StateBlocks({
           <StackView title={st.stack?.title ?? "stack"} values={st.stack?.values ?? []} width={780} focusTop={stackFocusTop} />
         </div>
       ) : hasMap ? (
-        <>
-          <div style={{ position: "absolute", left: 1044, top: 500, width: 780 }}>
-            <MapView title={st.mapTitle ?? "seen"} entries={st.map ?? []} width={780} horizontal focusKeys={mapFocus} />
-          </div>
-          {st.vars?.length ? (
-            <div style={{ position: "absolute", left: 1044, top: 682 }}>
-              <VarsRow vars={st.vars} maxWidth={780} focusLabels={focusVarLabels} />
-            </div>
-          ) : null}
-        </>
+        <div style={{ position: "absolute", left: 1044, top: 490, width: 780, display: "flex", flexDirection: "column", gap: 12 }}>
+          <MapView title={st.mapTitle ?? "seen"} entries={st.map ?? []} width={780} horizontal focusKeys={mapFocus} mapType={st.mapType} mapCaption={st.mapCaption} />
+          {st.vars?.length ? <VarsRow vars={st.vars} maxWidth={780} focusLabels={focusVarLabels} /> : null}
+        </div>
       ) : hasSet ? (
-        <>
-          <div style={{ position: "absolute", left: 1044, top: 500, width: 780 }}>
-            <SetView set={st.set ?? { values: [] }} width={780} horizontal focusValues={setFocus} />
-          </div>
-          {st.vars?.length ? (
-            <div style={{ position: "absolute", left: 1044, top: 682 }}>
-              <VarsRow vars={st.vars} maxWidth={780} focusLabels={focusVarLabels} />
-            </div>
-          ) : null}
-        </>
+        <div style={{ position: "absolute", left: 1044, top: 490, width: 780, display: "flex", flexDirection: "column", gap: 12 }}>
+          <SetView set={st.set ?? { values: [] }} width={780} horizontal focusValues={setFocus} />
+          {st.vars?.length ? <VarsRow vars={st.vars} maxWidth={780} focusLabels={focusVarLabels} /> : null}
+        </div>
       ) : (
         <div style={{ position: "absolute", left: 1044, top: arrLike ? 496 : 560, width: 780 }}>
           <VarsPanel vars={st.vars ?? []} width={780} focusLabels={focusVarLabels} />
@@ -907,6 +897,10 @@ function StateBlocks({
 function CodePanel({ tokens, activeLines, style }: { tokens: TokenLine[]; activeLines: Set<number>; style: React.CSSProperties }) {
   const lines = tokens.slice();
   while (lines.length > 1 && lines[lines.length - 1].every((t) => t.content.trim() === "")) lines.pop();
+  // Fit long solutions into the 658px code window (inner height ~634px) instead of clipping bottom lines.
+  const lineHeight = Math.max(15, Math.min(28, Math.floor(634 / Math.max(1, lines.length))));
+  const fontSize = Math.max(11, Math.min(19, Math.round(lineHeight * 0.68)));
+  const lineNumberSize = Math.max(10, Math.min(16, Math.round(lineHeight * 0.58)));
   return (
     <div style={{ ...style, display: "flex", flexDirection: "column", padding: "12px 0" }}>
       {lines.map((line, i) => {
@@ -918,7 +912,7 @@ function CodePanel({ tokens, activeLines, style }: { tokens: TokenLine[]; active
             style={{
               display: "flex",
               alignItems: "center",
-              height: 28,
+              height: lineHeight,
               flexShrink: 0,
               background: active ? "rgba(255,93,93,0.14)" : "transparent",
               borderLeft: `4px solid ${active ? "#FF5D5D" : "transparent"}`,
@@ -932,7 +926,7 @@ function CodePanel({ tokens, activeLines, style }: { tokens: TokenLine[]; active
                 boxSizing: "border-box",
                 textAlign: "right",
                 fontFamily: FONT_MONO,
-                fontSize: 16,
+                fontSize: lineNumberSize,
                 color: active ? "#FFB3B8" : "#475569",
                 flexShrink: 0,
                 fontWeight: active ? 700 : 500,
@@ -940,7 +934,7 @@ function CodePanel({ tokens, activeLines, style }: { tokens: TokenLine[]; active
             >
               {lineNo}
             </div>
-            <div style={{ fontFamily: FONT_MONO, fontSize: 19, lineHeight: "28px", whiteSpace: "pre", flex: 1, overflow: "hidden", paddingLeft: 8 }}>
+            <div style={{ fontFamily: FONT_MONO, fontSize, lineHeight: `${lineHeight}px`, whiteSpace: "pre", flex: 1, overflow: "hidden", paddingLeft: 8 }}>
               {line.map((t, j) => (
                 <span
                   key={j}
@@ -1003,9 +997,10 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
       if (stepState?.caption !== undefined) captionOverride = stepState.caption;
       if (stepState) {
         const curVarLabels = new Set((cur.vars ?? []).map((v) => v.label));
-        // Both compared list heads are discussed while merging: red-frame the head element of list1 and list2
-        // (single elements, not the whole list rows). The new result node is framed separately.
-        for (const label of ["list1", "list2"]) if (curVarLabels.has(label)) focusVarLabels.push(label);
+        // Both compared list heads are discussed while merging: red-frame the head element of the compared
+        // lists (single elements, not the whole list rows). The new result node is framed separately.
+        const labels = cur.focusVars ?? stepState.focusVars ?? ["list1", "list2"];
+        for (const label of labels) if (curVarLabels.has(label)) focusVarLabels.push(label);
       }
     } else {
       // "After" mode for arrays/maps/sets/stacks/grids: while the step is being narrated, keep the previous
@@ -1022,17 +1017,22 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
           const ne = nextByKey.get(e.key);
           return { ...e, isNew: false, ...(ne?.accent ? { accent: ne.accent } : {}) };
         });
-        const mapKeys = new Set<string>();
-        for (const e of focusState.map ?? []) {
-          if (present.has(e.key) && e.accent === "green") mapKeys.add(e.key);
-        }
-        for (const v of focusState.vars ?? []) {
-          if (/^(complement|дополнение)$/i.test(v.label)) {
-            const m = v.value.match(/(\d+)\s*$/);
-            if (m && present.has(m[1])) mapKeys.add(m[1]);
+        if (focusState.focusKeys?.length) {
+          mapFocus = focusState.focusKeys.filter((k) => present.has(k));
+        } else {
+          const mapKeys = new Set<string>();
+          for (const e of focusState.map ?? []) {
+            if (present.has(e.key) && e.accent === "green") mapKeys.add(e.key);
           }
+          for (const v of focusState.vars ?? []) {
+            if (/^(complement|дополнение)$/i.test(v.label)) {
+              const m = v.value.match(/(-?\d+)\s*$/);
+              if (m && present.has(m[1])) mapKeys.add(m[1]);
+            }
+          }
+          mapFocus = [...mapKeys];
         }
-        mapFocus = [...mapKeys];
+        if (focusState.focusVars?.length) focusVarLabels.push(...focusState.focusVars);
       }
       let setDisplay = cur.set;
       if (cur.set !== undefined) {
@@ -1071,16 +1071,21 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
     // Default ("during"): highlight concrete elements of the current state that the narration discusses.
     arrayFocus = cur.array?.highlights?.map((h) => h.index) ?? [];
     focusIndices = cur.linkedList ? curHighlightIdx : treeHighlightIdx;
-    const prevMapKeys = new Set((prev?.map ?? []).map((e) => e.key));
-    const mapKeys = new Set<string>();
-    for (const e of cur.map ?? []) if (e.isNew || !prevMapKeys.has(e.key)) mapKeys.add(e.key);
-    for (const v of cur.vars ?? []) {
-      if (/^(complement|дополнение)$/i.test(v.label)) {
-        const m = v.value.match(/(\d+)\s*$/);
-        if (m && (cur.map ?? []).some((e) => e.key === m[1])) mapKeys.add(m[1]);
+    if (cur.focusKeys?.length) {
+      mapFocus = cur.focusKeys.filter((k) => (cur.map ?? []).some((e) => e.key === k));
+    } else {
+      const prevMapKeys = new Set((prev?.map ?? []).map((e) => e.key));
+      const mapKeys = new Set<string>();
+      for (const e of cur.map ?? []) if (e.isNew || !prevMapKeys.has(e.key)) mapKeys.add(e.key);
+      for (const v of cur.vars ?? []) {
+        if (/^(complement|дополнение)$/i.test(v.label)) {
+          const m = v.value.match(/(-?\d+)\s*$/);
+          if (m && (cur.map ?? []).some((e) => e.key === m[1])) mapKeys.add(m[1]);
+        }
       }
+      mapFocus = [...mapKeys];
     }
-    mapFocus = [...mapKeys];
+    if (cur.focusVars?.length) focusVarLabels.push(...cur.focusVars);
     const prevSetVals = new Set((prev?.set?.values ?? []).map(String));
     const setVals = new Set<string>();
     for (const v of cur.set?.values ?? []) if (!prevSetVals.has(String(v))) setVals.add(String(v));

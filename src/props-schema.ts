@@ -80,6 +80,10 @@ const DiagramState = z.object({
     })
     .optional(),
   mapTitle: z.string().optional(),
+  mapType: z.string().optional(),
+  mapCaption: z.string().optional(),
+  focusKeys: z.array(z.string()).optional(),
+  focusVars: z.array(z.string()).optional(),
   map: z
     .array(z.object({ key: z.string(), value: z.string(), accent: Accent.optional(), isNew: z.boolean().optional() }))
     .optional(),

@@ -23,6 +23,14 @@ export const DiagramStateSchema = z.object({
     })
     .optional(),
   mapTitle: z.string().optional(),
+  /** Optional map type label shown in the panel header (default: HashMap<Integer, Integer>). */
+  mapType: z.string().optional(),
+  /** Optional map caption shown in the panel header (default: число → индекс). */
+  mapCaption: z.string().optional(),
+  /** Explicit keys to highlight in the map (instead of guessing from vars). */
+  focusKeys: z.array(z.string()).optional(),
+  /** Explicit variable labels to highlight (e.g. linked-list heads in merge tasks). */
+  focusVars: z.array(z.string()).optional(),
   map: z.array(z.object({ key: z.string(), value: z.string(), accent: AccentSchema.optional(), isNew: z.boolean().optional() })).optional(),
   /** Hash set visual (membership/uniqueness tasks, e.g. Contains Duplicate): order = insertion order. */
   set: z

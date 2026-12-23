@@ -73,6 +73,10 @@ export type DiagramStateT = {
     highlights?: { index: number; accent: Accent }[];
   };
   mapTitle?: string;
+  mapType?: string;
+  mapCaption?: string;
+  focusKeys?: string[];
+  focusVars?: string[];
   map?: { key: string; value: string; accent?: Accent; isNew?: boolean }[];
   set?: { title?: string; values: (number | string)[]; highlights?: { index: number; accent: Accent; isNew?: boolean }[] };
   stack?: { title?: string; values: (number | string)[] };
