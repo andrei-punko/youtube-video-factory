@@ -39,6 +39,11 @@ test("authorPrompt has no task-specific Two Sum instructions and keeps scene str
   assert.doesNotMatch(prompt, /для Two Sum/i);
   assert.doesNotMatch(prompt, /nums = \[3, 2, 4\]/);
   for (const marker of [
+    "Обязательные требования:",
+    "оптимальным по времени и памяти",
+    "НЕ упоминает интерфейс/рендер",
+    "5–7 состояний",
+    "включая начальное",
     "title, statement, concept",
     "walkthrough",
     "examples[i]",
