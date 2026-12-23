@@ -569,10 +569,10 @@ export async function buildTimeline(opts: {
           const typeLeadF = msToFrames(TYPE_LEAD_MS, fps);
           const testStarts: number[] = [];
           {
-            let at = 0;
-            while ((at = scene.code.indexOf("@Test", at)) !== -1) {
+            let at = scene.code.indexOf("@Test");
+            while (at !== -1) {
               testStarts.push(at);
-              at += 5;
+              at = scene.code.indexOf("@Test", at + 5);
             }
           }
           let typingChunks: TestsSceneT["typingChunks"] = [];

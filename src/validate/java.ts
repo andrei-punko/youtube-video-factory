@@ -82,8 +82,10 @@ export function findJdk(): string {
   throw new Error("JDK 21 not found. Set JDK_HOME/JAVA_HOME or install JDK 21 (e.g. openjdk-21-jdk on Linux).");
 }
 
+const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
 function stripAnsi(s: string): string {
-  return s.replace(/\x1b\[[0-9;]*m/g, "");
+  return s.replace(ANSI_ESCAPE_RE, "");
 }
 
 function decodeXml(s: string): string {

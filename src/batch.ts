@@ -69,7 +69,7 @@ function parsePositiveInt(value: string | undefined, name: string): number {
 }
 
 export function parseBatchArgs(rest: string[]): BatchOptions {
-  let parsed;
+  let parsed: { values: Record<string, unknown>; positionals: string[] };
   try {
     parsed = parseArgs({
       args: rest,
@@ -91,7 +91,7 @@ export function parseBatchArgs(rest: string[]): BatchOptions {
     const unknown = /Unknown option '([^']+)'/.exec(message);
     throw new Error(unknown ? `unknown option ${unknown[1]}` : message);
   }
-  const v = parsed.values as {
+  const v = parsed.values as unknown as {
     "dry-run"?: boolean;
     force?: boolean;
     generate?: boolean;

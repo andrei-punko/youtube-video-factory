@@ -91,7 +91,7 @@ def load_audio(path: str, sr: int = SAMPLE_RATE) -> np.ndarray:
     return np.frombuffer(p.stdout, dtype=np.float32).copy()
 
 
-from align_utils import monotonic, norm_tokens, resolve_device, wer
+from align_utils import monotonic, resolve_device, wer
 
 
 def make_result(args, device_spec: str, compute_type: str) -> dict:

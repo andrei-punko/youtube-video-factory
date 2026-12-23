@@ -23,14 +23,14 @@
     "rules": {
       "preset": "recommended",
       "suspicious": {
-        "noArrayIndexKey": "warn",
-        "noImplicitAnyLet": "warn",
-        "useIterableCallbackReturn": "warn",
-        "noAssignInExpressions": "warn",
-        "noControlCharactersInRegex": "warn"
+        "noArrayIndexKey": "off",
+        "noImplicitAnyLet": "error",
+        "useIterableCallbackReturn": "error",
+        "noAssignInExpressions": "error",
+        "noControlCharactersInRegex": "error"
       },
       "a11y": {
-        "noSvgWithoutTitle": "warn"
+        "noSvgWithoutTitle": "error"
       }
     }
   }

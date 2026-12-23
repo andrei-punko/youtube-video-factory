@@ -29,14 +29,14 @@ export function checkScript(script: Script): string[] {
     };
     switch (scene.type) {
       case "statement":
-        scene.examples.forEach((e, i) => ref(e.atSegment, `example[${i}]`));
+        scene.examples.forEach((e, i) => { ref(e.atSegment, `example[${i}]`); });
         break;
       case "concept":
-        scene.cards.forEach((c, i) => ref(c.atSegment, `card[${i}]`));
+        scene.cards.forEach((c, i) => { ref(c.atSegment, `card[${i}]`); });
         break;
       case "diagram": {
-        scene.states.forEach((st, i) => ref(st.atSegment, `state[${i}]`));
-        scene.code?.activeLines.forEach((a, i) => ref(a.atSegment, `activeLines[${i}]`));
+        scene.states.forEach((st, i) => { ref(st.atSegment, `state[${i}]`); });
+        scene.code?.activeLines.forEach((a, i) => { ref(a.atSegment, `activeLines[${i}]`); });
         const segOrder = new Map(scene.segments.map((seg, idx) => [seg.id, idx]));
         const seenStates = new Set<string>();
         let prevIdx = -1;
@@ -52,15 +52,15 @@ export function checkScript(script: Script): string[] {
         break;
       }
       case "flow":
-        scene.stages.forEach((st, i) => ref(st.atSegment, `stage[${i}]`));
+        scene.stages.forEach((st, i) => { ref(st.atSegment, `stage[${i}]`); });
         break;
       case "compare":
-        scene.left.items.forEach((it, i) => ref(it.atSegment, `left.item[${i}]`));
-        scene.right.items.forEach((it, i) => ref(it.atSegment, `right.item[${i}]`));
+        scene.left.items.forEach((it, i) => { ref(it.atSegment, `left.item[${i}]`); });
+        scene.right.items.forEach((it, i) => { ref(it.atSegment, `right.item[${i}]`); });
         ref(scene.takeawayAtSegment, "takeaway");
         break;
       case "tests": {
-        scene.bullets.forEach((b, i) => ref(b.atSegment, `bullet[${i}]`));
+        scene.bullets.forEach((b, i) => { ref(b.atSegment, `bullet[${i}]`); });
         const testCount = (scene.code.match(/@Test\b/g) ?? []).length;
         if (testCount === 0) problems.push(`${sid}: tests scene code has no @Test methods`);
         if (scene.bullets.length !== testCount)
@@ -68,11 +68,11 @@ export function checkScript(script: Script): string[] {
         break;
       }
       case "terminal":
-        scene.lines.forEach((l, i) => ref(l.atSegment, `line[${i}]`));
+        scene.lines.forEach((l, i) => { ref(l.atSegment, `line[${i}]`); });
         ref(scene.badge?.atSegment, "badge");
         break;
       case "solution": {
-        scene.plan.forEach((p, i) => ref(p.atSegment, `plan[${i}]`));
+        scene.plan.forEach((p, i) => { ref(p.atSegment, `plan[${i}]`); });
         const lines = scene.code.replace(/\n$/, "").split("\n");
         let expected = 1;
         scene.blocks.forEach((b, i) => {

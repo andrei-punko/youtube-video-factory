@@ -574,6 +574,7 @@ const TreeView: React.FC<{ tree: NonNullable<DiagramStateT["tree"]>; width: numb
         <div style={{ fontSize: 16, letterSpacing: 1.8, textTransform: "uppercase", color: COLORS.dim, fontWeight: 700 }}>level-order</div>
       </div>
       <svg width={width - 52} height={svgH} style={{ display: "block", marginTop: 10 }}>
+        <title>{tree.title ?? "tree"}</title>
         {edges.map((e, i) => (
           <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke="rgba(148,163,184,0.4)" strokeWidth={2.5} />
         ))}
@@ -926,7 +927,7 @@ export const DiagramScene: React.FC<{ scene: DiagramSceneT; frame: number }> = (
   const t = prev && !afterMode ? clamp01((frame - cur.atFrame) / 8) : 1;
 
   // For code layout: which lines are highlighted, based on the latest activeLines group
-  let activeSet = new Set<number>();
+  const activeSet = new Set<number>();
   if (scene.code) {
     let bestFrame = -1;
     for (const a of scene.code.activeLines) {
