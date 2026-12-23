@@ -52,7 +52,7 @@ The remaining pinned packages live in [`requirements.txt`](../requirements.txt).
 
 ## OpenCode CLI (`generate`)
 
-`generate` uses OpenCode CLI **v2** (`@opencode/cli`, tested with **2.6.7**) on `PATH`:
+`generate` works with both OpenCode CLI generations on `PATH`: **v2** (`@opencode/cli`, tested 2.6.7 on Linux) and **v1** (`opencode-ai`, tested 1.19.1/1.19.6; the Windows Chocolatey install is v1.19.1). On a fresh Linux machine install v2:
 
 ```bash
 npm install -g @opencode/cli
@@ -65,7 +65,7 @@ opencode --version   # 2.x
 opencode run --format json --auto -m <model>
 ```
 
-with both `cwd` and `PWD` set to the project root, because OpenCode v2 resolves the workspace from `$PWD` (not only from the process working directory). No `--dir` flag is passed: v2 removed `--dir` from `run` (the flag existed in v1, added by anomalyco/opencode PR #12443; the Windows Chocolatey install was v1.19.1, which is why `--dir` worked there). With v2.6.7, `--dir` fails with `Unrecognized flag: --dir in command opencode run`, and the official v2 docs at <https://opencode.ai/docs/cli/commands/> no longer list it.
+with both `cwd` and `PWD` set to the project root, because OpenCode v2 resolves the workspace from `$PWD` (not only from the process working directory). No `--dir` flag is passed: v1 accepted it (added by anomalyco/opencode PR #12443) and is why it worked on Windows, while v2 removed `--dir` from `run` (the official v2 docs at <https://opencode.ai/docs/cli/commands/> no longer list it; v2.6.7 fails with `Unrecognized flag: --dir in command opencode run`). Without `--dir` and with `cwd`/`PWD` set, both v1 (1.19.1/1.19.6) and v2 (2.6.7) open the project root.
 
 If both v1 and v2 were used on the same machine, their `opencode.db` schemas conflict in the shared data directory (`Database is not empty and has no session table`); use one CLI generation or a separate `XDG_DATA_HOME`.
 

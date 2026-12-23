@@ -112,7 +112,7 @@ export function runOpenCode(opts: {
         `Unset OPENCODE_MODEL or set OPENCODE_ALLOW_NON_GO=1 if this is intentional.`,
     );
   }
-  const args = ["run", "--format", "json", "--auto", "--dir", opts.projectRoot, "-m", model];
+  const args = ["run", "--format", "json", "--auto", "-m", model];
   if (opts.sessionID) args.push("--session", opts.sessionID);
   else if (opts.title) args.push("--title", opts.title);
   args.push(opts.prompt);
@@ -121,14 +121,16 @@ export function runOpenCode(opts: {
     cwd: opts.projectRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    env: process.env,
+    // OpenCode v2 resolves the workspace from PWD (v1 used the removed --dir flag);
+    // keep cwd and PWD aligned so both CLI generations open the right directory.
+    env: { ...process.env, PWD: opts.projectRoot },
   });
   if (res.error) throw res.error;
   const stdout = res.stdout ?? "";
   const stderr = res.stderr ?? "";
   writeFileSync(
     rawLogPath,
-    `=== COMMAND ===\nopencode run --format json --auto --dir ${opts.projectRoot} -m ${model}${opts.sessionID ? " --session " + opts.sessionID : ""}\n\n=== PROMPT ===\n${opts.prompt}\n\n=== EVENTS ===\n${stdout}\n\n=== STDERR ===\n${stderr}\n`,
+    `=== COMMAND ===\nopencode run --format json --auto -m ${model}${opts.sessionID ? " --session " + opts.sessionID : ""} (cwd=${opts.projectRoot})\n\n=== PROMPT ===\n${opts.prompt}\n\n=== EVENTS ===\n${stdout}\n\n=== STDERR ===\n${stderr}\n`,
     "utf8",
   );
 
