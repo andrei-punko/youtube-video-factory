@@ -6,11 +6,14 @@ import { buildTimeline, writeTimelineArtifacts } from "../src/timeline/build.js"
 const slug = "mock";
 await mkdir(`content/${slug}/audio`, { recursive: true });
 await mkdir(`public/audio/${slug}`, { recursive: true });
-await cp("content/two-sum/script.json", `content/${slug}/script.json`);
+const raw = JSON.parse(await readFile(`content/two-sum/script.json`, "utf8")) as Record<string, unknown>;
+raw.slug = slug;
+await writeFile(`content/${slug}/script.json`, `${JSON.stringify(raw, null, 2)}\n`);
+await cp("content/two-sum/Solution.java", `content/${slug}/Solution.java`);
+await cp("content/two-sum/SolutionTest.java", `content/${slug}/SolutionTest.java`);
 await cp("content/two-sum/validation.json", `content/${slug}/validation.json`);
-await cp("out/bakeoff/qwen-1.7b-clone-dmitry.mp3", `public/audio/${slug}/sample.mp3`);
+await cp("voice/stock/dmitry-edge.mp3", `public/audio/${slug}/sample.mp3`);
 
-const raw = JSON.parse(await readFile(`content/${slug}/script.json`, "utf8"));
 const script = ScriptSchema.parse(raw);
 const dur = 4000;
 const segments: AudioManifest["segments"] = {};
