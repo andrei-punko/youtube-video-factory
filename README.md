@@ -75,8 +75,11 @@ Model sizes, VRAM details, and CPU-mode limitations: [`docs/VOICE.md`](docs/VOIC
 
 ```bash
 npm ci
-npm test                                   # infrastructure unit tests + rules sync check
-npm run check-docs                         # markdown links and anchors
+npm test                                   # infrastructure unit tests + prompt/rules checks
+npm run typecheck                          # tsc for src/remotion/tests/scripts + YouTube @ts-check
+npm run lint                               # Biome lint (TS/TSX/JS/JSON)
+npm run check-docs                         # markdown links, anchors, inline paths
+# python -m pip install -r requirements-dev.txt && npm run lint:py   # optional: ruff for Python scripts
 # once: create .venv for your OS and download models — see docs/SETUP_LINUX.md or docs/SETUP_WINDOWS.md
 npm run models:check                       # verify Qwen3-TTS / faster-whisper folders in models/
 

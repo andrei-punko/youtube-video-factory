@@ -8,6 +8,9 @@
     "cli": "tsx src/cli.ts",
     "test": "node --import tsx --test tests/paths.test.ts tests/batch.test.ts tests/voice.test.ts tests/timeline.test.ts tests/python.test.ts tests/prompt.test.ts tests/generate.test.ts tests/validate.test.ts tests/content.test.ts tests/youtube.test.ts tests/voice-dict.test.ts tests/freshness.test.ts tests/voice-config.test.ts tests/props-schema.test.ts tests/package.test.ts",
     "check-docs": "node scripts/check-docs.mjs",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "lint:py": "python -m ruff check scripts tests",
     "docs:voice-dict": "tsx scripts/voice-dict-table.ts",
     "smoke:render": "tsx scripts/render-smoke.ts",
     "models:check": "tsx scripts/models.ts --check",
@@ -34,6 +37,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "tsx": "^4.19.0",

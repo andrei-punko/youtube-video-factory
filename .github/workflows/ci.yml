@@ -28,6 +28,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check-docs
+      - run: npm run lint
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm run lint:py
       - run: npm run docs:voice-dict -- --check
       - run: npm test
         env:
