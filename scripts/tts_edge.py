@@ -1,7 +1,7 @@
 """Edge TTS worker: batch synthesize segments with word boundaries.
 
 Job JSON: {"segments": [{"id": "...", "text": "..."}]}
-Writes <out-dir>/<id>.mp3 and <out-dir>/result.json.
+Writes <out-dir>/<id>.mp3 and a result JSON (`--out`, default <out-dir>/result.json).
 """
 import argparse
 import asyncio
@@ -64,9 +64,11 @@ async def main_async(args: argparse.Namespace) -> None:
         info = await synth_one(seg, args.voice, args.rate, out_dir)
         result["segments"][seg["id"]] = info
         print(f"SEG {seg['id']} dur={info['durationMs'] / 1000:.2f}s words={len(info['words'])} gen={info['genMs'] / 1000:.2f}s", flush=True)
-    result_tmp = out_dir / f"result.tmp-{os.getpid()}.json"
+    result_path = Path(args.out) if args.out else out_dir / "result.json"
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    result_tmp = result_path.with_name(f"{result_path.name}.tmp-{os.getpid()}")
     result_tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(result_tmp, out_dir / "result.json")
+    os.replace(result_tmp, result_path)
     print("DONE", flush=True)
 
 
@@ -74,6 +76,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--out", default=None, help="result JSON path (default: <out-dir>/result.json)")
     ap.add_argument("--voice", default="ru-RU-DmitryNeural")
     ap.add_argument("--rate", default="+0%")
     args = ap.parse_args()

@@ -586,25 +586,42 @@ export async function runVoice(opts: {
   if (cfg.engine === "edge") {
     const voice = cfg.edge?.voice ?? "ru-RU-DmitryNeural";
     const rate = cfg.edge?.rate ?? "+0%";
-    const missing = items.filter((it) => !existsSync(rawPath(it.hash, "mp3")));
+    const hasWords = (hash: string): boolean => {
+      const wf = path.join(alignDir, `${hash}.words.json`);
+      if (!existsSync(wf)) return false;
+      try {
+        const arr = JSON.parse(readFileSync(wf, "utf8")) as unknown;
+        return Array.isArray(arr) && arr.length > 0;
+      } catch {
+        return false;
+      }
+    };
+    // Re-synthesize when word boundaries are missing too: a cached mp3 without words would otherwise
+    // stay stuck with an empty words file forever.
+    const missing = items.filter((it) => !existsSync(rawPath(it.hash, "mp3")) || !hasWords(it.hash));
     console.log(`[voice:edge] ${segments.length} segments, ${missing.length} to synthesize (voice=${voice}, rate=${rate})`);
     if (missing.length) {
       const jobPath = path.join(paths.audioJobsDir, `${runId}-edge-job.json`);
+      const resultPath = path.join(paths.audioJobsDir, `${runId}-edge-result.json`);
       await writeFileAtomic(jobPath, JSON.stringify({ segments: missing.map((m) => ({ id: m.hash, text: m.ttsText })) }, null, 2));
       // run per unique hash; result keyed by hash id
-      const r = run(PY, ["scripts/tts_edge.py", "--job", jobPath, "--out-dir", rawDir, "--voice", voice, "--rate", rate]);
+      const r = run(PY, ["scripts/tts_edge.py", "--job", jobPath, "--out-dir", rawDir, "--out", resultPath, "--voice", voice, "--rate", rate]);
       if (r.status !== 0) {
         process.stderr.write(r.stdout + r.stderr);
         throw new Error("edge-tts worker failed");
       }
       process.stdout.write(r.stdout.split("\n").filter((l) => l.startsWith("SEG") || l.startsWith("DONE")).join("\n") + "\n");
       // persist words next to raw files: <hash>.words.json
-      const result = JSON.parse(await readFile(path.join(rawDir, "result.json"), "utf8")) as {
-        segments: Record<string, { words: { text: string; startMs: number; endMs: number }[] }>;
+      const result = JSON.parse(await readFile(resultPath, "utf8")) as {
+        segments: Record<string, { words: { text: string; startMs: number; endMs: number }[] } | undefined>;
       };
+      const noWords = missing.filter((m) => !(result.segments[m.hash]?.words?.length));
+      if (noWords.length) {
+        throw new Error(`edge-tts worker returned no word boundaries for segment(s): ${noWords.map((m) => m.id).join(", ")}`);
+      }
       for (const m of missing) {
-        const info = result.segments[m.hash];
-        await writeFileAtomic(path.join(alignDir, `${m.hash}.words.json`), JSON.stringify(info?.words ?? [], null, 2));
+        const info = result.segments[m.hash]!;
+        await writeFileAtomic(path.join(alignDir, `${m.hash}.words.json`), JSON.stringify(info.words, null, 2));
       }
     }
     for (const it of items) {
@@ -684,11 +701,16 @@ export async function runVoice(opts: {
       }
     }
 
-    // alignment (word timestamps) for items that have raw wav but no aligned words yet
+    // alignment (word timestamps) for items that have raw wav but no usable aligned words yet
     const needAlign = items.filter((it) => {
       const ap = sourceAlignPath(it.hash);
       if (!existsSync(ap)) return true;
-      return false;
+      try {
+        const data = JSON.parse(readFileSync(ap, "utf8")) as { words?: unknown };
+        return !Array.isArray(data.words) || data.words.length === 0;
+      } catch {
+        return true;
+      }
     });
     if (needAlign.length) {
       const whisperModel = process.env.WHISPER_MODEL ?? "models/whisper-large-v3";
@@ -726,10 +748,24 @@ export async function runVoice(opts: {
         process.stdout.write(r.stdout.split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n") + "\n");
       }
       const res = JSON.parse(await readFile(outPath, "utf8")) as {
-        segments: Record<string, { durationMs: number; words: WordTiming[]; recognized: string; wer: number }>;
+        segments: Record<string, { durationMs: number; words: WordTiming[]; recognized: string; wer: number } | undefined>;
       };
+      const missingResult = needAlign.filter((m) => !res.segments[m.hash]);
+      if (missingResult.length) {
+        throw new Error(
+          `whisper alignment returned no result for segment(s): ${missingResult.map((m) => m.id).join(", ")} ` +
+            `(job ${jobPath})`,
+        );
+      }
+      const emptyWords = needAlign.filter((m) => m.text.trim() && !(res.segments[m.hash]?.words?.length));
+      if (emptyWords.length) {
+        throw new Error(
+          `whisper alignment returned no words for segment(s): ${emptyWords.map((m) => m.id).join(", ")} ` +
+            `(job ${jobPath})`,
+        );
+      }
       for (const m of needAlign) {
-        await writeFileAtomic(sourceAlignPath(m.hash), JSON.stringify(res.segments[m.hash] ?? { words: [] }, null, 2));
+        await writeFileAtomic(sourceAlignPath(m.hash), JSON.stringify(res.segments[m.hash], null, 2));
       }
     }
 
@@ -820,7 +856,10 @@ export async function runVoice(opts: {
     words = words
       .filter((w) => w.endMs > 0 && w.startMs < durationMs)
       .map((w) => ({ ...w, startMs: Math.max(0, w.startMs), endMs: Math.min(durationMs, Math.max(w.endMs, w.startMs + 1)) }));
-    if (words.length === 0) words = spreadWords(it.text, durationMs);
+    if (words.length === 0) {
+      console.warn(`[voice] no word timings for segment ${it.id} (${durationMs} ms) — using proportional spread`);
+      words = spreadWords(it.text, durationMs);
+    }
     manifestSegments[it.id] = {
       id: it.id,
       text: it.text,
