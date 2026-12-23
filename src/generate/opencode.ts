@@ -16,6 +16,11 @@ export function generationModel(): string {
   return process.env.OPENCODE_MODEL ?? DEFAULT_GENERATION_MODEL;
 }
 
+function opencodeTimeoutMs(): number {
+  const configured = Number(process.env.OPENCODE_TIMEOUT_MS);
+  return Number.isFinite(configured) && configured >= 60_000 ? configured : 30 * 60 * 1000;
+}
+
 /** Refuse non-opencode-go models unless the user explicitly opted in (OpenCode Zen is pay-as-you-go). */
 export function assertModelBillingAllowed(model: string, env: NodeJS.ProcessEnv = process.env): void {
   if (!model.startsWith("opencode-go/") && env.OPENCODE_ALLOW_NON_GO !== "1") {
@@ -100,13 +105,14 @@ function opencodeBin(projectRoot: string): string {
   const localBin = path.join(projectRoot, "node_modules", "@opencode", "cli", "bin", "opencode.exe");
   if (existsSync(localBin)) return localBin;
   if (process.platform === "win32") {
+    // Do not return .cmd: Node >=18.20 refuses to spawn .cmd without a shell (EINVAL).
     const candidates = [
       path.join(homedir(), ".opencode", "bin", "opencode.exe"),
-      path.join(process.env.APPDATA ?? "", "npm", "opencode.cmd"),
+      path.join(process.env.APPDATA ?? "", "npm", "opencode.exe"),
       "opencode.exe",
-      "opencode.cmd",
     ];
     for (const c of candidates) if (existsSync(c)) return c;
+    return "opencode.exe";
   }
   return "opencode";
 }
@@ -132,15 +138,27 @@ export function runOpenCode(opts: {
   else if (opts.title) args.push("--title", opts.title);
   args.push(opts.prompt);
 
+  const timeoutMs = opencodeTimeoutMs();
   const res = spawnSync(opencodeBin(opts.projectRoot), args, {
     cwd: opts.projectRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    timeout: timeoutMs,
+    killSignal: "SIGKILL",
     // OpenCode v2 resolves the workspace from PWD (not only the process cwd);
     // keep cwd and PWD aligned so it opens the right directory.
     env: { ...process.env, PWD: opts.projectRoot },
   });
-  if (res.error) throw res.error;
+  if (res.error) {
+    const code = (res.error as NodeJS.ErrnoException).code;
+    if (code === "ETIMEDOUT") {
+      throw new Error(
+        `opencode run timed out after ${Math.round(timeoutMs / 60000)} min; set OPENCODE_TIMEOUT_MS to raise the limit ` +
+          `or check docs/TROUBLESHOOTING.md (hung opencode processes)`,
+      );
+    }
+    throw res.error;
+  }
   const stdout = res.stdout ?? "";
   const stderr = res.stderr ?? "";
   writeFileSync(

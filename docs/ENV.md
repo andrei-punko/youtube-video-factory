@@ -9,6 +9,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `OPENCODE_MODEL` | `opencode-go/deepseek-v4.1-flash` | Model passed by `generate` (`GENERATION_MODEL` in `src/generate/opencode.ts`) and used by `npm run probe-sdk`. A model not starting with `opencode-go/` requires `OPENCODE_ALLOW_NON_GO=1`; see [`PIPELINE.md#opencode-cli-in-generate`](PIPELINE.md#opencode-cli-in-generate) |
 | `OPENCODE_ALLOW_NON_GO` | unset | Set to `1` to allow a non-`opencode-go/` model (otherwise the generator throws before starting OpenCode: pay-as-you-go billing warning) |
 | `OPENCODE_API_KEY` | unset | Alternative to CLI authentication for OpenCode Go; without credentials the provider is absent from `opencode models` |
+| `OPENCODE_TIMEOUT_MS` | `1800000` (30 min) | Timeout for a single `opencode run` call in `generate`; on expiry the process is killed and a clear error is raised |
 
 ## Voice and alignment
 
