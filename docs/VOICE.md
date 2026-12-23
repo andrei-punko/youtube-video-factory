@@ -90,6 +90,7 @@ Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common laye
 | `сортируем/отсортируем` | `сортирУем/отсортирУем` | uppercase У = stress on У (chosen option v3) |
 | `TDD` | `ти ди ди` | separate, three equally stressed syllables without emphasizing the final И; fused `тидиди` gives «тидидИ» |
 | `подстрока` | `подстрокА` | stress on the final А; forms: `подстрокИ`, `подстрокУ`, `подстрОки`, `подстрОк` |
+| `головы` / `с головы` | `гОловы` / `с головЫ` | plural stress on the first О; genitive singular «с головы» gets stress on Ы |
 | `связный/связных` | unchanged | Qwen stresses Я itself; uppercase `свЯзных` breaks the stress |
 | `индекс` | unchanged | Qwen stresses the first syllable itself (`индэкс`/acute variants gave «индэ́кс»/«иундекс»); for Silero — override `+индэкс` |
 | `нуле / нулю / нуля / нули / нулей / нулям / нулями / нулях` | `нулЕ / нулЮ / нулЯ / нулИ / нулЕй / нулЯм / нулЯми / нулЯх` | stress on the ending in oblique forms of «ноль/нуль» (for example, «на нулЕ», not «на нУле») |

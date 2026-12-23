@@ -167,6 +167,8 @@ def normalize_for_silero(text: str) -> str:
     s = text
     for pat, rep in LATIN_MAP:
         s = re.sub(pat, rep, s)
+    # Fuse «хэш-таблица» so HASH_TABLE_RE in fix_overrides forces хэштабл+ица.
+    s = re.sub(r"([хХ])эш\s*-\s*(таблиц)", r"\1эш\2", s)
     # «стек» and its declensions: hard т + stress on э (стэк, стэка, стэком, ...)
     s = re.sub(r"(?<![А-Яа-яЁё])([сС])тек(а|у|ом|е|и|ов|ам|ами|ах)?(?![А-Яа-яЁё])", r"\1тэк\2", s)
     # «тест*» / «индекс» phonetic hard-consonant respellings (now Silero-specific; TS common layer keeps normal spelling)
