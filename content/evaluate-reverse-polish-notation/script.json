@@ -1,0 +1,1256 @@
+{
+  "slug": "evaluate-reverse-polish-notation",
+  "title": "Evaluate Reverse Polish Notation",
+  "titleRu": "Вычисление обратной польской записи",
+  "number": 150,
+  "difficulty": "Medium",
+  "tags": [
+    "Array",
+    "Math",
+    "Stack"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #150",
+          "accent": "violet"
+        },
+        {
+          "text": "Medium",
+          "accent": "amber"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Math",
+          "accent": "blue"
+        },
+        {
+          "text": "Stack",
+          "accent": "green"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Evaluate Reverse Polish Notation с LeetCode. Сложность Medium."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан массив строк tokens — арифметическое выражение в обратной польской записи. Вычислите выражение и верните целое число.",
+        "body": [
+          "Допустимые операторы: «+», «−», «*» и «/». Операндом может быть целое число или другое подвыражение.",
+          "Деление целых чисел обрезает дробную часть к нулю. Деления на ноль во входе нет, выражение корректно.",
+          "Длина массива от 1 до 10⁴, каждый токен — оператор или целое число от −200 до 200. Ответ и промежуточные значения помещаются в 32-битный int."
+        ],
+        "note": "Обратная польская запись: оператор стоит после своих операндов."
+      },
+      "examples": [
+        {
+          "input": "tokens = [\"2\",\"1\",\"+\",\"3\",\"*\"]",
+          "output": "9",
+          "explanation": "((2 + 1) * 3) = 9",
+          "atSegment": "st2"
+        },
+        {
+          "input": "tokens = [\"4\",\"13\",\"5\",\"/\",\"+\"]",
+          "output": "6",
+          "explanation": "(4 + (13 / 5)) = 6, деление обрезает 13 / 5 до 2",
+          "atSegment": "st3"
+        },
+        {
+          "input": "tokens = [\"10\",\"6\",\"9\",\"3\",\"+\",\"-11\",\"*\",\"/\",\"*\",\"17\",\"+\",\"5\",\"+\"]",
+          "output": "22",
+          "explanation": "((10 * (6 / ((9 + 3) * -11))) + 17) + 5 = 22",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходит массив строк tokens с выражением в обратной польской записи. Нужно вычислить его и вернуть целое число."
+        },
+        {
+          "id": "st2",
+          "text": "Пример 1: токены 2, 1, знак плюса, 3 и знак умножения. Сначала получаем 3, затем умножаем на 3 — ответ 9."
+        },
+        {
+          "id": "st3",
+          "text": "Пример 2: токены 4, 13, 5, знак деления и знак плюса. Сначала делим 13 на 5, получаем 2, затем прибавляем 4. Ответ — 6."
+        },
+        {
+          "id": "st4",
+          "text": "Пример 3: длинное выражение с отрицательным элементом минус 11. В конце к результату прибавляем 17 и 5. Ответ — 22."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "оператор → два ближайших операнда слева",
+      "footnote": "Стек избавляет от повторных проходов по выражению.",
+      "cards": [
+        {
+          "title": "Повторный поиск",
+          "text": "На каждом шаге ищем оператор, берём два ближайших операнда слева и заменяем тройку результатом.",
+          "accent": "amber",
+          "tag": "O(n²)",
+          "atSegment": "nv1"
+        },
+        {
+          "title": "Сколько работы",
+          "text": "Массив сжимается, но поиск и сдвиг каждый раз начинаются заново: для 10⁴ токенов около 10⁸ действий.",
+          "accent": "red",
+          "tag": "≈ 10⁸",
+          "atSegment": "nv2"
+        },
+        {
+          "title": "Стек результатов",
+          "text": "Операнды кладём в стек, оператор снимает два верхних значения и кладёт результат обратно. Один проход.",
+          "accent": "violet",
+          "tag": "O(n)",
+          "atSegment": "nv3"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — повторять проход по выражению: находить оператор, брать два ближайших операнда слева и заменять их результатом."
+        },
+        {
+          "id": "nv2",
+          "text": "С каждым шагом токенов становится меньше, но поиск и сдвиг приходится начинать заново. Для 10000 токенов это порядка 100 миллионов операций."
+        },
+        {
+          "id": "nv3",
+          "text": "Намного лучше держать промежуточные результаты в стеке: операнды кладём сверху, а оператор снимает два последних значения. Тогда хватит одного прохода."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея со стеком",
+      "subtitle": "tokens = [\"4\", \"13\", \"5\", \"/\", \"+\"]",
+      "arrayLabel": "tokens",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Стек пуст: начинаем с первого токена."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "token",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Токен 4 — операнд, кладём его в стек."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "13"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "token",
+              "value": "13",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Токен 13 — операнд, кладём его поверх четвёрки."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "13",
+              "5"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "token",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Токен 5 — операнд, теперь на вершине стека 5."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "2"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "amber"
+            },
+            {
+              "label": "token",
+              "value": "/",
+              "accent": "amber"
+            },
+            {
+              "label": "b",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "a",
+              "value": "13",
+              "accent": "cyan"
+            },
+            {
+              "label": "результат",
+              "value": "13 / 5 = 2",
+              "accent": "green"
+            }
+          ],
+          "caption": "13 / 5 = 2: сняли 5 и 13, результат 2 кладём в стек."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "6"
+            ]
+          },
+          "vars": [
+            {
+              "label": "a",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "b",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "ответ",
+              "value": "6",
+              "accent": "green"
+            }
+          ],
+          "caption": "4 + 2 = 6: в стеке остался ответ 6."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Возьмём второй пример: токены 4, 13, 5, знак деления и знак плюса. Стек пока пуст, идём по токенам слева направо."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый токен — 4. Это операнд, поэтому разбираем его как целое и кладём в стек."
+        },
+        {
+          "id": "idea3",
+          "text": "Второй токен — 13. Это тоже операнд, поэтому кладём его в стек поверх четвёрки."
+        },
+        {
+          "id": "idea4",
+          "text": "Третий токен — 5. Снова операнд, кладём его на вершину стека. Теперь там три значения."
+        },
+        {
+          "id": "idea5",
+          "text": "Четвёртый токен — знак деления. Снимаем с вершины 5, затем 13, делим 13 на 5 и получаем 2. Кладём результат в стек."
+        },
+        {
+          "id": "idea6",
+          "text": "Последний токен — знак плюса. Снимаем 2 и 4, складываем и получаем 6. Это и есть ответ."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "стек хранит результаты уже вычисленных подвыражений",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "После каждого токена в стеке лежат результаты вычисленных подвыражений. Оператор снимает правый и левый операнды и кладёт результат.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "LIFO"
+        },
+        {
+          "title": "Время: O(n)",
+          "text": "Каждый токен обрабатывается один раз. push и pop у ArrayDeque — O(1), итого O(n) в среднем и в худшем случае.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Память: O(n)",
+          "text": "В худшем случае стек вырастет почти до размера массива токенов — когда операндов много подряд. Итого O(n).",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(n)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Один токен, отрицательные операнды, порядок вычитания и деления, обрезка дробной части к нулю, предельные значения.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Инвариант: после каждого токена в стеке лежат результаты всех вычисленных к этому моменту подвыражений. Когда приходит оператор, два верхних элемента — это его правый и левый операнды."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эн: каждый токен обрабатывается один раз, а добавление и снятие вершины со стека занимают константное время. Оценка верна и в среднем, и в худшем случае."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от эн в худшем случае: если операндов много подряд, стек вырастет почти до размера массива токенов. В среднем обычно меньше."
+        },
+        {
+          "id": "inv4",
+          "text": "Крайние случаи: один токен без операторов, отрицательные значения, порядок вычитания и деления, обрезка дробной части к нулю и предельные операнды. Именно их проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_additionAndMultiplication() {\n        assertEquals(9, solution.evalRPN(new String[] {\"2\", \"1\", \"+\", \"3\", \"*\"}));\n    }\n\n    @Test\n    void example2_divisionThenAddition() {\n        assertEquals(6, solution.evalRPN(new String[] {\"4\", \"13\", \"5\", \"/\", \"+\"}));\n    }\n\n    @Test\n    void example3_longExpression() {\n        assertEquals(22, solution.evalRPN(new String[] {\n            \"10\", \"6\", \"9\", \"3\", \"+\", \"-11\", \"*\", \"/\", \"*\", \"17\", \"+\", \"5\", \"+\"\n        }));\n    }\n\n    @Test\n    void singleOperand() {\n        assertEquals(42, solution.evalRPN(new String[] {\"42\"}));\n    }\n\n    @Test\n    void subtractionOrderMatters() {\n        assertEquals(2, solution.evalRPN(new String[] {\"5\", \"3\", \"-\"}));\n        assertEquals(-2, solution.evalRPN(new String[] {\"3\", \"5\", \"-\"}));\n    }\n\n    @Test\n    void divisionTruncatesTowardZero() {\n        assertEquals(-3, solution.evalRPN(new String[] {\"-7\", \"2\", \"/\"}));\n        assertEquals(-3, solution.evalRPN(new String[] {\"7\", \"-2\", \"/\"}));\n        assertEquals(0, solution.evalRPN(new String[] {\"1\", \"2\", \"/\"}));\n    }\n\n    @Test\n    void negativeAndExtremeOperands() {\n        assertEquals(12, solution.evalRPN(new String[] {\"-3\", \"-4\", \"*\"}));\n        assertEquals(-40000, solution.evalRPN(new String[] {\"200\", \"-200\", \"*\"}));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1 из условия: сложение и умножение",
+          "accent": "cyan",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: деление с обрезкой и сложение",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: длинное выражение с отрицательным промежуточным значением",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Один операнд без операторов — возвращается он сам",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Вычитание чувствительно к порядку операндов",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Деление отрицательных и 1 на 2 обрезает дробную часть к нулю",
+          "accent": "violet",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Отрицательные операнды и предельные значения из ограничений",
+          "accent": "red",
+          "atSegment": "ts7"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Контракт: метод evalRPN принимает массив строк tokens и возвращает целое число. Первый тест повторяет первый пример условия."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест — пример с делением: сначала делим 13 на 5 с обрезкой дробной части, затем прибавляем 4. Ожидаем 6."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — длинное выражение из условия с отрицательным промежуточным значением. Оно проверяет, что стек хранит все промежуточные результаты. Ожидаем 22."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — вырожденный случай: в массиве всего один токен, операторов нет. Метод должен вернуть это значение без изменений."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет порядок операндов при вычитании: сначала из 5 вычитаем 3, а затем наоборот. Результаты должны иметь разные знаки."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — деление отрицательных значений и случай 1 делить на 2. Java обрезает дробную часть к нулю, и тест фиксирует именно это."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — умножение двух отрицательных и предельные значения из ограничений. Он проверяет, что знак и промежуточные результаты не теряются."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 7 из 7 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. Решения ещё нет: в файле решения пока только сигнатура метода из условия и заглушка, которая бросает исключение о неподдерживаемой операции. Поэтому каждый тест должен упасть."
+        },
+        {
+          "id": "red2",
+          "text": "Все 7 тестов падают с одним и тем же исключением. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public int evalRPN(String[] tokens) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        for (String token : tokens) {\n            switch (token) {\n                case \"+\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a + b);\n                }\n                case \"-\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a - b);\n                }\n                case \"*\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a * b);\n                }\n                case \"/\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a / b);\n                }\n                default -> stack.push(Integer.parseInt(token));\n            }\n        }\n        return stack.pop();\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 8,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 9,
+          "toLine": 13,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 14,
+          "toLine": 23,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 24,
+          "toLine": 28,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 29,
+          "toLine": 34,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Стек и обход токенов",
+          "detail": "Deque<Integer> + for + switch",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Сложение",
+          "detail": "снять правый и левый операнды, положить сумму",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Вычитание и умножение",
+          "detail": "сначала правый операнд, затем левый",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Деление",
+          "detail": "a / b обрезает дробную часть к нулю",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Операнд и ответ",
+          "detail": "Integer.parseInt(token), return stack.pop()",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем ArrayDeque и Deque, объявляем метод и создаём стек для целых чисел. Затем идём по токенам циклом и разбираем каждый токен через switch."
+        },
+        {
+          "id": "sol2",
+          "text": "Если токен равен плюсу, снимаем со стека два верхних значения: сначала правый операнд, затем левый. Складываем их и кладём результат обратно."
+        },
+        {
+          "id": "sol3",
+          "text": "Для минуса и умножения делаем то же самое: сначала снимаем правый операнд, затем левый. При вычитании порядок важен, при умножении — нет."
+        },
+        {
+          "id": "sol4",
+          "text": "Для деления снова снимаем правый и левый операнды и делим левый на правый. Целочисленное деление Java само обрезает дробную часть к нулю, как требует условие."
+        },
+        {
+          "id": "sol5",
+          "text": "Если токен не оператор, разбираем его как целое и кладём в стек. В конце цикла возвращаем единственное оставшееся значение — вершину стека, это и есть ответ."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "tokens = [\"4\", \"13\", \"5\", \"/\", \"+\"]",
+      "arrayLabel": "tokens",
+      "stateTiming": "after",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public int evalRPN(String[] tokens) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        for (String token : tokens) {\n            switch (token) {\n                case \"+\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a + b);\n                }\n                case \"-\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a - b);\n                }\n                case \"*\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a * b);\n                }\n                case \"/\" -> {\n                    int b = stack.pop();\n                    int a = stack.pop();\n                    stack.push(a / b);\n                }\n                default -> stack.push(Integer.parseInt(token));\n            }\n        }\n        return stack.pop();\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 27,
+            "to": 27,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 10,
+            "to": 11,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 31,
+            "to": 31,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 32,
+            "to": 32,
+            "atSegment": "wt7"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Стек пуст, начинаем с первого токена."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "violet"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "token",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Токен 4: default → stack.push(4)."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "13"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "token",
+              "value": "13",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Токен 13: default → stack.push(13) поверх 4."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "13",
+              "5"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "token",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "действие",
+              "value": "push",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Токен 5: default → stack.push(5), на вершине 5."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "amber"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "4",
+              "2"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "3",
+              "accent": "amber"
+            },
+            {
+              "label": "token",
+              "value": "/",
+              "accent": "amber"
+            },
+            {
+              "label": "b",
+              "value": "5",
+              "accent": "cyan"
+            },
+            {
+              "label": "a",
+              "value": "13",
+              "accent": "cyan"
+            },
+            {
+              "label": "результат",
+              "value": "2",
+              "accent": "green"
+            }
+          ],
+          "caption": "case \"/\": b = 5, a = 13 → stack.push(13 / 5) = 2."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 4,
+                "label": "i",
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "6"
+            ]
+          },
+          "vars": [
+            {
+              "label": "i",
+              "value": "4",
+              "accent": "green"
+            },
+            {
+              "label": "token",
+              "value": "+",
+              "accent": "green"
+            },
+            {
+              "label": "b",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "a",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "результат",
+              "value": "6",
+              "accent": "green"
+            }
+          ],
+          "caption": "case \"+\": b = 2, a = 4 → stack.push(4 + 2) = 6."
+        },
+        {
+          "atSegment": "wt7",
+          "array": {
+            "values": [
+              "4",
+              "13",
+              "5",
+              "/",
+              "+"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "green"
+              },
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              },
+              {
+                "index": 4,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "6"
+            ]
+          },
+          "vars": [
+            {
+              "label": "ответ",
+              "value": "6",
+              "accent": "green"
+            }
+          ],
+          "caption": "Цикл завершён → return stack.pop() = 6."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на втором примере: токены 4, 13, 5, знак деления и знак плюса. Изначально стек пуст, начинаем с первого токена."
+        },
+        {
+          "id": "wt2",
+          "text": "Шаг первый: токен 4 — это не оператор. Разбираем его как целое и кладём в стек."
+        },
+        {
+          "id": "wt3",
+          "text": "Шаг второй: токен 13 — тоже операнд, а не оператор. Разбираем его как целое и кладём в стек поверх четвёрки."
+        },
+        {
+          "id": "wt4",
+          "text": "Шаг третий: токен 5 — операнд. Кладём его в стек, теперь на вершине 5, а под ней 13 и 4."
+        },
+        {
+          "id": "wt5",
+          "text": "Шаг четвёртый: токен — знак деления. Switch выбирает ветку деления. Снимаем с вершины 5, затем 13. Делим 13 на 5, получаем 2 и кладём результат в стек."
+        },
+        {
+          "id": "wt6",
+          "text": "Шаг пятый: последний токен — знак плюса. Switch выбирает ветку сложения. Снимаем со стека 2, затем 4. Складываем и кладём 6 в стек."
+        },
+        {
+          "id": "wt7",
+          "text": "Цикл завершён: все токены обработаны. В стеке остался один элемент — возвращаем 6, это и есть ответ."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 7 из 7 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат выполнения."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 7 тестов зелёные. Решение проходит все примеры из условия, крайние случаи с отрицательными и предельными значениями и проверки порядка операндов."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Evaluate Reverse Polish Notation · LeetCode #150 · Medium",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход по tokens, push и pop за O(1) в среднем и в худшем случае",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(n)",
+          "detail": "в худшем случае в стеке почти все токены",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "стек LIFO",
+          "detail": "операнды кладём сверху, оператор снимает правый и левый",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "7 тестов: примеры, крайние случаи и порядок операндов",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн: каждый токен обрабатывается один раз. Память — о от эн в худшем случае: стек растёт до размера выражения. Ключевая идея — стек и порядок операндов."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение, трассировка и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

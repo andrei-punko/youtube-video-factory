@@ -1,0 +1,1367 @@
+{
+  "slug": "subarray-sum-equals-k",
+  "title": "Subarray Sum Equals K",
+  "titleRu": "Сумма подмассива равна k",
+  "number": 560,
+  "difficulty": "Medium",
+  "tags": [
+    "Array",
+    "Hash Table",
+    "Prefix Sum"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #560",
+          "accent": "violet"
+        },
+        {
+          "text": "Medium",
+          "accent": "amber"
+        },
+        {
+          "text": "Array",
+          "accent": "cyan"
+        },
+        {
+          "text": "Hash Table",
+          "accent": "blue"
+        },
+        {
+          "text": "Prefix Sum",
+          "accent": "green"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Subarray Sum Equals K с LeetCode. Сложность Medium."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дан массив целых чисел nums и целое число k. Верните общее количество непрерывных непустых подмассивов, сумма которых равна k.",
+        "body": [
+          "Подмассив — это непрерывная непустая последовательность элементов внутри массива.",
+          "Длина массива от 1 до 2·10⁴, значения nums[i] лежат от −1000 до 1000, а k — от −10⁷ до 10⁷."
+        ]
+      },
+      "examples": [
+        {
+          "input": "nums = [1,1,1], k = 2",
+          "output": "2",
+          "explanation": "Подходят два подмассива [1, 1] длины 2 — с индексами 0–1 и 1–2.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "nums = [1,2,3], k = 3",
+          "output": "2",
+          "explanation": "Подходят два подмассива: [1, 2] и [3].",
+          "atSegment": "st3"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходят массив целых чисел nums и целое число k. Нужно вернуть количество непрерывных непустых подмассивов, сумма которых равна k."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: массив из трёх единиц, k равно 2. Два соседних элемента дают сумму 2, и таких подмассива два. Ответ — 2."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: массив 1, 2, 3 и k равно 3. Подходят два подмассива: отдельный элемент 3 в конце и первые два элемента, один плюс два. Ответ — 2."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "sum(nums[i..j]) = k",
+      "footnote": "Перебор всех границ не успеет при n = 20 000 — нужен один проход.",
+      "cards": [
+        {
+          "title": "Перебор всех подмассивов",
+          "text": "Выбираем левую границу i, затем правую j и суммируем элементы от i до j. Проверяем, равна ли сумма k.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(n²)"
+        },
+        {
+          "title": "Сколько подмассивов?",
+          "text": "n·(n+1)/2. Для n = 20 000 это около 200 миллионов проверок — слишком много.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 2·10⁸"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Хотим один проход за O(n). Будем хранить суммы префиксов и их частоты в хэш-мапе.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — перебрать все подмассивы. Выбираем левую границу, затем правую, суммируем элементы и проверяем, равна ли сумма k. Работает, но за квадратичное время."
+        },
+        {
+          "id": "nv2",
+          "text": "Подмассивов примерно n в квадрате пополам. При 20000 элементов это около 200 миллионов проверок, и такой перебор может не уложиться в лимит времени."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, нужно быстрее. Давайте пройдём по массиву один раз и будем хранить суммы префиксов вместе с их частотами в хэш-мапе."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: префиксы и частоты",
+      "subtitle": "nums = [1, -1, 1, 1], k = 1",
+      "arrayLabel": "nums",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "count",
+              "value": "0",
+              "accent": "amber"
+            }
+          ],
+          "caption": "В хэш-мапе уже есть ключ 0 со значением 1: пустой префикс встречался один раз."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "key": "1",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 1, prefix − k = 0: ключ 0 уже есть, значение 1 — частота пустого префикса. count = 1."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "key": "1",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "−1",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 0, prefix − k = −1: ключа −1 в хэш-мапе нет. Ключ 0 встречается уже дважды, его значение становится 2."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "3",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 1, prefix − k = 0: значение 2 у ключа 0 — это два подходящих подмассива. count = 1 + 2 = 3."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "1"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "1",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 2, prefix − k = 1: ключ 1 есть, значение 2 — префикс 1 встречался дважды. count = 3 + 2 = 5."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "count",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "Цикл завершён: всего 5 подмассивов с суммой 1."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по массиву слева направо и будем копить сумму префикса. В хэш-мапе лежит ключ 0 со значением 1: пустой префикс встречался один раз, до первого элемента."
+        },
+        {
+          "id": "idea2",
+          "text": "Первый элемент — 1. Префикс становится 1, а нужный ключ равен 0: он есть в хэш-мапе, и значение 1 означает, что пустой префикс встречался один раз. Счётчик равен 1."
+        },
+        {
+          "id": "idea3",
+          "text": "Второй элемент — минус 1. Префикс возвращается к 0, нужного ключа минус 1 в хэш-мапе нет, поэтому счётчик не меняется. Зато ключ 0 встречается дважды, его значение становится 2."
+        },
+        {
+          "id": "idea4",
+          "text": "Третий элемент — 1. Префикс снова равен 1, ищем ключ 0: он есть в хэш-мапе, а значение 2 означает, что таких префиксов было два. Счётчик становится 3."
+        },
+        {
+          "id": "idea5",
+          "text": "Четвёртый элемент — 1. Префикс становится 2, нужный ключ равен 1: он есть в хэш-мапе, а значение 2 означает, что префикс 1 встречался дважды. Счётчик становится 5."
+        },
+        {
+          "id": "idea6",
+          "text": "После четвёртого элемента цикл заканчивается. Возвращаем счётчик — 5 подходящих подмассивов. Ответ найден за один проход по массиву."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "prefix[j] − prefix[i] = k  ⇔  prefix[i] = prefix[j] − k",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Перед очередным элементом в хэш-мапе лежат частоты префиксов левее него. Разность двух префиксов равна k — это и есть подмассив.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "prefix → частота"
+        },
+        {
+          "title": "Время: O(n) в среднем",
+          "text": "Один проход по массиву. getOrDefault и put в HashMap в среднем стоят O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(n) в среднем"
+        },
+        {
+          "title": "Память: O(n)",
+          "text": "В худшем случае в хэш-мапе до n + 1 различных ключей — все суммы префиксов.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(n) в худшем"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Нули, отрицательные значения, отрицательное k, повторяющиеся префиксы и максимальная длина массива.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Инвариант такой: перед очередным элементом в хэш-мапе лежат частоты всех префиксов левее него. Подмассив с суммой k — это разность двух префиксов, поэтому ищем ключ, равный текущему префиксу минус k."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — один проход по массиву. Обращения к хэш-мапе в среднем константные, поэтому общая сложность о от эн в среднем."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от эн в худшем случае: если все префиксы различны, в хэш-мапе окажется до n плюс один ключ."
+        },
+        {
+          "id": "inv4",
+          "text": "Не забываем про крайние случаи: нули, отрицательные элементы, отрицательное k и повторяющиеся префиксы. Именно их мы проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1_threeOnes() {\n        assertEquals(2, solution.subarraySum(new int[] {1, 1, 1}, 2));\n    }\n\n    @Test\n    void example2_prefixAndElement() {\n        assertEquals(2, solution.subarraySum(new int[] {1, 2, 3}, 3));\n    }\n\n    @Test\n    void singleElementMatches() {\n        assertEquals(1, solution.subarraySum(new int[] {5}, 5));\n    }\n\n    @Test\n    void noSubarrayMatches() {\n        assertEquals(0, solution.subarraySum(new int[] {1, 2, 3}, 7));\n    }\n\n    @Test\n    void zerosGiveAllSubarrays() {\n        assertEquals(6, solution.subarraySum(new int[] {0, 0, 0}, 0));\n    }\n\n    @Test\n    void negativeNumbersAndZero() {\n        assertEquals(3, solution.subarraySum(new int[] {1, -1, 0}, 0));\n    }\n\n    @Test\n    void negativeK() {\n        assertEquals(2, solution.subarraySum(new int[] {2, -3, 1, -2}, -1));\n    }\n\n    @Test\n    void maxLengthExtremeValues() {\n        int[] nums = new int[20_000];\n        java.util.Arrays.fill(nums, 1000);\n        assertEquals(20_000, solution.subarraySum(nums, 1000));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Первый пример из условия: два подходящих подмассива",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Второй пример: отдельный элемент и сумма двух первых",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Один элемент, совпадающий с целью",
+          "accent": "blue",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Подходящих подмассивов нет → 0",
+          "accent": "amber",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Массив нулей при цели 0: подходят все подмассивы",
+          "accent": "green",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Отрицательные значения и ноль в одном массиве",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Отрицательная цель k",
+          "accent": "blue",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Максимальная длина и крайние значения из ограничений",
+          "accent": "red",
+          "atSegment": "ts8"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD сначала пишем тесты. Метод subarraySum принимает массив nums и число k и возвращает количество подмассивов с суммой k. Первый тест повторяет первый пример: три единицы, ожидаем два подмассива."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест повторяет второй пример: подходят и отдельный элемент в конце, и сумма первых двух элементов. Ожидаем два подмассива."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — массив из одного элемента, который совпадает с целью. Ожидаем ровно один подходящий подмассив."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест проверяет случай, когда ни один подмассив не даёт нужную сумму. Ожидаем ноль подходящих подмассивов."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест — массив из трёх нулей и цель ноль. Каждый непустой подмассив подходит, поэтому ожидаем 6."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест смешивает положительное число, отрицательное и ноль. Проверяем, что подмассивы с суммой ноль считаются с учётом отрицательного элемента."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — отрицательная цель. Убеждаемся, что алгоритм правильно работает и когда искомая сумма меньше нуля."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест — массив максимальной длины из крайних значений по ограничениям. Так проверяем производительность и большие суммы префиксов."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 8 из 8 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода и заглушка, которая бросает исключение о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Все 8 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public int subarraySum(int[] nums, int k) {\n        Map<Integer, Integer> prefixCount = new HashMap<>();\n        prefixCount.put(0, 1);\n        int prefix = 0;\n        int count = 0;\n\n        for (int num : nums) {\n            prefix += num;\n            count += prefixCount.getOrDefault(prefix - k, 0);\n            prefixCount.put(prefix, prefixCount.getOrDefault(prefix, 0) + 1);\n        }\n\n        return count;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 10,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 11,
+          "toLine": 12,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 13,
+          "toLine": 14,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 15,
+          "toLine": 19,
+          "atSegment": "sol5"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Подключения и класс",
+          "detail": "HashMap, Map, class Solution",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Хэш-мапа частот",
+          "detail": "prefixCount: ключ 0 → 1, prefix = 0, count = 0",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Проход по массиву",
+          "detail": "for (int num : nums) prefix += num",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Подсчёт и запись",
+          "detail": "getOrDefault(prefix − k, 0), put(prefix, … + 1)",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Возврат счётчика",
+          "detail": "return count",
+          "atSegment": "sol5"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем HashMap и Map и объявляем класс Solution с методом subarraySum. Метод принимает массив nums и число k и возвращает количество подходящих подмассивов."
+        },
+        {
+          "id": "sol2",
+          "text": "Создаём хэш-мапу prefixCount: ключ — сумма префикса, значение — частота этого префикса. Сразу записываем ключ 0 со значением 1 — пустой префикс до первого элемента. Заводим текущий префикс и счётчик."
+        },
+        {
+          "id": "sol3",
+          "text": "Идём по массиву циклом for-each. На каждом шаге прибавляем текущий элемент к сумме префикса."
+        },
+        {
+          "id": "sol4",
+          "text": "Смотрим, сколько раз встречался префикс, равный текущему префиксу минус k: это число подходящих подмассивов. Прибавляем его к счётчику и увеличиваем частоту текущего префикса в хэш-мапе."
+        },
+        {
+          "id": "sol5",
+          "text": "После цикла возвращаем накопленный счётчик. Время работы — о от эн в среднем, память — о от эн в худшем случае. Проверяем тесты."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Трассировка решения",
+      "subtitle": "nums = [1, -1, 1, 1], k = 1",
+      "arrayLabel": "nums",
+      "stateTiming": "after",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public int subarraySum(int[] nums, int k) {\n        Map<Integer, Integer> prefixCount = new HashMap<>();\n        prefixCount.put(0, 1);\n        int prefix = 0;\n        int count = 0;\n\n        for (int num : nums) {\n            prefix += num;\n            count += prefixCount.getOrDefault(prefix - k, 0);\n            prefixCount.put(prefix, prefixCount.getOrDefault(prefix, 0) + 1);\n        }\n\n        return count;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 6,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 13,
+            "to": 13,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 13,
+            "to": 13,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 13,
+            "to": 13,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 13,
+            "to": 13,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 17,
+            "to": 17,
+            "atSegment": "wt6"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "count",
+              "value": "0",
+              "accent": "amber"
+            }
+          ],
+          "caption": "В хэш-мапе уже есть ключ 0 со значением 1: пустой префикс встречался один раз."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "key": "1",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 1, prefix − k = 0: ключ 0 уже есть, значение 1 — частота пустого префикса. count = 1."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "key": "1",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "0",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "−1",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 0, prefix − k = −1: ключа −1 в хэш-мапе нет. Ключ 0 встречается уже дважды, его значение становится 2."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "0"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "3",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 1, prefix − k = 0: значение 2 у ключа 0 — это два подходящих подмассива. count = 1 + 2 = 3."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 3,
+                "label": "i",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [
+            "1"
+          ],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "green"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "violet",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "prefix − k",
+              "value": "1",
+              "accent": "amber"
+            },
+            {
+              "label": "count",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "prefix = 2, prefix − k = 1: ключ 1 есть, значение 2 — префикс 1 встречался дважды. count = 3 + 2 = 5."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              1,
+              -1,
+              1,
+              1
+            ]
+          },
+          "mapTitle": "prefixCount",
+          "mapType": "Map<Integer, Integer>",
+          "mapCaption": "сумма префикса → частота",
+          "focusKeys": [],
+          "map": [
+            {
+              "key": "0",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "1",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "key": "2",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "k",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "label": "prefix",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "count",
+              "value": "5",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "5",
+              "accent": "green"
+            }
+          ],
+          "caption": "Цикл завершён: всего 5 подмассивов с суммой 1."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на примере: массив 1, минус 1, 1, 1 и k равно 1. Изначально в хэш-мапе ключ 0 со значением 1, префикс и счётчик равны нулю."
+        },
+        {
+          "id": "wt2",
+          "text": "Первый шаг: префикс становится 1, ищем ключ 0. Он есть в хэш-мапе, значение 1 означает один пустой префикс, счётчик равен 1. Затем записываем ключ 1 со значением 1."
+        },
+        {
+          "id": "wt3",
+          "text": "Второй шаг: префикс становится 0, нужный ключ — минус 1. Ключа минус 1 в хэш-мапе нет, счётчик остаётся 1, а значение ключа 0 увеличивается до 2."
+        },
+        {
+          "id": "wt4",
+          "text": "Третий шаг: префикс равен 1, нужный ключ 0 есть в хэш-мапе. Значение 2 означает два прежних префикса, поэтому счётчик становится 3, а частота ключа 1 — 2."
+        },
+        {
+          "id": "wt5",
+          "text": "Четвёртый шаг: префикс становится 2, нужный ключ 1 есть в хэш-мапе. Значение 2 означает, что префикс 1 встречался дважды, счётчик становится 5. Записываем ключ 2 со значением 1."
+        },
+        {
+          "id": "wt6",
+          "text": "Цикл завершён, возвращаем счётчик — 5. Мы прошли массив один раз и не перебирали все подмассивы."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 8 из 8 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 8 тестов зелёные. Решение работает на примерах из условия, на нулях, отрицательных значениях и на массиве максимальной длины."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Subarray Sum Equals K · LeetCode #560 · Medium",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(n)",
+          "detail": "один проход, HashMap за O(1) в среднем",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(n)",
+          "detail": "в худшем случае до n + 1 ключей в хэш-мапе",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "prefix − k",
+          "detail": "частота префикса в хэш-мапе считает подмассивы с суммой k",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "8 тестов: примеры, нули, отрицательные значения, максимум длины",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Итог: время — о от эн в среднем, память — о от эн в худшем случае. Храним частоты префиксов в хэш-мапе и ищем ключ, равный текущему префиксу минус k."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теорию, тесты, красную фазу, решение и зелёный запуск. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

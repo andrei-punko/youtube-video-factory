@@ -1,0 +1,1188 @@
+{
+  "slug": "merge-k-sorted-lists",
+  "title": "Merge k Sorted Lists",
+  "titleRu": "Слияние k отсортированных списков",
+  "number": 23,
+  "difficulty": "Hard",
+  "tags": [
+    "Linked List",
+    "Divide and Conquer",
+    "Heap (Priority Queue)",
+    "Merge Sort"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #23",
+          "accent": "violet"
+        },
+        {
+          "text": "Hard",
+          "accent": "red"
+        },
+        {
+          "text": "Linked List",
+          "accent": "cyan"
+        },
+        {
+          "text": "Heap",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Merge k Sorted Lists с LeetCode: слияние k отсортированных связных списков. Сложность Hard."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Даны k отсортированных по возрастанию связных списков lists. Слейте их все в один отсортированный связный список и верните его голову.",
+        "body": [
+          "Массив lists может быть пустым, а отдельные списки в нём могут быть пустыми. Значения узлов лежат от −10⁴ до 10⁴.",
+          "Суммарное количество узлов не превышает 10⁴, число списков k — от 0 до 10⁴, длина одного списка — до 500."
+        ],
+        "note": "Полная сортировка всех значений стоит O(N log N), а слияние k готовых списков — O(N log k)."
+      },
+      "examples": [
+        {
+          "input": "lists = [[1,4,5],[1,3,4],[2,6]]",
+          "output": "[1,1,2,3,4,4,5,6]",
+          "explanation": "Сливаем три списка в один: 1→1→2→3→4→4→5→6.",
+          "atSegment": "st2"
+        },
+        {
+          "input": "lists = []",
+          "output": "[]",
+          "explanation": "Пустой массив списков — результат пустой.",
+          "atSegment": "st3"
+        },
+        {
+          "input": "lists = [[]]",
+          "output": "[]",
+          "explanation": "Один пустой список — результат тоже пустой.",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. На вход приходят k отсортированных связных списков. Нужно слить их в один отсортированный список из тех же узлов и вернуть его голову."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: три списка — 1, 4, 5; 1, 3, 4; и 2, 6. После слияния получается 1, 1, 2, 3, 4, 4, 5, 6."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: массив списков пуст, то есть k равно нулю. Сливать нечего, поэтому возвращаем пустую ссылку."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: в массиве один пустой список. Он ничего не добавляет, поэтому ответ снова пустая ссылка."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "собрать значения → отсортировать → собрать список",
+      "footnote": "Слияние k готовых списков быстрее полной сортировки: O(N log k) против O(N log N).",
+      "cards": [
+        {
+          "title": "Собрать все значения",
+          "text": "Обходим все списки и складываем значения в массив или новый список. Нужно N ячеек памяти.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(N)"
+        },
+        {
+          "title": "Отсортировать массив",
+          "text": "Сортируем все N значений и собираем из них новый связный список. Работает, но теряем готовый порядок.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "O(N log N)"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Списки уже отсортированы. Если сливать их через кучу, получим O(N log k) и меньше копий.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(N log k)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое решение — обойти все списки, сложить значения в один массив и отсортировать его. Это требует N ячеек дополнительной памяти."
+        },
+        {
+          "id": "nv2",
+          "text": "Сортируем массив за о от эн, умноженное на логарифм эн, и собираем новый связный список. Время приемлемое, но мы не используем то, что списки отсортированы заранее."
+        },
+        {
+          "id": "nv3",
+          "text": "Давайте использовать готовый порядок. Будем поддерживать минимальные головы всех списков в приоритетной очереди — куче. Каждое извлечение занимает логарифм ка."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: куча из голов списков",
+      "subtitle": "lists = [[1,4],[1,3],[2]]",
+      "arrayLabel": "результат",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "1 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "1 → 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "1, 1, 2",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list0",
+            "list1",
+            "list2",
+            "куча"
+          ],
+          "caption": "Старт: головы 1, 1 и 2 лежат в куче, в результате только фиктивный узел D."
+        },
+        {
+          "atSegment": "idea2",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "1 → 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "1 (list1), 2 (list2), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list1",
+            "куча"
+          ],
+          "caption": "Извлечён узел 1 из list0; на его место в куче пришёл 4."
+        },
+        {
+          "atSegment": "idea3",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "2 (list2), 3 (list1), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list2",
+            "куча"
+          ],
+          "caption": "Извлечён узел 1 из list1; в кучу добавлен 3."
+        },
+        {
+          "atSegment": "idea4",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "3 (list1), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list1",
+            "куча"
+          ],
+          "caption": "Извлечён узел 2 из list2; список list2 закончился."
+        },
+        {
+          "atSegment": "idea5",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list0",
+            "куча"
+          ],
+          "caption": "Извлечён узел 3 из list1; в куче осталась только голова 4."
+        },
+        {
+          "atSegment": "idea6",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "null",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "пусто",
+              "accent": "blue"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 1, 2, 3, 4]",
+              "accent": "green"
+            }
+          ],
+          "focusVars": [
+            "куча",
+            "ответ"
+          ],
+          "caption": "Куча пуста: все узлы перенесены в результат 1 → 1 → 2 → 3 → 4."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Рассмотрим три списка: 1 и 4; 1 и 3; и 2. В начале в куче лежат их головы: 1, 1 и 2. В результате пока только фиктивный узел dummy."
+        },
+        {
+          "id": "idea2",
+          "text": "Минимум в куче — единица из первого списка. Извлекаем её и прицепляем к хвосту результата. На её место в куче кладём следующую голову — 4."
+        },
+        {
+          "id": "idea3",
+          "text": "Снова минимум — единица, теперь из второго списка. Прицепляем её к результату. Вместо неё в куче появляется 3."
+        },
+        {
+          "id": "idea4",
+          "text": "Минимум теперь двойка из третьего списка. Забираем её в результат. У этого узла нет следующего, поэтому куча просто уменьшается."
+        },
+        {
+          "id": "idea5",
+          "text": "Следующий минимум — тройка из второго списка. Она встаёт в результат после двойки. В куче остаётся только четвёрка из первого списка."
+        },
+        {
+          "id": "idea6",
+          "text": "Забираем последнюю четвёрку, и куча пустеет. Все узлы собраны по порядку: 1, 1, 2, 3, 4. Возвращаем ссылку из фиктивного узла."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "min(головы списков) → результат",
+      "footnote": "Куча хранит только головы ещё не слитых списков, а не все узлы.",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "В куче лежат ровно текущие головы ещё не слитых списков, а в результате — все извлечённые узлы по неубыванию.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "куча = головы"
+        },
+        {
+          "title": "Время: O(N log k)",
+          "text": "Каждый узел один раз извлекается и один раз добавляется в кучу. Каждая операция стоит O(log k).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(N log k)"
+        },
+        {
+          "title": "Память: O(k)",
+          "text": "В куче не больше k голов, плюс фиктивный узел и несколько ссылок. Новые узлы не создаются.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(k)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Пустой массив списков, один или несколько пустых списков, дубликаты, отрицательные значения и разные длины.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Инвариант простой: в куче всегда лежат ровно головы ещё не слитых списков. Минимальная из них — следующий узел результата, поэтому ошибки с порядком быть не может."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эн, умноженное на логарифм ка. Каждый узел ровно один раз попадает в кучу и один раз извлекается, а сама операция занимает логарифм ка."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от ка: в куче хранится не больше k голов, плюс фиктивный узел. Новые узлы не создаются, только переставляются ссылки."
+        },
+        {
+          "id": "inv4",
+          "text": "Крайние случаи: пустой массив списков, один или несколько пустых списков, одинаковые и отрицательные значения, а также списки разной длины. Именно их мы сейчас проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    private static ListNode build(int... values) {\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n        for (int v : values) {\n            tail.next = new ListNode(v);\n            tail = tail.next;\n        }\n        return dummy.next;\n    }\n\n    private static int[] toArray(ListNode head) {\n        int size = 0;\n        for (ListNode cur = head; cur != null; cur = cur.next) {\n            size++;\n        }\n        int[] result = new int[size];\n        int i = 0;\n        for (ListNode cur = head; cur != null; cur = cur.next) {\n            result[i++] = cur.val;\n        }\n        return result;\n    }\n\n    @Test\n    void example1_threeLists() {\n        ListNode[] lists = {\n            build(1, 4, 5),\n            build(1, 3, 4),\n            build(2, 6)\n        };\n        assertArrayEquals(new int[] {1, 1, 2, 3, 4, 4, 5, 6},\n            toArray(solution.mergeKLists(lists)));\n    }\n\n    @Test\n    void example2_emptyArray() {\n        assertNull(solution.mergeKLists(new ListNode[0]));\n    }\n\n    @Test\n    void example3_singleEmptyList() {\n        assertNull(solution.mergeKLists(new ListNode[] { null }));\n    }\n\n    @Test\n    void singleListReturned() {\n        ListNode[] lists = { build(1, 2, 3, 4, 5) };\n        assertArrayEquals(new int[] {1, 2, 3, 4, 5},\n            toArray(solution.mergeKLists(lists)));\n    }\n\n    @Test\n    void allListsEmpty() {\n        ListNode[] lists = { null, null, null };\n        assertNull(solution.mergeKLists(lists));\n    }\n\n    @Test\n    void negativesAndDuplicates() {\n        ListNode[] lists = {\n            build(-5, -1),\n            build(-5, 0, 0),\n            build(-1, 3)\n        };\n        assertArrayEquals(new int[] {-5, -5, -1, -1, 0, 0, 3},\n            toArray(solution.mergeKLists(lists)));\n    }\n\n    @Test\n    void emptyListsBetweenNonEmpty() {\n        ListNode[] lists = {\n            null,\n            build(2, 5),\n            null,\n            build(1, 3, 4)\n        };\n        assertArrayEquals(new int[] {1, 2, 3, 4, 5},\n            toArray(solution.mergeKLists(lists)));\n    }\n\n    @Test\n    void fiveListsWithExtremes() {\n        ListNode[] lists = {\n            build(10000),\n            build(-10000, 0),\n            build(0),\n            build(10000),\n            build(-10000)\n        };\n        assertArrayEquals(new int[] {-10000, -10000, 0, 0, 10000, 10000},\n            toArray(solution.mergeKLists(lists)));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "example1_threeLists — пример 1: три непустых списка → один отсортированный",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "example2_emptyArray — пример 2: пустой массив списков → null",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "example3_singleEmptyList — пример 3: один пустой список → null",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "singleListReturned — один непустой список → тот же порядок",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "allListsEmpty — несколько пустых списков → null",
+          "accent": "blue",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "negativesAndDuplicates — отрицательные значения и дубликаты",
+          "accent": "violet",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "emptyListsBetweenNonEmpty — пустые списки между непустыми разной длины",
+          "accent": "cyan",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "fiveListsWithExtremes — пять списков и крайние значения",
+          "accent": "amber",
+          "atSegment": "ts8"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "По TDD пишем тесты. Вспомогательные методы build и toArray собирают список из значений и превращают результат в массив. Первый тест повторяет пример 1: три списка сливаются в один отсортированный."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест — пример 2: массив списков пустой. Метод должен вернуть пустую ссылку и не упасть."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — пример 3: в массиве один пустой список. Ожидаем пустую ссылку, ведь сливать нечего."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест проверяет единственный непустой список. Все его узлы должны вернуться в том же порядке."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест — несколько пустых списков подряд. Даже если все головы пустые, результат тоже пустой."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — отрицательные значения и дубликаты. Порядок по неубыванию должен сохраниться, а повторы не потеряться."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — пустые списки вперемешку с непустыми разной длины. Пустые надо пропустить, а остальные слить по порядку."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест — пять списков с крайними значениями от минус 10000 до 10000. Проверяем и нечётное количество списков, и границы значений."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 8 из 8 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и выброс исключения о неподдерживаемой операции вместо тела, поэтому каждый тест должен упасть."
+        },
+        {
+          "id": "red2",
+          "text": "Все 8 тестов падают. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.PriorityQueue;\n\nclass Solution {\n    public ListNode mergeKLists(ListNode[] lists) {\n        PriorityQueue<ListNode> heap = new PriorityQueue<>((a, b) -> Integer.compare(a.val, b.val));\n        for (ListNode node : lists) {\n            if (node != null) {\n                heap.offer(node);\n            }\n        }\n\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n\n        while (!heap.isEmpty()) {\n            ListNode node = heap.poll();\n            tail.next = node;\n            tail = node;\n            if (node.next != null) {\n                heap.offer(node.next);\n            }\n        }\n\n        return dummy.next;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 4,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 5,
+          "toLine": 10,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 11,
+          "toLine": 13,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 14,
+          "toLine": 18,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 19,
+          "toLine": 22,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 23,
+          "toLine": 26,
+          "atSegment": "sol6"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Куча и метод",
+          "detail": "PriorityQueue<ListNode> по значению",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Головы в кучу",
+          "detail": "пропускаем null",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Фиктивный узел",
+          "detail": "dummy и tail",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Извлекаем минимум",
+          "detail": "heap.poll() → tail.next",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Возвращаем следующего",
+          "detail": "heap.offer(node.next)",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Возврат ответа",
+          "detail": "return dummy.next",
+          "atSegment": "sol6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем PriorityQueue и объявляем метод. На вход приходит массив списков, вернуть нужно голову общего списка."
+        },
+        {
+          "id": "sol2",
+          "text": "Создаём кучу с компаратором по значению узла. В цикле обходим массив и кладём в кучу только непустые головы, пустые списки пропускаем."
+        },
+        {
+          "id": "sol3",
+          "text": "Заводим фиктивный узел dummy и хвост tail. Dummy упрощает сборку результата, чтобы не разбирать пустой список отдельно."
+        },
+        {
+          "id": "sol4",
+          "text": "Пока куча не пуста, извлекаем минимальный узел, прицепляем его к хвосту и сдвигаем хвост на этот узел."
+        },
+        {
+          "id": "sol5",
+          "text": "Если у извлечённого узла есть следующий, возвращаем его в кучу. Так на месте головы появляется новая голова того же списка."
+        },
+        {
+          "id": "sol6",
+          "text": "Когда куча опустела, все узлы собраны. Возвращаем ссылку после фиктивного узла — это голова ответа."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "lists = [[1,4],[1,3],[2]]",
+      "arrayLabel": "результат",
+      "stateTiming": "after",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.PriorityQueue;\n\nclass Solution {\n    public ListNode mergeKLists(ListNode[] lists) {\n        PriorityQueue<ListNode> heap = new PriorityQueue<>((a, b) -> Integer.compare(a.val, b.val));\n        for (ListNode node : lists) {\n            if (node != null) {\n                heap.offer(node);\n            }\n        }\n\n        ListNode dummy = new ListNode(0);\n        ListNode tail = dummy;\n\n        while (!heap.isEmpty()) {\n            ListNode node = heap.poll();\n            tail.next = node;\n            tail = node;\n            if (node.next != null) {\n                heap.offer(node.next);\n            }\n        }\n\n        return dummy.next;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 5,
+            "to": 5,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 6,
+            "to": 8,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 15,
+            "to": 16,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 17,
+            "to": 18,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 19,
+            "to": 20,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 15,
+            "to": 16,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 17,
+            "to": 18,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 19,
+            "to": 20,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 15,
+            "to": 16,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 17,
+            "to": 18,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 15,
+            "to": 16,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 17,
+            "to": 18,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 15,
+            "to": 18,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "atSegment": "wt6"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "1 → 4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "1 → 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "1, 1, 2",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list0",
+            "list1",
+            "list2",
+            "куча"
+          ],
+          "caption": "Старт: головы 1, 1 и 2 лежат в куче, в результате только фиктивный узел D."
+        },
+        {
+          "atSegment": "wt2",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "violet"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "1 → 3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "1 (list1), 2 (list2), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list1",
+            "куча"
+          ],
+          "caption": "Извлечён узел 1 из list0; на его место в куче пришёл 4."
+        },
+        {
+          "atSegment": "wt3",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "2 (list2), 3 (list1), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list2",
+            "куча"
+          ],
+          "caption": "Извлечён узел 1 из list1; в кучу добавлен 3."
+        },
+        {
+          "atSegment": "wt4",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2
+            ],
+            "highlights": [
+              {
+                "index": 3,
+                "accent": "amber"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "3 (list1), 4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list1",
+            "куча"
+          ],
+          "caption": "Извлечён узел 2 из list2; список list2 закончился."
+        },
+        {
+          "atSegment": "wt5",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3
+            ],
+            "highlights": [
+              {
+                "index": 4,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "4 (list0)",
+              "accent": "blue"
+            }
+          ],
+          "focusVars": [
+            "list0",
+            "куча"
+          ],
+          "caption": "Извлечён узел 3 из list1; в куче осталась только голова 4."
+        },
+        {
+          "atSegment": "wt6",
+          "linkedList": {
+            "title": "dummy → результат",
+            "values": [
+              "D",
+              1,
+              1,
+              2,
+              3,
+              4
+            ],
+            "highlights": [
+              {
+                "index": 5,
+                "accent": "green"
+              }
+            ]
+          },
+          "vars": [
+            {
+              "label": "list0",
+              "value": "null",
+              "accent": "violet"
+            },
+            {
+              "label": "list1",
+              "value": "null",
+              "accent": "cyan"
+            },
+            {
+              "label": "list2",
+              "value": "null",
+              "accent": "amber"
+            },
+            {
+              "label": "куча",
+              "value": "пусто",
+              "accent": "blue"
+            },
+            {
+              "label": "ответ",
+              "value": "[1, 1, 2, 3, 4]",
+              "accent": "green"
+            }
+          ],
+          "focusVars": [
+            "куча",
+            "ответ"
+          ],
+          "caption": "Куча пуста: все узлы перенесены в результат 1 → 1 → 2 → 3 → 4."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Проследим решение на трёх списках: 1 и 4; 1 и 3; и 2. Кладём в кучу головы непустых списков: 1, 1 и 2. Заводим dummy и хвост tail."
+        },
+        {
+          "id": "wt2",
+          "text": "Куча не пуста. Извлекаем минимум — единицу из первого списка, прицепляем её к хвосту и сдвигаем хвост. Следующий узел 4 возвращаем в кучу."
+        },
+        {
+          "id": "wt3",
+          "text": "Снова извлекаем минимум — единицу из второго списка. Прицепляем её к результату и сдвигаем хвост. Следующий узел 3 уходит в кучу."
+        },
+        {
+          "id": "wt4",
+          "text": "Теперь минимум — двойка из третьего списка. Прицепляем двойку к результату и сдвигаем хвост. Следующего узла нет, поэтому в кучу ничего не возвращаем."
+        },
+        {
+          "id": "wt5",
+          "text": "Извлекаем тройку из второго списка. Прицепляем её к результату и сдвигаем хвост. У тройки нет следующего узла, в куче остаётся только четвёрка."
+        },
+        {
+          "id": "wt6",
+          "text": "Забираем последнюю четвёрку и прицепляем её к хвосту. У неё нет следующего узла, поэтому куча пустеет и цикл завершается. Возвращаем ссылку после dummy и получаем 1, 1, 2, 3, 4."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 8 из 8 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 8 тестов зелёные. Решение прошло все примеры из условия, пустые списки, дубликаты, отрицательные значения, разные длины и крайние значения."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Merge k Sorted Lists · LeetCode #23 · Hard",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(N log k)",
+          "detail": "каждый узел в куче один раз; операция за O(log k)",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(k)",
+          "detail": "в куче не больше k голов, новые узлы не создаются",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "min-heap голов",
+          "detail": "извлекаем минимум и возвращаем в кучу его следующий узел",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "8 тестов: примеры, пустые списки, дубликаты, крайние значения",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эн, умноженное на логарифм ка, память — о от ка. Ключевая идея: хранить в куче головы списков и на каждом шаге извлекать минимальную."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

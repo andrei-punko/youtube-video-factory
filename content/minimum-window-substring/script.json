@@ -1,0 +1,1906 @@
+{
+  "slug": "minimum-window-substring",
+  "title": "Minimum Window Substring",
+  "titleRu": "Минимальное окно-подстрока",
+  "number": 76,
+  "difficulty": "Hard",
+  "tags": [
+    "Hash Table",
+    "String",
+    "Sliding Window"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #76",
+          "accent": "violet"
+        },
+        {
+          "text": "Hard",
+          "accent": "red"
+        },
+        {
+          "text": "String",
+          "accent": "cyan"
+        },
+        {
+          "text": "Sliding Window",
+          "accent": "green"
+        },
+        {
+          "text": "Hash Table",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Minimum Window Substring с LeetCode. Сложность Hard."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Даны две строки s и t. Верните минимальную по длине подстроку строки s, которая содержит все символы t, включая повторы.",
+        "body": [
+          "Если такой подстроки нет, верните пустую строку. Тестовые случаи подобраны так, что ответ единственный.",
+          "Длины строк от 1 до 10⁵, строки состоят из заглавных и строчных латинских букв."
+        ],
+        "note": "Follow-up: можно ли решить задачу за O(m + n), где m и n — длины s и t?"
+      },
+      "examples": [
+        {
+          "input": "s = \"ADOBECODEBANC\", t = \"ABC\"",
+          "output": "\"BANC\"",
+          "explanation": "\"BANC\" содержит A, B и C из строки t",
+          "atSegment": "st2"
+        },
+        {
+          "input": "s = \"a\", t = \"a\"",
+          "output": "\"a\"",
+          "explanation": "вся строка s — минимальное окно",
+          "atSegment": "st3"
+        },
+        {
+          "input": "s = \"a\", t = \"aa\"",
+          "output": "\"\"",
+          "explanation": "в t две буквы a, а в s только одна",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Даны две строки s и t. Нужно вернуть минимальную подстроку строки s, которая содержит все символы t, включая повторы."
+        },
+        {
+          "id": "st2",
+          "text": "Первый пример: строка s — ADOBECODEBANC, строка t — ABC. Минимальное окно BANC содержит все три нужные буквы, поэтому ответ — BANC."
+        },
+        {
+          "id": "st3",
+          "text": "Второй пример: s и t состоят из одной буквы a. Вся строка s и есть минимальное окно, поэтому ответ — a."
+        },
+        {
+          "id": "st4",
+          "text": "Третий пример: в строке s одна буква a, а в t их две. Одна буква не может покрыть две, поэтому ответ — пустая строка."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "s[left..right] покрывает t",
+      "footnote": "Follow-up в условии намекает: ищите решение за O(m + n).",
+      "cards": [
+        {
+          "title": "Перебор всех окон",
+          "text": "Для каждой пары границ left и right проверяем, что подстрока содержит все символы t с нужным количеством повторов.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(m²) окон"
+        },
+        {
+          "title": "Дорогая проверка",
+          "text": "Проверка окна пересчитывает символы заново — до O(m + n) на каждое окно. При длине 10⁵ это слишком медленно.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "O(m³)"
+        },
+        {
+          "title": "Нужно быстрее",
+          "text": "Расширяем окно правой границей, пока не соберём все символы t, и сжимаем левой, пока окно остаётся полным.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(m + n)"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Самое простое — перебрать все возможные окна: для каждой пары границ left и right проверить, что внутри есть все нужные символы."
+        },
+        {
+          "id": "nv2",
+          "text": "Но проверка каждого окна занимает время пропорционально его длине. Окон порядка m в квадрате, поэтому в худшем случае выходит кубическое время — для строки из 100000 символов это слишком медленно."
+        },
+        {
+          "id": "nv3",
+          "text": "Значит, нужно быстрее. Давайте двигать границы окна только вперёд: правая расширяет окно, пока не хватает символов, а левая сжимает, когда всё собрано."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: скользящее окно",
+      "subtitle": "s = \"abac\", t = \"abc\"",
+      "arrayLabel": "s",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a",
+            "b",
+            "c"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "missing",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Начало: need = {a:1, b:1, c:1}, missing = 3, left = 0."
+        },
+        {
+          "atSegment": "idea2",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 0,
+                "label": "right",
+                "accent": "violet"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "missing",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 0, символ a: ключ a есть, значение 1 → 0, missing = 2."
+        },
+        {
+          "atSegment": "idea3",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 1,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "b"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "cyan",
+              "isNew": true
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 1, символ b: ключ b есть, значение 1 → 0, missing = 1."
+        },
+        {
+          "atSegment": "idea4",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 2,
+                "label": "right",
+                "accent": "amber"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "−1",
+              "accent": "amber",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 2, снова a: значение ключа a 0 → −1, лишняя копия, missing = 1."
+        },
+        {
+          "atSegment": "idea5",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              },
+              {
+                "index": 1,
+                "accent": "cyan"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              },
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "c"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "cyan",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "bestLen",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLeft",
+              "value": "0",
+              "accent": "green"
+            }
+          ],
+          "caption": "right = 3, символ c: значение 1 → 0, missing = 0; окно [0..3] = abac, bestLen = 4, bestLeft = 0."
+        },
+        {
+          "atSegment": "idea6",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              },
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "green",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "bestLen",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLeft",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "left = 0, буква a лишняя: need[a] = −1 → 0, left = 1; окно [1..3] = bac, bestLen = 3, bestLeft = 1."
+        },
+        {
+          "atSegment": "idea7",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "bestLeft",
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "b"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "amber",
+              "isNew": true
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "bestLeft",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "bac",
+              "accent": "green"
+            }
+          ],
+          "caption": "Слева b: need[b] = 0 → 1, missing = 1, left = 2; return s.substring(1, 4) = \"bac\"."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Разберём пример: s — abac, t — abc, left равен 0. Построим по t хэш-мапу need: ключам a, b и c соответствует значение 1, а missing равно 3."
+        },
+        {
+          "id": "idea2",
+          "text": "right равен 0, символ a. Ключ a в хэш-мапе есть, значение 1 — это сколько ещё нужно: уменьшаем его до 0, missing становится 2."
+        },
+        {
+          "id": "idea3",
+          "text": "right равен 1, символ b. Ключ b в хэш-мапе есть со значением 1: уменьшаем его до 0, missing становится 1."
+        },
+        {
+          "id": "idea4",
+          "text": "right равен 2, снова a. Значение ключа a равно 0, эта копия лишняя: записываем минус 1, а missing не меняется."
+        },
+        {
+          "id": "idea5",
+          "text": "right равен 3, символ c. Уменьшаем значение c до 0, missing становится 0. Окно abac длины 4 покрывает t, запоминаем bestLen 4 и bestLeft 0."
+        },
+        {
+          "id": "idea6",
+          "text": "Окно полное, сжимаем слева. Буква a лишняя: значение в need минус 1, возвращаем 0, missing не меняется, left сдвигается на 1. Окно bac длины 3 — новый лучший результат."
+        },
+        {
+          "id": "idea7",
+          "text": "Слева теперь b: значение 0, значит буква нужна. Возвращаем в need единицу, missing снова 1, left равен 2, цикл остановлен. Ответ — bac."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "missing == 0 ⇔ окно покрывает t",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "need: ключ-символ → сколько раз он ещё нужен окну; missing — сколько символов не хватает всего. missing = 0 — окно покрывает t.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "missing = 0"
+        },
+        {
+          "title": "Время: O(m + n)",
+          "text": "Правая граница проходит s один раз, левая движется только вперёд. Операции с хэш-мапой в среднем за O(1).",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(m + n)"
+        },
+        {
+          "title": "Память: O(1)",
+          "text": "В хэш-мапе не больше 52 ключей латинского алфавита. Для произвольного алфавита память O(n), где n — длина t.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(1) / O(n)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "t длиннее s, лишние символы в s, повторы в t, буквы разного регистра, ответ в конце строки.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Хэш-мапа need хранит для каждого ключа-символа, сколько раз он ещё нужен окну, а missing — сколько символов не хватает всего. Когда missing равен нулю, окно покрывает t."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — о от эм плюс эн: правая граница проходит строку s один раз, левая тоже движется только вперёд, а операции с хэш-мапой в среднем занимают константное время."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — константа для фиксированного алфавита: в хэш-мапе не больше 52 ключей. В общем случае, если алфавит не ограничен, память линейна по длине строки t."
+        },
+        {
+          "id": "inv4",
+          "text": "И крайние случаи: символов в t больше, чем в s, лишние буквы в s, повторы в t, разный регистр и ответ в конце строки. Всё это проверим тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1() {\n        assertEquals(\"BANC\", solution.minWindow(\"ADOBECODEBANC\", \"ABC\"));\n    }\n\n    @Test\n    void example2_singleCharacter() {\n        assertEquals(\"a\", solution.minWindow(\"a\", \"a\"));\n    }\n\n    @Test\n    void example3_notEnoughCharacters() {\n        assertEquals(\"\", solution.minWindow(\"a\", \"aa\"));\n    }\n\n    @Test\n    void tLongerThanS() {\n        assertEquals(\"\", solution.minWindow(\"ab\", \"abc\"));\n    }\n\n    @Test\n    void duplicatesInT() {\n        assertEquals(\"abbbc\", solution.minWindow(\"aaabbbccc\", \"abbc\"));\n    }\n\n    @Test\n    void extraCharactersAndShrinking() {\n        assertEquals(\"acb\", solution.minWindow(\"abxacb\", \"abc\"));\n    }\n\n    @Test\n    void caseSensitive() {\n        assertEquals(\"AbBcC\", solution.minWindow(\"aAbBcC\", \"ABC\"));\n    }\n\n    @Test\n    void minimalWindowInTheMiddle() {\n        assertEquals(\"xy\", solution.minWindow(\"xxxyyy\", \"xy\"));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Контракт и пример 1: минимальное окно среди лишних символов",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: строка из одного символа — окно равно всей строке",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: в t больше букв, чем есть в s → пустая строка",
+          "accent": "amber",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "t длиннее s → пустая строка",
+          "accent": "red",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Повторы в t: нужно две буквы b и одна a",
+          "accent": "green",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Лишние символы и сжатие окна: ответ acb",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Регистр букв важен: ABC не совпадает с abc",
+          "accent": "blue",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Минимальное окно в середине строки среди лишних символов",
+          "accent": "green",
+          "atSegment": "ts8"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "Контракт: метод minWindow принимает строки s и t и возвращает минимальную подстроку s, содержащую все символы t. Первый тест повторяет первый пример из условия."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест — пример с одной буквой: строка s и строка t совпадают, поэтому вся строка и есть минимальное окно."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест проверяет нехватку символов: в t две одинаковые буквы, а в s только одна, поэтому метод должен вернуть пустую строку."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — строка t длиннее строки s. Покрыть её невозможно, ожидаем пустую строку."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест проверяет повторы в t: нужны две буквы b, поэтому минимальное окно захватывает три подряд идущие b и одну нужную a."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — лишние символы внутри найденного окна и сжатие границ: минимальный ответ находится ближе к концу строки, а не в её начале."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест проверяет регистр: заглавные и строчные латинские буквы считаются разными, поэтому окно должно включать именно заглавные."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест — короткое окно в середине строки среди одинаковых лишних символов. Метод должен сжать окно до двух соседних букв."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 8 из 8 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода из условия и заглушка, которая бросает исключение о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Все 8 тестов падают с этим исключением. Это красная фаза TDD: тесты действительно проверяют будущее решение, а не проходят просто так."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public String minWindow(String s, String t) {\n        Map<Character, Integer> need = new HashMap<>();\n        for (char c : t.toCharArray()) {\n            need.merge(c, 1, Integer::sum);\n        }\n        int missing = t.length();\n        int left = 0;\n        int bestLeft = 0;\n        int bestLen = Integer.MAX_VALUE;\n\n        for (int right = 0; right < s.length(); right++) {\n            char c = s.charAt(right);\n            Integer remaining = need.get(c);\n            if (remaining != null) {\n                if (remaining > 0) {\n                    missing--;\n                }\n                need.put(c, remaining - 1);\n            }\n\n            while (missing == 0) {\n                if (right - left + 1 < bestLen) {\n                    bestLen = right - left + 1;\n                    bestLeft = left;\n                }\n                char l = s.charAt(left);\n                Integer leftRemaining = need.get(l);\n                if (leftRemaining != null) {\n                    if (leftRemaining >= 0) {\n                        missing++;\n                    }\n                    need.put(l, leftRemaining + 1);\n                }\n                left++;\n            }\n        }\n\n        return bestLen == Integer.MAX_VALUE ? \"\" : s.substring(bestLeft, bestLeft + bestLen);\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 9,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 10,
+          "toLine": 14,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 15,
+          "toLine": 24,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 25,
+          "toLine": 29,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 30,
+          "toLine": 41,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 42,
+          "toLine": 44,
+          "atSegment": "sol6"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Хэш-мапа need",
+          "detail": "символ t → сколько раз ещё нужен",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Счётчики окна",
+          "detail": "missing, left, bestLeft, bestLen",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Двигаем правую границу",
+          "detail": "right = 0 … m−1, уменьшаем остаток в need",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Полное окно",
+          "detail": "missing == 0 → обновляем bestLen и bestLeft",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Сжимаем слева",
+          "detail": "возвращаем символ в need и двигаем left",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Возвращаем подстроку",
+          "detail": "s.substring(bestLeft, bestLeft + bestLen)",
+          "atSegment": "sol6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем HashMap и Map, объявляем метод и собираем хэш-мапу need. Для каждого символа строки t значение в ней — сколько раз этот символ ещё нужен."
+        },
+        {
+          "id": "sol2",
+          "text": "Заводим счётчики. missing — сколько символов не хватает окну, left — левая граница, bestLeft и bestLen — начало и длина лучшего окна."
+        },
+        {
+          "id": "sol3",
+          "text": "Идём правым указателем right по строке s. Если текущий символ есть в need, уменьшаем его остаток, а когда остаток был положительным, уменьшаем и missing."
+        },
+        {
+          "id": "sol4",
+          "text": "Как только missing равен нулю, окно содержит все символы t. Если его длина меньше bestLen, запоминаем лучшую длину и её начало."
+        },
+        {
+          "id": "sol5",
+          "text": "Теперь сжимаем окно: берём символ слева, возвращаем его в need и двигаем left. Если его остаток был не меньше нуля, missing снова увеличивается, и цикл останавливается."
+        },
+        {
+          "id": "sol6",
+          "text": "После цикла возвращаем лучшую подстроку по сохранённым bestLeft и bestLen. Если окно так и не нашлось, возвращаем пустую строку."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим решение на примере",
+      "subtitle": "s = \"abac\", t = \"abc\"",
+      "arrayLabel": "s",
+      "stateTiming": "after",
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public String minWindow(String s, String t) {\n        Map<Character, Integer> need = new HashMap<>();\n        for (char c : t.toCharArray()) {\n            need.merge(c, 1, Integer::sum);\n        }\n        int missing = t.length();\n        int left = 0;\n        int bestLeft = 0;\n        int bestLen = Integer.MAX_VALUE;\n\n        for (int right = 0; right < s.length(); right++) {\n            char c = s.charAt(right);\n            Integer remaining = need.get(c);\n            if (remaining != null) {\n                if (remaining > 0) {\n                    missing--;\n                }\n                need.put(c, remaining - 1);\n            }\n\n            while (missing == 0) {\n                if (right - left + 1 < bestLen) {\n                    bestLen = right - left + 1;\n                    bestLeft = left;\n                }\n                char l = s.charAt(left);\n                Integer leftRemaining = need.get(l);\n                if (leftRemaining != null) {\n                    if (leftRemaining >= 0) {\n                        missing++;\n                    }\n                    need.put(l, leftRemaining + 1);\n                }\n                left++;\n            }\n        }\n\n        return bestLen == Integer.MAX_VALUE ? \"\" : s.substring(bestLeft, bestLeft + bestLen);\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 9,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 10,
+            "to": 13,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 15,
+            "to": 20,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 25,
+            "to": 25,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 15,
+            "to": 20,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 25,
+            "to": 25,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 15,
+            "to": 19,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 25,
+            "to": 25,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 15,
+            "to": 20,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 25,
+            "to": 28,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 30,
+            "to": 33,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 36,
+            "to": 38,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 25,
+            "to": 28,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 30,
+            "to": 34,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 36,
+            "to": 38,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 42,
+            "to": 42,
+            "atSegment": "wt8"
+          }
+        ]
+      },
+      "states": [
+        {
+          "atSegment": "wt1",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a",
+            "b",
+            "c"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "missing",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Инициализация: need = {a:1, b:1, c:1}, missing = 3, left = 0."
+        },
+        {
+          "atSegment": "wt2",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "violet"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 0,
+                "label": "right",
+                "accent": "violet"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "label": "missing",
+              "value": "2",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 0, символ a: ключ a есть, значение 1 → 0, missing = 2."
+        },
+        {
+          "atSegment": "wt3",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 1,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "b"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "cyan",
+              "isNew": true
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 1, символ b: ключ b есть, значение 1 → 0, missing = 1."
+        },
+        {
+          "atSegment": "wt4",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 2,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 2,
+                "label": "right",
+                "accent": "amber"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "−1",
+              "accent": "amber",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "1",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "∞",
+              "accent": "violet"
+            }
+          ],
+          "caption": "right = 2, снова a: значение ключа a 0 → −1, лишняя копия, missing = 1."
+        },
+        {
+          "atSegment": "wt5",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "cyan"
+              },
+              {
+                "index": 1,
+                "accent": "cyan"
+              },
+              {
+                "index": 2,
+                "accent": "cyan"
+              },
+              {
+                "index": 3,
+                "accent": "cyan"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 0,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "c"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "−1",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "cyan",
+              "isNew": true
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "0",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "bestLen",
+              "value": "4",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLeft",
+              "value": "0",
+              "accent": "green"
+            }
+          ],
+          "caption": "right = 3, символ c: значение 1 → 0, missing = 0; окно [0..3] = abac, bestLen = 4, bestLeft = 0."
+        },
+        {
+          "atSegment": "wt6",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 0,
+                "accent": "amber"
+              },
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "left",
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "a"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "green",
+              "isNew": true
+            },
+            {
+              "key": "b",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "0",
+              "accent": "green"
+            },
+            {
+              "label": "bestLen",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLeft",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "left = 0, буква a лишняя: need[a] = −1 → 0, left = 1; окно [1..3] = bac, bestLen = 3, bestLeft = 1."
+        },
+        {
+          "atSegment": "wt7",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "amber"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 2,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "focusKeys": [
+            "b"
+          ],
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "amber",
+              "isNew": true
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "bestLeft",
+              "value": "1",
+              "accent": "green"
+            }
+          ],
+          "caption": "Слева b: need[b] = 0 → 1, missing = 1, left = 2; окно перестало быть полным."
+        },
+        {
+          "atSegment": "wt8",
+          "array": {
+            "values": [
+              "a",
+              "b",
+              "a",
+              "c"
+            ],
+            "highlights": [
+              {
+                "index": 1,
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "accent": "green"
+              },
+              {
+                "index": 3,
+                "accent": "green"
+              }
+            ],
+            "pointers": [
+              {
+                "index": 1,
+                "label": "bestLeft",
+                "accent": "green"
+              },
+              {
+                "index": 2,
+                "label": "left",
+                "accent": "amber"
+              },
+              {
+                "index": 3,
+                "label": "right",
+                "accent": "cyan"
+              }
+            ]
+          },
+          "mapTitle": "need",
+          "mapType": "Map<Character, Integer>",
+          "mapCaption": "символ → сколько ещё нужно",
+          "map": [
+            {
+              "key": "a",
+              "value": "0",
+              "accent": "violet"
+            },
+            {
+              "key": "b",
+              "value": "1",
+              "accent": "violet"
+            },
+            {
+              "key": "c",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "vars": [
+            {
+              "label": "left",
+              "value": "2",
+              "accent": "amber"
+            },
+            {
+              "label": "right",
+              "value": "3",
+              "accent": "cyan"
+            },
+            {
+              "label": "missing",
+              "value": "1",
+              "accent": "cyan"
+            },
+            {
+              "label": "bestLen",
+              "value": "3",
+              "accent": "green"
+            },
+            {
+              "label": "bestLeft",
+              "value": "1",
+              "accent": "green"
+            },
+            {
+              "label": "ответ",
+              "value": "bac",
+              "accent": "green"
+            }
+          ],
+          "caption": "return s.substring(1, 4) = \"bac\"."
+        }
+      ],
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Начнём трассировку: s — abac, t — abc, left равен 0. В need ключи a, b и c, значение 1 означает, что каждого символа нужно по одному разу, а missing равен 3."
+        },
+        {
+          "id": "wt2",
+          "text": "right равен 0, символ a. Ключ a в need есть, значение 1 — это сколько символов ещё нужно: уменьшаем до 0, missing становится 2."
+        },
+        {
+          "id": "wt3",
+          "text": "right равен 1, символ b. Ключ b в need есть со значением 1, уменьшаем его до 0, и missing становится 1."
+        },
+        {
+          "id": "wt4",
+          "text": "right равен 2, снова a. Значение ключа a равно 0: эта копия лишняя, записываем минус 1, а missing не меняется."
+        },
+        {
+          "id": "wt5",
+          "text": "right равен 3, символ c. Уменьшаем значение до 0, missing становится 0. Окно abac длины 4, поэтому bestLen равен 4, а bestLeft равен 0."
+        },
+        {
+          "id": "wt6",
+          "text": "Окно полное, сжимаем слева. Буква a лишняя: значение минус 1, возвращаем 0, missing не меняется, left сдвигается на 1. Окно bac длины 3 — новый лучший результат."
+        },
+        {
+          "id": "wt7",
+          "text": "Слева теперь b: значение 0, значит буква нужна. Возвращаем в need единицу, missing снова 1, left равен 2, цикл сжатия останавливается."
+        },
+        {
+          "id": "wt8",
+          "text": "Цикл закончен. Возвращаем лучшую подстроку с началом bestLeft 1 и длиной bestLen 3 — это bac. Ответ найден за один проход."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 8 из 8 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 8 тестов зелёные. Решение работает на примерах из условия, на повторах в t, лишних символах, разном регистре и на окне в середине строки."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Minimum Window Substring · LeetCode #76 · Hard",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(m + n)",
+          "detail": "среднее: right и left проходят s по разу, хэш-мапа O(1)",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(1)",
+          "detail": "до 52 ключей в need; для произвольного алфавита O(n)",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "missing = 0",
+          "detail": "need хранит остатки символов t; сжимаем окно, пока оно полно",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "8 тестов: примеры, нехватка букв, повторы в t, регистр, лишние символы",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от эм плюс эн в среднем, память — константа для латинского алфавита. Идея: хэш-мапа need с остатками символов и окно, которое сжимается, пока missing равен нулю."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1580 @@
+{
+  "slug": "maximal-rectangle",
+  "title": "Maximal Rectangle",
+  "titleRu": "Максимальный прямоугольник",
+  "number": 85,
+  "difficulty": "Hard",
+  "tags": [
+    "Array",
+    "Dynamic Programming",
+    "Stack",
+    "Matrix",
+    "Monotonic Stack"
+  ],
+  "language": "java",
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "subtitle": "TDD-разбор: теория → тесты → решение",
+      "chips": [
+        {
+          "text": "LeetCode #85",
+          "accent": "violet"
+        },
+        {
+          "text": "Hard",
+          "accent": "red"
+        },
+        {
+          "text": "Matrix",
+          "accent": "cyan"
+        },
+        {
+          "text": "Stack",
+          "accent": "blue"
+        },
+        {
+          "text": "TDD",
+          "accent": "amber"
+        }
+      ],
+      "segments": [
+        {
+          "id": "t1",
+          "text": "Добрый день! Сегодня разберём задачу Maximal Rectangle с LeetCode — максимальный прямоугольник. Сложность Hard."
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "type": "statement",
+      "statement": {
+        "lead": "Дана прямоугольная бинарная матрица matrix из нулей и единиц. Найдите самый большой по площади прямоугольник, состоящий только из единиц, и верните его площадь.",
+        "body": [
+          "Прямоугольник выровнен по строкам и столбцам, его клетки должны быть единицами.",
+          "Размеры матрицы: rows == matrix.length, cols == matrix[i].length, от 1 до 200 по каждой стороне. Каждая клетка — символ '0' или '1'."
+        ],
+        "note": "Если единиц в матрице нет, ответ равен 0."
+      },
+      "examples": [
+        {
+          "input": "matrix = [[\"1\",\"0\",\"1\",\"0\",\"0\"],[\"1\",\"0\",\"1\",\"1\",\"1\"],[\"1\",\"1\",\"1\",\"1\",\"1\"],[\"1\",\"0\",\"0\",\"1\",\"0\"]]",
+          "output": "6",
+          "explanation": "Прямоугольник шириной 3 и высотой 2 во второй и третьей строках: площадь 6",
+          "atSegment": "st2"
+        },
+        {
+          "input": "matrix = [[\"0\"]]",
+          "output": "0",
+          "explanation": "Единиц нет",
+          "atSegment": "st3"
+        },
+        {
+          "input": "matrix = [[\"1\"]]",
+          "output": "1",
+          "explanation": "Одна клетка с единицей",
+          "atSegment": "st4"
+        }
+      ],
+      "segments": [
+        {
+          "id": "st1",
+          "text": "Итак, условие. Дана бинарная матрица из нулей и единиц. Нужно найти самый большой прямоугольник, состоящий только из единиц, и вернуть его площадь."
+        },
+        {
+          "id": "st2",
+          "text": "В первом примере матрица четыре на пять. Самый большой прямоугольник из единиц содержит шесть клеток: это блок шириной три и высотой два."
+        },
+        {
+          "id": "st3",
+          "text": "Во втором примере матрица состоит из одного нуля. Единиц нет, поэтому площадь равна 0."
+        },
+        {
+          "id": "st4",
+          "text": "В третьем примере матрица из одной единицы. Единственная клетка даёт площадь 1."
+        }
+      ]
+    },
+    {
+      "id": "naive",
+      "type": "concept",
+      "title": "Наивный подход",
+      "kicker": "Как решать «в лоб»",
+      "formula": "O(rows² · cols²)",
+      "footnote": "Хотим линейное время от числа клеток: одна строка — одна гистограмма.",
+      "cards": [
+        {
+          "title": "Перебор прямоугольников",
+          "text": "Перебираем все пары верхней и нижней строк и все пары левого и правого столбцов, затем проверяем, что внутри только единицы.",
+          "accent": "amber",
+          "atSegment": "nv1",
+          "tag": "O(rows²·cols²)"
+        },
+        {
+          "title": "Слишком много вариантов",
+          "text": "Для матрицы двести на двести это около миллиарда прямоугольников, каждый нужно проверить целиком — время недопустимо большое.",
+          "accent": "red",
+          "atSegment": "nv2",
+          "tag": "≈ 10⁹"
+        },
+        {
+          "title": "Разбить на гистограммы",
+          "text": "Построчно накапливаем высоты единиц и для каждой строки решаем задачу о максимальном прямоугольнике в гистограмме за линейное время.",
+          "accent": "violet",
+          "atSegment": "nv3",
+          "tag": "O(cols) на строку"
+        }
+      ],
+      "segments": [
+        {
+          "id": "nv1",
+          "text": "Наивный подход — перебрать все возможные прямоугольники. Выбираем верхнюю и нижнюю строки, левый и правый столбцы и проверяем, что все клетки внутри равны единице."
+        },
+        {
+          "id": "nv2",
+          "text": "Для матрицы двести на двести вариантов около миллиарда, и каждый прямоугольник нужно ещё проверить. По времени это слишком долго."
+        },
+        {
+          "id": "nv3",
+          "text": "Вместо этого пойдём построчно. Для каждой строки посчитаем высоты единиц в каждом столбце и найдём максимальный прямоугольник в гистограмме за линейное время."
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "type": "diagram",
+      "title": "Идея: высоты и монотонный стек",
+      "subtitle": "matrix = [[1,1,0],[1,1,1]]",
+      "arrayLabel": "heights",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "idea1",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[0, 0, 0]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "0",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Матрица 2×3: идём по строкам и копим высоты единиц в каждом столбце."
+        },
+        {
+          "atSegment": "idea2",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[1, 1, 0]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "2",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Строка 0: heights = [1, 1, 0], лучший прямоугольник — 2."
+        },
+        {
+          "atSegment": "idea3",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "2",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Строка 1: heights = [2, 2, 1], столбцы 0 и 1 держат высоту 2."
+        },
+        {
+          "atSegment": "idea4",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "cyan"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "0",
+              "1"
+            ]
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "2",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Стек хранит индексы: [0, 1], их высоты не убывают."
+        },
+        {
+          "atSegment": "idea5a",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "cyan"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "cyan"
+              },
+              {
+                "row": 1,
+                "col": 2,
+                "accent": "amber"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "0",
+              "1"
+            ]
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "2",
+              "accent": "violet"
+            },
+            {
+              "label": "current",
+              "value": "1",
+              "accent": "amber"
+            }
+          ],
+          "caption": "j = 2: высота 1 меньше вершины стека с высотой 2 — проверяем снятие."
+        },
+        {
+          "atSegment": "idea5b",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "4",
+              "accent": "violet"
+            }
+          ],
+          "caption": "Снимаем 1 и 0: площадь 2 × 2 = 4; индекс 2 и стопор тоже сняты."
+        },
+        {
+          "atSegment": "idea6",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            },
+            {
+              "label": "максимум",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "ответ",
+              "value": "4",
+              "accent": "green"
+            }
+          ],
+          "caption": "Ответ: 4, прямоугольник 2 × 2 из единиц."
+        }
+      ],
+      "segments": [
+        {
+          "id": "idea1",
+          "text": "Пойдём по строкам матрицы сверху вниз. Для каждого столбца будем хранить высоту: сколько единиц подряд идёт вверх до текущей строки."
+        },
+        {
+          "id": "idea2",
+          "text": "После нулевой строки высоты стали 1, 1 и 0. В такой гистограмме лучший прямоугольник — две клетки в ширину и одна в высоту, площадь 2."
+        },
+        {
+          "id": "idea3",
+          "text": "Переходим к первой строке и обновляем высоты. В первых двух столбцах единицы идут две строки подряд, а в третьем высота равна 1."
+        },
+        {
+          "id": "idea4",
+          "text": "Теперь найдём максимум в гистограмме 2, 2, 1 монотонным стеком. Кладём в стек индексы столбцов 0 и 1: их высоты не убывают."
+        },
+        {
+          "id": "idea5a",
+          "text": "Третий столбец имеет высоту 1, а на вершине стека высота 2. Значит, прямоугольник с высотой 2 дальше не продолжится — пора снимать вершины."
+        },
+        {
+          "id": "idea5b",
+          "text": "Снимаем индекс 1, затем индекс 0: для нулевого столбца ширина 2 и площадь 4. Кладём в стек индекс 2, а на стопоре снимаем и его."
+        },
+        {
+          "id": "idea6",
+          "text": "Лучший прямоугольник занимает две строки и два столбца, его площадь равна 4. Ответ — 4, и это максимум для всей матрицы."
+        }
+      ]
+    },
+    {
+      "id": "invariant",
+      "type": "concept",
+      "title": "Почему это работает",
+      "kicker": "Инвариант и сложность",
+      "formula": "heights[j] = единицы подряд вверх",
+      "cards": [
+        {
+          "title": "Инвариант",
+          "text": "Для текущей строки heights[j] — сколько единиц подряд идёт вверх в столбце j. Максимум прямоугольника в этой гистограмме даёт монотонный стек.",
+          "accent": "violet",
+          "atSegment": "inv1",
+          "tag": "heights → гистограмма"
+        },
+        {
+          "title": "Время: O(rows·cols)",
+          "text": "Каждая строка обновляет высоты за O(cols), и разбор гистограммы тоже линеен: каждый индекс кладётся в стек и снимается один раз.",
+          "accent": "cyan",
+          "atSegment": "inv2",
+          "tag": "O(rows·cols)"
+        },
+        {
+          "title": "Память: O(cols)",
+          "text": "Храним только массив высот длины cols и монотонный стек индексов. Саму матрицу не копируем.",
+          "accent": "amber",
+          "atSegment": "inv3",
+          "tag": "O(cols)"
+        },
+        {
+          "title": "Крайние случаи",
+          "text": "Один ноль, одна единица, вся матрица из единиц, одна строка, один столбец и максимальная сетка двести на двести.",
+          "accent": "green",
+          "atSegment": "inv4",
+          "tag": "проверим тестами"
+        }
+      ],
+      "segments": [
+        {
+          "id": "inv1",
+          "text": "Сформулируем инвариант. Для текущей строки heights показывает, сколько единиц подряд идёт вверх в каждом столбце. Максимальный прямоугольник в этой гистограмме и даёт лучшую площадь для всех строк до текущей."
+        },
+        {
+          "id": "inv2",
+          "text": "По времени — один проход по всем клеткам матрицы: обновление высот и разбор гистограммы занимают линейное время от количества столбцов на каждую строку. Итого о от количества клеток."
+        },
+        {
+          "id": "inv3",
+          "text": "По памяти — о от количества столбцов: храним массив высот и монотонный стек, а саму матрицу не копируем."
+        },
+        {
+          "id": "inv4",
+          "text": "Крайние случаи: матрица из одного нуля или единицы, вся матрица из единиц, одна строка, один столбец и максимальная сетка двести на двести. Проверим их тестами."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "tests",
+      "title": "Пишем тесты первыми",
+      "fileName": "SolutionTest.java",
+      "code": "import org.junit.jupiter.api.Test;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass SolutionTest {\n\n    private final Solution solution = new Solution();\n\n    @Test\n    void example1() {\n        char[][] matrix = {\n            {'1','0','1','0','0'},\n            {'1','0','1','1','1'},\n            {'1','1','1','1','1'},\n            {'1','0','0','1','0'}\n        };\n        assertEquals(6, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void example2_allZero() {\n        assertEquals(0, solution.maximalRectangle(new char[][] {{'0'}}));\n    }\n\n    @Test\n    void example3_singleOne() {\n        assertEquals(1, solution.maximalRectangle(new char[][] {{'1'}}));\n    }\n\n    @Test\n    void allOnes() {\n        char[][] matrix = {\n            {'1','1','1'},\n            {'1','1','1'},\n            {'1','1','1'}\n        };\n        assertEquals(9, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void singleRow() {\n        char[][] matrix = {{'1','0','1','1','0','1'}};\n        assertEquals(2, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void singleColumn() {\n        char[][] matrix = {{'1'},{'1'},{'1'}};\n        assertEquals(3, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void rectangleAcrossRows() {\n        char[][] matrix = {\n            {'1','1','0'},\n            {'1','1','1'}\n        };\n        assertEquals(4, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void isolatedOnes() {\n        char[][] matrix = {\n            {'1','0','1'},\n            {'0','1','0'},\n            {'1','0','1'}\n        };\n        assertEquals(1, solution.maximalRectangle(matrix));\n    }\n\n    @Test\n    void maximumGrid() {\n        char[][] matrix = new char[200][200];\n        for (char[] row : matrix) {\n            java.util.Arrays.fill(row, '1');\n        }\n        assertEquals(40000, solution.maximalRectangle(matrix));\n    }\n}\n",
+      "bullets": [
+        {
+          "text": "Пример 1 из условия: матрица 4×5 → 6",
+          "accent": "violet",
+          "atSegment": "ts1"
+        },
+        {
+          "text": "Пример 2: матрица из одного нуля → 0",
+          "accent": "cyan",
+          "atSegment": "ts2"
+        },
+        {
+          "text": "Пример 3: матрица из одной единицы → 1",
+          "accent": "blue",
+          "atSegment": "ts3"
+        },
+        {
+          "text": "Все единицы: квадрат 3×3 → 9",
+          "accent": "green",
+          "atSegment": "ts4"
+        },
+        {
+          "text": "Одна строка: самая длинная серия единиц → 2",
+          "accent": "amber",
+          "atSegment": "ts5"
+        },
+        {
+          "text": "Один столбец: вертикальный прямоугольник → 3",
+          "accent": "cyan",
+          "atSegment": "ts6"
+        },
+        {
+          "text": "Прямоугольник через две строки: 2×2 → 4",
+          "accent": "violet",
+          "atSegment": "ts7"
+        },
+        {
+          "text": "Изолированные единицы по диагонали → 1",
+          "accent": "amber",
+          "atSegment": "ts8"
+        },
+        {
+          "text": "Максимальная сетка 200×200 из единиц → 40000",
+          "accent": "green",
+          "atSegment": "ts9"
+        }
+      ],
+      "segments": [
+        {
+          "id": "ts0",
+          "text": "Работаем по TDD: сначала теория и схемы, затем тесты, и только потом решение. В конце сверим результат на реальном запуске."
+        },
+        {
+          "id": "ts1",
+          "text": "Первый тест повторяет пример из условия: в матрице четыре на пять максимальный прямоугольник из единиц имеет площадь 6. Контракт метода принимает матрицу символов и возвращает целое число."
+        },
+        {
+          "id": "ts2",
+          "text": "Второй тест — матрица из одного нуля. Единиц нет вообще, поэтому ожидаем площадь 0."
+        },
+        {
+          "id": "ts3",
+          "text": "Третий тест — матрица из одной единицы. Единственная клетка даёт площадь 1."
+        },
+        {
+          "id": "ts4",
+          "text": "Четвёртый тест — квадрат три на три, полностью заполненный единицами. Весь квадрат является прямоугольником, площадь 9."
+        },
+        {
+          "id": "ts5",
+          "text": "Пятый тест — одна строка с чередующимися единицами и нулями. Максимальная площадь равна длине самой длинной серии единиц, то есть 2."
+        },
+        {
+          "id": "ts6",
+          "text": "Шестой тест — один столбец из трёх единиц. Проверяем вертикальный прямоугольник высотой 3."
+        },
+        {
+          "id": "ts7",
+          "text": "Седьмой тест — прямоугольник, который занимает две строки и два столбца. Он даёт площадь 4 и проверяет переход высот между строками."
+        },
+        {
+          "id": "ts8",
+          "text": "Восьмой тест — изолированные единицы по диагонали, без общих сторон. Каждая единица отдельна, поэтому максимум равен 1."
+        },
+        {
+          "id": "ts9",
+          "text": "Девятый тест — сетка максимального размера двести на двести, вся из единиц. Ответ 40000, проверим производительность и границу ограничений."
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "type": "terminal",
+      "title": "Запускаем тесты до реализации",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "red",
+      "lines": [],
+      "badge": {
+        "label": "RED · 9 из 9 тестов падают",
+        "tone": "red",
+        "atSegment": "red2"
+      },
+      "segments": [
+        {
+          "id": "red1",
+          "text": "Запускаем тесты. В файле решения пока только сигнатура метода и заглушка, которая бросает исключение о неподдерживаемой операции."
+        },
+        {
+          "id": "red2",
+          "text": "Все 9 тестов падают: каждый упирается в заглушку. Это красная фаза TDD — тесты действительно проверяют будущее решение."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "type": "solution",
+      "title": "Пишем решение",
+      "fileName": "Solution.java",
+      "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public int maximalRectangle(char[][] matrix) {\n        int cols = matrix[0].length;\n        int[] heights = new int[cols];\n        int best = 0;\n\n        for (char[] row : matrix) {\n            for (int j = 0; j < cols; j++) {\n                heights[j] = row[j] == '1' ? heights[j] + 1 : 0;\n            }\n            best = Math.max(best, largestRectangle(heights));\n        }\n\n        return best;\n    }\n\n    private int largestRectangle(int[] heights) {\n        int cols = heights.length;\n        int area = 0;\n        Deque<Integer> stack = new ArrayDeque<>();\n\n        for (int j = 0; j <= cols; j++) {\n            int current = j == cols ? 0 : heights[j];\n\n            while (!stack.isEmpty() && heights[stack.peek()] > current) {\n                int height = heights[stack.pop()];\n                int left = stack.isEmpty() ? 0 : stack.peek() + 1;\n                area = Math.max(area, height * (j - left));\n            }\n\n            if (j < cols) {\n                stack.push(j);\n            }\n        }\n\n        return area;\n    }\n}\n",
+      "blocks": [
+        {
+          "fromLine": 1,
+          "toLine": 8,
+          "atSegment": "sol1"
+        },
+        {
+          "fromLine": 9,
+          "toLine": 15,
+          "atSegment": "sol2"
+        },
+        {
+          "fromLine": 16,
+          "toLine": 24,
+          "atSegment": "sol3"
+        },
+        {
+          "fromLine": 25,
+          "toLine": 27,
+          "atSegment": "sol4"
+        },
+        {
+          "fromLine": 28,
+          "toLine": 32,
+          "atSegment": "sol5"
+        },
+        {
+          "fromLine": 33,
+          "toLine": 41,
+          "atSegment": "sol6"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Подготовка",
+          "detail": "heights и лучшая площадь",
+          "atSegment": "sol1"
+        },
+        {
+          "title": "Обновление высот",
+          "detail": "по строкам матрицы",
+          "atSegment": "sol2"
+        },
+        {
+          "title": "Вспомогательный метод",
+          "detail": "largestRectangle(heights)",
+          "atSegment": "sol3"
+        },
+        {
+          "title": "Цикл по столбцам",
+          "detail": "со стопором справа",
+          "atSegment": "sol4"
+        },
+        {
+          "title": "Монотонный стек",
+          "detail": "снимаем более высокие вершины",
+          "atSegment": "sol5"
+        },
+        {
+          "title": "Push и возврат",
+          "detail": "кладём индекс, возвращаем площадь",
+          "atSegment": "sol6"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sol1",
+          "text": "Подключаем ArrayDeque и Deque, объявляем класс и метод. Создаём массив высот по числу столбцов и переменную для лучшей площади."
+        },
+        {
+          "id": "sol2",
+          "text": "Идём по строкам матрицы. Для каждого столбца либо увеличиваем высоту на единицу, если встретили единицу, либо сбрасываем её в ноль."
+        },
+        {
+          "id": "sol3",
+          "text": "В конце метода возвращаем лучшую площадь. Объявляем вспомогательный метод: он принимает массив высот и готовит площадь и пустой стек."
+        },
+        {
+          "id": "sol4",
+          "text": "Идём по столбцам и добавляем справа столбец-стопор с нулевой высотой. Для текущего столбца берём его высоту или ноль на стопоре."
+        },
+        {
+          "id": "sol5",
+          "text": "Пока вершина стека выше текущей высоты, снимаем её. Высота снятого столбца умножается на ширину до новой вершины, и площадь обновляется."
+        },
+        {
+          "id": "sol6",
+          "text": "Обычные столбцы кладём в стек, а на стопоре не кладём. После цикла возвращаем лучшую площадь гистограммы."
+        }
+      ]
+    },
+    {
+      "id": "walkthrough",
+      "type": "diagram",
+      "title": "Проследим на примере",
+      "subtitle": "matrix = [[1,1,0],[1,1,1]]",
+      "arrayLabel": "heights",
+      "stateTiming": "after",
+      "states": [
+        {
+          "atSegment": "wt1",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[0, 0, 0]",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Старт: cols = 3, heights = [0, 0, 0], максимум 0."
+        },
+        {
+          "atSegment": "wt2",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[1, 1, 0]",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Строка 0: heights = [1, 1, 0]."
+        },
+        {
+          "atSegment": "wt3",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Вызов largestRectangle: стек пуст, j = 0, высота 1."
+        },
+        {
+          "atSegment": "wt4",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "0"
+            ]
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "0",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "j = 0: высота 1, кладём индекс 0 в стек."
+        },
+        {
+          "atSegment": "wt5",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "0",
+              "1"
+            ]
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "1",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "j = 1: высота 1, кладём индекс 1 в стек."
+        },
+        {
+          "atSegment": "wt6",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "amber"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "amber"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "2"
+            ]
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "j = 2: высота 0, сняли 1 и 0 (площадь 2), кладём индекс 2."
+        },
+        {
+          "atSegment": "wt7",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "2"
+            ]
+          },
+          "vars": [
+            {
+              "label": "максимум",
+              "value": "2",
+              "accent": "green"
+            }
+          ],
+          "caption": "j = 3: стопор, новых площадей нет; возвращаем 2, максимум 2."
+        },
+        {
+          "atSegment": "wt8",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "heights",
+              "value": "[2, 2, 1]",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Строка 1: heights = [2, 2, 1]."
+        },
+        {
+          "atSegment": "wt9",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "cyan"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "0",
+              "1"
+            ]
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "1",
+              "accent": "cyan"
+            }
+          ],
+          "caption": "Гистограмма [2, 2, 1]: j = 0 и 1, стек [0, 1]."
+        },
+        {
+          "atSegment": "wt10",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "amber"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "amber"
+              },
+              {
+                "row": 1,
+                "col": 2,
+                "accent": "cyan"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": [
+              "2"
+            ]
+          },
+          "vars": [
+            {
+              "label": "j",
+              "value": "2",
+              "accent": "amber"
+            }
+          ],
+          "caption": "j = 2: высота 1, сняли 1 и 0, площадь 2 × 2 = 4."
+        },
+        {
+          "atSegment": "wt11",
+          "grid": {
+            "title": "matrix",
+            "cells": [
+              [
+                "1",
+                "1",
+                "0"
+              ],
+              [
+                "1",
+                "1",
+                "1"
+              ]
+            ],
+            "highlights": [
+              {
+                "row": 0,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 0,
+                "col": 1,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 0,
+                "accent": "green"
+              },
+              {
+                "row": 1,
+                "col": 1,
+                "accent": "green"
+              }
+            ]
+          },
+          "stack": {
+            "title": "stack",
+            "values": []
+          },
+          "vars": [
+            {
+              "label": "максимум",
+              "value": "4",
+              "accent": "violet"
+            },
+            {
+              "label": "ответ",
+              "value": "4",
+              "accent": "green"
+            }
+          ],
+          "caption": "j = 3: площадь 3; метод вернул 4, максимум 4."
+        }
+      ],
+      "code": {
+        "fileName": "Solution.java",
+        "code": "import java.util.ArrayDeque;\nimport java.util.Deque;\n\nclass Solution {\n    public int maximalRectangle(char[][] matrix) {\n        int cols = matrix[0].length;\n        int[] heights = new int[cols];\n        int best = 0;\n\n        for (char[] row : matrix) {\n            for (int j = 0; j < cols; j++) {\n                heights[j] = row[j] == '1' ? heights[j] + 1 : 0;\n            }\n            best = Math.max(best, largestRectangle(heights));\n        }\n\n        return best;\n    }\n\n    private int largestRectangle(int[] heights) {\n        int cols = heights.length;\n        int area = 0;\n        Deque<Integer> stack = new ArrayDeque<>();\n\n        for (int j = 0; j <= cols; j++) {\n            int current = j == cols ? 0 : heights[j];\n\n            while (!stack.isEmpty() && heights[stack.peek()] > current) {\n                int height = heights[stack.pop()];\n                int left = stack.isEmpty() ? 0 : stack.peek() + 1;\n                area = Math.max(area, height * (j - left));\n            }\n\n            if (j < cols) {\n                stack.push(j);\n            }\n        }\n\n        return area;\n    }\n}\n",
+        "activeLines": [
+          {
+            "from": 6,
+            "to": 8,
+            "atSegment": "wt1"
+          },
+          {
+            "from": 10,
+            "to": 13,
+            "atSegment": "wt2"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 20,
+            "to": 23,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt3"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 34,
+            "to": 36,
+            "atSegment": "wt4"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 34,
+            "to": 36,
+            "atSegment": "wt5"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 28,
+            "to": 31,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 34,
+            "to": 36,
+            "atSegment": "wt6"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 39,
+            "to": 39,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt7"
+          },
+          {
+            "from": 10,
+            "to": 13,
+            "atSegment": "wt8"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt9"
+          },
+          {
+            "from": 20,
+            "to": 23,
+            "atSegment": "wt9"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt9"
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "atSegment": "wt9"
+          },
+          {
+            "from": 34,
+            "to": 36,
+            "atSegment": "wt9"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt10"
+          },
+          {
+            "from": 28,
+            "to": 31,
+            "atSegment": "wt10"
+          },
+          {
+            "from": 34,
+            "to": 36,
+            "atSegment": "wt10"
+          },
+          {
+            "from": 25,
+            "to": 26,
+            "atSegment": "wt11"
+          },
+          {
+            "from": 28,
+            "to": 31,
+            "atSegment": "wt11"
+          },
+          {
+            "from": 39,
+            "to": 39,
+            "atSegment": "wt11"
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "atSegment": "wt11"
+          },
+          {
+            "from": 17,
+            "to": 17,
+            "atSegment": "wt11"
+          }
+        ]
+      },
+      "segments": [
+        {
+          "id": "wt1",
+          "text": "Начнём с примера из двух строк и трёх столбцов. Изначально массив высот заполнен нулями, а лучшая площадь равна 0."
+        },
+        {
+          "id": "wt2",
+          "text": "Берём нулевую строку и обновляем высоты по столбцам: в первых двух столбцах единицы, поэтому высоты стали 1, 1 и 0."
+        },
+        {
+          "id": "wt3",
+          "text": "Для этой гистограммы вызываем вспомогательный метод: создаём пустой стек и начинаем цикл по столбцам с индекса 0."
+        },
+        {
+          "id": "wt4",
+          "text": "Индекс 0, высота 1: стек пуст, поэтому просто кладём индекс 0 на вершину."
+        },
+        {
+          "id": "wt5",
+          "text": "Индекс 1, высота снова 1. Она не меньше вершины стека, поэтому не снимаем элементы, а кладём индекс 1 сверху."
+        },
+        {
+          "id": "wt6",
+          "text": "Индекс 2, высота 0: она меньше вершины, поэтому снимаем индекс 1, а затем индекс 0. Для нулевого столбца ширина 2 даёт площадь 2."
+        },
+        {
+          "id": "wt7",
+          "text": "Индекс 3 — столбец-стопор с нулевой высотой. Новых площадей нет, метод возвращает 2, и максимум становится 2."
+        },
+        {
+          "id": "wt8",
+          "text": "Переходим к первой строке: обновляем высоты. Первые два столбца увеличивают высоту до 2, а третий получает высоту 1."
+        },
+        {
+          "id": "wt9",
+          "text": "Снова вызываем разбор гистограммы. Индексы 0 и 1 с одинаковой высотой 2 просто кладём в стек друг за другом."
+        },
+        {
+          "id": "wt10",
+          "text": "Индекс 2, высота 1: снимаем индекс 1, затем индекс 0. Для нулевого столбца высота 2 и ширина 2 дают площадь 4."
+        },
+        {
+          "id": "wt11",
+          "text": "На стопоре снимаем индекс 2 с площадью 3. Метод возвращает 4, обновляем максимум и возвращаем ответ 4."
+        }
+      ]
+    },
+    {
+      "id": "green",
+      "type": "terminal",
+      "title": "Запускаем тесты с решением",
+      "command": "gradle test --tests SolutionTest",
+      "auto": "green",
+      "lines": [],
+      "badge": {
+        "label": "GREEN · 9 из 9 тестов прошли",
+        "tone": "green",
+        "atSegment": "gr2"
+      },
+      "segments": [
+        {
+          "id": "gr1",
+          "text": "Запускаем тесты ещё раз, теперь с настоящим решением вместо заглушки. Смотрим на результат."
+        },
+        {
+          "id": "gr2",
+          "text": "Все 9 тестов зелёные: примеры из условия, все единицы, одна строка и столбец, прямоугольник через строки, изолированные единицы и сетка максимального размера."
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "summary",
+      "title": "Итоги",
+      "footer": "Maximal Rectangle · LeetCode #85 · Hard",
+      "cards": [
+        {
+          "label": "Время",
+          "value": "O(rows·cols)",
+          "detail": "обновление высот и монотонный стек на каждую строку",
+          "accent": "cyan"
+        },
+        {
+          "label": "Память",
+          "value": "O(cols)",
+          "detail": "массив высот и монотонный стек индексов",
+          "accent": "amber"
+        },
+        {
+          "label": "Ключевая идея",
+          "value": "высоты + стек",
+          "detail": "гистограмма высот единиц и максимальный прямоугольник в ней",
+          "accent": "violet"
+        },
+        {
+          "label": "TDD",
+          "value": "RED → GREEN",
+          "detail": "9 тестов: примеры, крайние случаи и сетка 200×200",
+          "accent": "green"
+        }
+      ],
+      "segments": [
+        {
+          "id": "sm1",
+          "text": "Подведём итог. Время — о от количества клеток матрицы, память — о от количества столбцов. Ключевая идея: построчно накапливать высоты единиц и находить максимум в гистограмме монотонным стеком."
+        },
+        {
+          "id": "sm2",
+          "text": "Мы прошли полный цикл TDD: теория, тесты, красная фаза, решение и зелёная фаза. Всего хорошего, до новых встреч!"
+        }
+      ]
+    }
+  ]
+}

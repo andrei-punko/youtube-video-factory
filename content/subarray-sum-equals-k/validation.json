@@ -1,0 +1,155 @@
+{
+  "slug": "subarray-sum-equals-k",
+  "jdkHome": "~\\.jdks\\corretto-21.0.13.1",
+  "ranAt": "2026-12-24T04:18:43.262Z",
+  "testClass": "SolutionTest",
+  "red": {
+    "exitCode": 1,
+    "summary": {
+      "run": 8,
+      "failures": 0,
+      "errors": 8,
+      "skipped": 0
+    },
+    "output": "[INFO] Scanning for projects...\n[INFO] \n[INFO] -------------------< dev.youtubevideofactory:runner >-------------------\n[INFO] Building runner 1.0.0\n[INFO]   from pom.xml\n[INFO] --------------------------------[ jar ]---------------------------------\n[INFO] \n[INFO] --- resources:3.4.0:resources (default-resources) @ runner ---\n[INFO] skip non existing resourceDirectory <repo>\\runner\\work\\subarray-sum-equals-k\\red\\src\\main\\resources\n[INFO] \n[INFO] --- compiler:3.13.0:compile (default-compile) @ runner ---\n[INFO] Recompiling the module because of changed source code.\n[INFO] Compiling 3 source files with javac [debug release 21] to target\\classes\n[INFO] \n[INFO] --- resources:3.4.0:testResources (default-testResources) @ runner ---\n[INFO] skip non existing resourceDirectory <repo>\\runner\\work\\subarray-sum-equals-k\\red\\src\\test\\resources\n[INFO] \n[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ runner ---\n[INFO] Recompiling the module because of changed dependency.\n[INFO] Compiling 1 source file with javac [debug release 21] to target\\test-classes\n[INFO] \n[INFO] --- surefire:3.5.2:test (default-test) @ runner ---\n[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider\n[INFO] \n[INFO] -------------------------------------------------------\n[INFO]  T E S T S\n[INFO] -------------------------------------------------------\n[INFO] Running SolutionTest\n[ERROR] Tests run: 8, Failures: 0, Errors: 8, Skipped: 0, Time elapsed: 0.098 s <<< FAILURE! -- in SolutionTest\n[ERROR] SolutionTest.singleElementMatches -- Time elapsed: 0.038 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.singleElementMatches(SolutionTest.java:20)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.negativeK -- Time elapsed: 0.001 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.negativeK(SolutionTest.java:40)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.negativeNumbersAndZero -- Time elapsed: 0.001 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.negativeNumbersAndZero(SolutionTest.java:35)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.noSubarrayMatches -- Time elapsed: 0.001 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.noSubarrayMatches(SolutionTest.java:25)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.example1_threeOnes -- Time elapsed: 0.002 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.example1_threeOnes(SolutionTest.java:10)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.zerosGiveAllSubarrays -- Time elapsed: 0.002 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.zerosGiveAllSubarrays(SolutionTest.java:30)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.maxLengthExtremeValues -- Time elapsed: 0.002 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.maxLengthExtremeValues(SolutionTest.java:47)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[ERROR] SolutionTest.example2_prefixAndElement -- Time elapsed: 0.002 s <<< ERROR!\njava.lang.UnsupportedOperationException: not implemented yet\n\tat Solution.subarraySum(Solution.java:3)\n\tat SolutionTest.example2_prefixAndElement(SolutionTest.java:15)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\n[INFO] \n[INFO] Results:\n[INFO] \n[ERROR] Errors: \n[ERROR]   SolutionTest.example1_threeOnes:10 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.example2_prefixAndElement:15 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.maxLengthExtremeValues:47 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.negativeK:40 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.negativeNumbersAndZero:35 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.noSubarrayMatches:25 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.singleElementMatches:20 � UnsupportedOperation not implemented yet\n[ERROR]   SolutionTest.zerosGiveAllSubarrays:30 � UnsupportedOperation not implemented yet\n[INFO] \n[ERROR] Tests run: 8, Failures: 0, Errors: 8, Skipped: 0\n[INFO] \n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD FAILURE\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  2.819 s\n[INFO] Finished at: 2026-12-24T07:18:38+03:00\n[INFO] ------------------------------------------------------------------------\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project runner: \n[ERROR] \n[ERROR] See <repo>\\runner\\work\\subarray-sum-equals-k\\red\\target\\surefire-reports for the individual test results.\n[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException\n",
+    "keyLines": [
+      "[ERROR] Tests run: 8, Failures: 0, Errors: 8, Skipped: 0, Time elapsed: 0.098 s <<< FAILURE! -- in SolutionTest",
+      "[ERROR] SolutionTest.singleElementMatches -- Time elapsed: 0.038 s <<< ERROR!",
+      "java.lang.UnsupportedOperationException: not implemented yet",
+      "[ERROR] SolutionTest.negativeK -- Time elapsed: 0.001 s <<< ERROR!",
+      "[ERROR] SolutionTest.negativeNumbersAndZero -- Time elapsed: 0.001 s <<< ERROR!",
+      "[ERROR] SolutionTest.noSubarrayMatches -- Time elapsed: 0.001 s <<< ERROR!",
+      "[ERROR] SolutionTest.example1_threeOnes -- Time elapsed: 0.002 s <<< ERROR!",
+      "[ERROR] SolutionTest.zerosGiveAllSubarrays -- Time elapsed: 0.002 s <<< ERROR!",
+      "[ERROR] SolutionTest.maxLengthExtremeValues -- Time elapsed: 0.002 s <<< ERROR!",
+      "[ERROR] SolutionTest.example2_prefixAndElement -- Time elapsed: 0.002 s <<< ERROR!",
+      "[ERROR] Tests run: 8, Failures: 0, Errors: 8, Skipped: 0",
+      "[INFO] BUILD FAILURE"
+    ],
+    "tests": [
+      {
+        "name": "singleElementMatches",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 38
+      },
+      {
+        "name": "negativeK",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 1
+      },
+      {
+        "name": "negativeNumbersAndZero",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 1
+      },
+      {
+        "name": "noSubarrayMatches",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 1
+      },
+      {
+        "name": "example1_threeOnes",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 2
+      },
+      {
+        "name": "zerosGiveAllSubarrays",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 2
+      },
+      {
+        "name": "maxLengthExtremeValues",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 2
+      },
+      {
+        "name": "example2_prefixAndElement",
+        "className": "SolutionTest",
+        "status": "error",
+        "message": "java.lang.UnsupportedOperationException: not implemented yet",
+        "timeMs": 2
+      }
+    ]
+  },
+  "green": {
+    "exitCode": 0,
+    "summary": {
+      "run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "output": "[INFO] Scanning for projects...\n[INFO] \n[INFO] -------------------< dev.youtubevideofactory:runner >-------------------\n[INFO] Building runner 1.0.0\n[INFO]   from pom.xml\n[INFO] --------------------------------[ jar ]---------------------------------\n[INFO] \n[INFO] --- resources:3.4.0:resources (default-resources) @ runner ---\n[INFO] skip non existing resourceDirectory <repo>\\runner\\work\\subarray-sum-equals-k\\green\\src\\main\\resources\n[INFO] \n[INFO] --- compiler:3.13.0:compile (default-compile) @ runner ---\n[INFO] Recompiling the module because of changed source code.\n[INFO] Compiling 3 source files with javac [debug release 21] to target\\classes\n[INFO] \n[INFO] --- resources:3.4.0:testResources (default-testResources) @ runner ---\n[INFO] skip non existing resourceDirectory <repo>\\runner\\work\\subarray-sum-equals-k\\green\\src\\test\\resources\n[INFO] \n[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ runner ---\n[INFO] Recompiling the module because of changed dependency.\n[INFO] Compiling 1 source file with javac [debug release 21] to target\\test-classes\n[INFO] \n[INFO] --- surefire:3.5.2:test (default-test) @ runner ---\n[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider\n[INFO] \n[INFO] -------------------------------------------------------\n[INFO]  T E S T S\n[INFO] -------------------------------------------------------\n[INFO] Running SolutionTest\n[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in SolutionTest\n[INFO] \n[INFO] Results:\n[INFO] \n[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0\n[INFO] \n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  2.538 s\n[INFO] Finished at: 2026-12-24T07:18:43+03:00\n[INFO] ------------------------------------------------------------------------\n",
+    "keyLines": [
+      "[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in SolutionTest",
+      "[INFO] BUILD SUCCESS"
+    ],
+    "tests": [
+      {
+        "name": "singleElementMatches",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 44
+      },
+      {
+        "name": "negativeK",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 1
+      },
+      {
+        "name": "negativeNumbersAndZero",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 1
+      },
+      {
+        "name": "noSubarrayMatches",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 0
+      },
+      {
+        "name": "example1_threeOnes",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 0
+      },
+      {
+        "name": "zerosGiveAllSubarrays",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 0
+      },
+      {
+        "name": "maxLengthExtremeValues",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 7
+      },
+      {
+        "name": "example2_prefixAndElement",
+        "className": "SolutionTest",
+        "status": "passed",
+        "timeMs": 0
+      }
+    ]
+  },
+  "ok": true,
+  "problems": [],
+  "inputsHash": "5226e679af558e9bc7bfae3ca2290dbbb28b0ba27ff192ae47e4fabfdbfb5cbc"
+}
