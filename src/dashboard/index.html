@@ -684,7 +684,9 @@
     return (lane.phase && PHASE_RESOURCE[lane.phase]) || STAGE_RESOURCE[lane.stage] || "cpu";
   }
   function isMarkerPhase(name) {
-    return /^(validate:)?(done|failed)$/.test(String(name || ""));
+    // "start" is a legacy one-off generate phase (now only "authoring"); it never had a
+    // completion event and otherwise draws a duplicate bar over the whole authoring span.
+    return /^(start|(validate:)?(done|failed))$/.test(String(name || ""));
   }
   function phaseDisplay(phase) {
     return PHASE_DISPLAY[phase] || phase;

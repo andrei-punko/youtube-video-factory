@@ -507,7 +507,6 @@ async function main() {
 
     if (cmd === "generate") {
       const { generateWithOpenCode } = await import("./generate/opencode.js");
-      emitProgress(slug, "generate", { phase: "start", detail: "OpenCode" });
       const res = await generateWithOpenCode({ slug, contentDir: "content", projectRoot: process.cwd(), fix: !hasFlag("--no-fix") });
       console.log(JSON.stringify(res, null, 2));
       if (!res.ok) process.exitCode = 2;
