@@ -19,13 +19,19 @@ export const TreeView: React.FC<{ tree: NonNullable<DiagramStateT["tree"]>; widt
   };
   build(0, 0);
   const byIdx = new Map(nodes.map((n) => [n.idx, n]));
-  const inner = width - 52;
+  const svgW = width - 52;
   const slots = Math.max(1, nodes.length);
-  const slotW = inner / slots;
+  const slotW = svgW / slots;
   const r = Math.max(20, Math.min(27, slotW * 0.36));
   const levelH = 82;
   const svgH = (maxDepth + 1) * levelH + 16;
-  const pos = (n: TNode) => ({ cx: 26 + (n.x + 0.5) * slotW, cy: 36 + n.depth * levelH });
+  // Keep circles (including the focused ring) inside the SVG bounds; the old +26px offset
+  // pushed the rightmost node past the right edge once its focus ring was drawn.
+  const edgePad = r + 8;
+  const pos = (n: TNode) => ({
+    cx: Math.max(edgePad, Math.min(svgW - edgePad, (n.x + 0.5) * slotW)),
+    cy: 36 + n.depth * levelH,
+  });
   const edges: { x1: number; y1: number; x2: number; y2: number }[] = [];
   for (const n of nodes) {
     for (const ci of [2 * n.idx + 1, 2 * n.idx + 2]) {
