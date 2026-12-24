@@ -6,7 +6,7 @@ Listening comparison of the supported TTS engines and voices, run on the first f
 
 59 configurations were prepared:
 
-- `qwen-clone`: 2 references (`stock-dmitry`, local `andrei`);
+- `qwen-clone`: 2 references (`stock-dmitry`, local `andrei` — local reference only, its audio and transcript are not stored in this repository; `voice/ref/*` is gitignored);
 - `qwen-custom`: 9 speakers × 5 instructions (`default`, `none`, `ru-native`, `en-default`, `energetic`);
 - `silero`: 5 speakers (`xenia`, `baya`, `kseniya`, `aidar`, `eugene`) × 2 accent modes (`manual`, `auto`);
 - `edge`: 2 Russian voices (`ru-RU-DmitryNeural`, `ru-RU-SvetlanaNeural`).
@@ -20,7 +20,7 @@ Rejected variants were not synthesized for later speakers. `qwen-custom` was nar
 | Engine | Voice / config | Notes |
 |---|---|---|
 | `qwen-clone` | `stock-dmitry` | Sounds good; production default |
-| `qwen-clone` | `andrei` | Sounds good; personal reference |
+| `qwen-clone` | `andrei` | Sounds good; personal reference (audio/transcript not stored in repo) |
 | `silero` (`manual`) | `xenia` | Native Russian, acceptable; sounds slightly older than Kseniya |
 | `silero` (`manual`) | `kseniya` | Native Russian, acceptable; sounds slightly younger than Xenia |
 | `qwen-custom` (`ru-native`) | `Dylan` | Acceptable, but slow pace — suitable for slower-paced videos only |

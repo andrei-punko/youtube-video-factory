@@ -7,10 +7,13 @@ This document records the main decisions behind the pipeline and video format an
 - **Use `HashSet` for membership, `HashMap` for key → value/index.** When only uniqueness or membership matters, use `Set<Integer> seen = new HashSet<>()` and `seen.add(x)`. Use `HashMap` when values or indices must be stored and explained.
 - **No fixed number of tests.** Coverage is driven by examples, edge cases, and testable guards rather than a target count; normative details are in [`RULES.md#tests`](RULES.md#tests).
 - **TDD validation is real.** `validate` runs Maven/JUnit: every test must fail on the stub (RED) and `Solution.java` must pass (GREEN); `validation.json` stores the real output from which the Gradle-style RED/GREEN terminal scenes are derived (no invented durations or exceptions).
+- **Screen code matches validated sources.** `loadScript`/`check` require `scene.code` to match `Solution.java`/`SolutionTest.java`, validate `blocks`/`plan`/`atSegment` links, and reject a `script.json` whose `slug` does not match its directory.
 
 ## Pipeline runtime
 
 - **Broker-style task intake.** `cli broker` is a long-lived foreground process (no system service install) with a file-backed queue (`logs/queue/`) plus HTTP API and CLI `submit`; no Redis/RabbitMQ. `cli batch` stays as a one-shot wrapper over the same scheduler engine. Task fields are `slug` + `options: { force, generate }`; `priority` is reserved in the schema, and the broker prefers pending tasks with more cached voice progress. The dashboard starts with the broker on the same port. On SIGINT/SIGTERM or a crash, active tasks return to `pending` (orphan child processes killed, caches reused); explicit pause moves a task to `paused/` until resumed; cancel stops the task, deletes all files for the slug, and archives `cancelled` with an audit record. Details: [`PIPELINE.md#broker-run`](PIPELINE.md#broker-run).
+- **Atomic render publish.** Render goes to `.video.partial-*.mp4`; the final `video.mp4`, mastered audio and `subtitles.srt` are published only after the post-render loudnorm, flicker and thumbnail checks succeed, so a failed check never leaves a fresh video behind. Final renames retry transient Windows `EPERM`/`EBUSY` locks, and `/video/<slug>` reads byte ranges into memory so an open video tab does not hold the file locked.
+- **Parallel render slots with explicit concurrency.** `broker --render N` runs `N` render stages at once; `--render-concurrency` (or env `RENDER_CONCURRENCY`) controls Remotion frame workers per render, with a conservative default of one render slot and CPU-derived auto concurrency (`min(8, max(1, floor((cpus - 1) / render)))`). The root `npm start` launcher opts into `--port 8787 --render 3` while keeping concurrency auto.
 
 ## Visuals and timing
 
@@ -21,11 +24,12 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 - **Red focus frame.** Highlight the concrete element being discussed.
 - **Code typing and trace sync.** Typing starts slightly before narration; active code lines follow sentences, with multi-line ranges expanded into one-line intermediate frames.
 - **Result pause.** The final algorithm state stays on screen long enough to read after the explanation.
+- **Data-driven diagrams and pure frame state.** Diagram state fields (`mapType`, `mapCaption`, `focusKeys`, `focusVars`) drive rendering with schema fallbacks; frame resolution (`during`/`after` timing, focus/highlights, active code lines) lives in pure `resolveDiagramFrame` covered by unit tests, while Remotion scenes remain thin renderers.
 
 ## Voice and audio
 
 - **Local Qwen3-TTS is the production engine.** The public default (`voice.json`) uses `qwen-clone` with the bundled stock Dmitry reference (`voice/stock/dmitry-edge.mp3` + `.txt`), so the repository works without a personal voice sample.
-- **Personal voices are local overrides.** Put a reference under `voice/ref/`, create a gitignored `voice.local.json`, and pass `--config voice.local.json` or set `VOICE_CONFIG`. Do not commit personal voice recordings.
+- **Personal voices are local overrides.** Put a reference under `voice/ref/`, create a gitignored `voice.local.json`, and pass `--config voice.local.json` or set `VOICE_CONFIG`. Do not commit personal voice recordings. The bakeoff's `andrei` reference is local only: its audio and transcript are not stored in the repository (`voice/ref/*.wav|mp3|m4a|txt` are gitignored).
 - **Edge-tts was removed after the bakeoff.** The unofficial cloud service is unstable (dropped connections, missing `WordBoundary`) and mis-stressed Russian words; its worker, schema support, and configs were removed. Historical record: [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
 - **Silero remains as an optional engine.** Native Russian and fast, but its voice configs are not part of the default library; Qwen is used for the main pipeline.
 - **Voice bakeoff results.** Listening tests approved both Qwen clones (`stock-dmitry`, `andrei`), Silero `manual` voices `xenia` and `kseniya`, and Qwen CustomVoice `Dylan` with the `ru-native` instruction (slower pace, suitable for some videos only). Edge was rejected for service unreliability; Silero `auto` and other CustomVoice speakers/instructions were rejected. Reasons, fixes, and the audio-chain TODO are in [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
@@ -37,6 +41,16 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 - **Boundary guards for Qwen clone.** Disposable guard phrases keep head/tail synthesis artifacts away from real speech; trimming uses RMS silence detection and cache invalidation so stale cleaned audio is not reused. Full algorithm: [`VOICE.md#active-voice`](VOICE.md#active-voice).
 - **Caching.** Audio cache keys include engine, voice config, and TTS-normalized text; device does not change the key, while `qwen.batchSize`, algorithm revisions, and non-default dtype do (batched Qwen synthesis can change prosody/stress, so batch size affects audio).
 - **Single-segment synthesis for final narration.** Batched Qwen synthesis can shift prosody and vowel stress, so `voice.json` uses `batchSize: 1`; larger batches are for drafts/experiments only. Measurements: [`BENCHMARKS.md#qwen-batch-size-and-precision`](BENCHMARKS.md#qwen-batch-size-and-precision).
+
+## YouTube upload
+
+- **Idempotent packaging and resumable upload.** `build`/`package` writes structured `metadata.json` alongside `description.md`; upload uses retrying requests, chunked resumable uploads, checks `captions.list` before `captions.update` (re-uploads update instead of duplicating captions), and supports dry-run for delete.
+
+## Tooling and repository
+
+- **Schemas are the single source of types.** Timeline/props types are derived from Zod schemas in `src/props-schema.ts` (no duplicated hand-written interfaces), and `VoiceConfigSchema` validates `voice.json`; `noUncheckedIndexedAccess` is enabled.
+- **The author prompt is generated from `docs/RULES.md` at call time.** Normative rules live in `docs/RULES.md`; `authorPrompt()` embeds its sections verbatim, and tests assert the sync instead of duplicating rules in code.
+- **CI covers the real pipeline surface.** `scripts/run-tests.mjs` discovers `tests/*.test.ts` cross-platform; CI runs `typecheck`, Biome and ruff lint, `check-docs`, `docs:voice-dict --check`, unit tests, `validate two-sum` (Maven/JUnit), and render-smoke (all scene types).
 
 ## Public repository
 

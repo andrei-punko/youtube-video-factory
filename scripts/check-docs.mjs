@@ -78,19 +78,16 @@ for (const file of files) {
   const rel = path.relative(ROOT, file).replace(/\\/g, "/");
   const lines = text.split(/\r?\n/);
 
-  const checkInlinePaths = path.basename(file) !== "CODEBASE_REVIEW.md";
   // Java harness paths exist only inside generated Maven work dirs (runner/work/<slug>/src/main/java).
   const INLINE_PATH_EXCEPTIONS = new Set(["src/main/java"]);
   lines.forEach((line, idx) => {
-    if (checkInlinePaths) {
-      for (const m of line.matchAll(/`([^`\n]+)`/g)) {
-        const token = m[1].trim().replace(/:\d+(?:[–-]\d+)?$/, "");
-        if (!/^(src|scripts|remotion|docs|tests|\.github)\//.test(token)) continue;
-        if (INLINE_PATH_EXCEPTIONS.has(token)) continue;
-        if (/[*<>{}()[\]\s|]/.test(token)) continue;
-        if (!fs.existsSync(path.resolve(ROOT, token))) {
-          errors.push(`${rel}:${idx + 1}: inline path not found -> ${token}`);
-        }
+    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
+      const token = m[1].trim().replace(/:\d+(?:[–-]\d+)?$/, "");
+      if (!/^(src|scripts|remotion|docs|tests|\.github)\//.test(token)) continue;
+      if (INLINE_PATH_EXCEPTIONS.has(token)) continue;
+      if (/[*<>{}()[\]\s|]/.test(token)) continue;
+      if (!fs.existsSync(path.resolve(ROOT, token))) {
+        errors.push(`${rel}:${idx + 1}: inline path not found -> ${token}`);
       }
     }
     for (const m of line.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g)) {
