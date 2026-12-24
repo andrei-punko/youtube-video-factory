@@ -19,6 +19,10 @@ test("ttsPronounce applies pronunciation dictionary", () => {
   assert.match(out, /Литкод/);
 });
 
+test("ttsPronounce stresses Move Zeroes and все нули", () => {
+  assert.equal(ttsPronounce("задачу Move Zeroes и все нули", "qwen-clone"), "задачу Мув зИроус и всЕ нулИ");
+});
+
 test("TTS layers differ by engine: Qwen keeps stress marks, Silero gets normal orthography", () => {
   // Qwen: stress marks, phonetic respellings and Latin dictionary (including HashMap)
   assert.equal(ttsPronounce("HashMap", "qwen-clone"), "хэшмАпа");

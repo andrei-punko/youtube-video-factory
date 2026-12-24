@@ -52,6 +52,11 @@ PERIMETER_RE = re.compile(
     r"(?<![А-Яа-яЁё])\+?[пП]\+?[еЕ]\+?[рР]\+?[иИ]\+?[мМ]\+?[еЕ]\+?[тТ]\+?[еЕ]\+?[рР](?![А-Яа-яЁё])"
 )
 IZI_RE = re.compile(r"(?<![А-Яа-яЁё])\+?[иИ]\+?[зЗ]\+?[иИ](?![А-Яа-яЁё])")
+# Task title «Мув зИроус» (stress on И) and «все нули» (stress on е, not «всё»).
+ZIROUS_RE = re.compile(r"(?<![А-Яа-яЁё])\+?[зЗ]\+?[иИ]\+?[рР]\+?[оО]\+?[уУ]\+?[сС](?![А-Яа-яЁё])")
+VSE_NULI_RE = re.compile(
+    r"(?<![А-Яа-яЁё])\+?[вВ]\+?[сС]\+?[еЕ]\+?\s+[нН]\+?[уУ]\+?[лЛ]\+?[иИ](?![А-Яа-яЁё])"
+)
 
 
 def fix_overrides(marked: str) -> str:
@@ -65,6 +70,8 @@ def fix_overrides(marked: str) -> str:
     s = ISLAND_RE.sub(lambda m: "+Айланд" if m.group(0).lstrip("+")[:1].isupper() else "+айланд", s)
     s = PERIMETER_RE.sub(lambda m: "Пер+иметер" if m.group(0).lstrip("+")[:1].isupper() else "пер+иметер", s)
     s = IZI_RE.sub(lambda m: "+Изи" if m.group(0).lstrip("+")[:1].isupper() else "+изи", s)
+    s = ZIROUS_RE.sub(lambda m: "З+ироус" if m.group(0).lstrip("+")[:1].isupper() else "з+ироус", s)
+    s = VSE_NULI_RE.sub(lambda m: "Вс+е нул+и" if m.group(0).lstrip("+")[:1].isupper() else "вс+е нул+и", s)
 
     def hash_table_repl(m: re.Match[str]) -> str:
         word = m.group(0).replace("+", "")
@@ -91,7 +98,7 @@ LATIN_MAP = [
     (r"Remove Duplicates from Sorted Array", "Римув Дюпликэйтс фром Сортид Эррэй"),
     (r"\bslow\b", "слоу"),
     (r"\bfast\b", "фаст"),
-    (r"Move Zeroes", "Мув Зироуз"),
+    (r"Move Zeroes", "Мув зИроус"),
     (r"\bwrite\b", "райт"),
     (r"\bMaven\b", "Мэйвен"),
     (r"Search Insert Position", "Сёрч Инсёрт Позишн"),
