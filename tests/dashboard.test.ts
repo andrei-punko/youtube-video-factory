@@ -77,16 +77,10 @@ test("broker HTTP API and dashboard are served together; tasks can be submitted,
     const cancelDone = await fetch(`${base}api/tasks/${task.taskId}/cancel`, { method: "POST" });
     assert.equal(cancelDone.status, 409);
 
-    const retried = await fetch(`${base}api/tasks/${task.taskId}/retry`, { method: "POST" });
-    assert.equal(retried.status, 202);
-    const retryBody = (await retried.json()) as { taskId: string; retryOf: string; task: { options: { force: boolean } } };
-    assert.equal(retryBody.retryOf, task.taskId);
-    assert.notEqual(retryBody.taskId, task.taskId);
-    assert.equal(retryBody.task.options.force, true);
-    await waitUntil(async () => {
-      const st = (await fetch(`${base}api/tasks/${retryBody.taskId}`).then((r) => r.json())) as { state: string };
-      return st.state === "done";
-    }, "retried task done");
+    const pausedDone = await fetch(`${base}api/tasks/${task.taskId}/pause`, { method: "POST" });
+    assert.equal(pausedDone.status, 409);
+    const resumedDone = await fetch(`${base}api/tasks/${task.taskId}/resume`, { method: "POST" });
+    assert.equal(resumedDone.status, 409);
 
     const missing = await fetch(`${base}api/tasks/t-does-not-exist`);
     assert.equal(missing.status, 404);
@@ -99,7 +93,7 @@ test("broker HTTP API and dashboard are served together; tasks can be submitted,
     assert.equal(job?.status, "done");
 
     const q2 = (await fetch(`${base}api/queue`).then((r) => r.json())) as { counts: { done: number } };
-    assert.equal(q2.counts.done, 2);
+    assert.equal(q2.counts.done, 1);
   } finally {
     await broker.stop();
     if (prevEvents === undefined) delete process.env.PIPELINE_EVENTS_FILE;

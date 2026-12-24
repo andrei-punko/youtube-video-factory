@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { TaskBroker } from "../src/broker/index.js";
@@ -42,6 +42,18 @@ function setupEnv(root: string): () => void {
     if (prev === undefined) delete process.env.PIPELINE_EVENTS_FILE;
     else process.env.PIPELINE_EVENTS_FILE = prev;
   };
+}
+
+const REPO_CWD = process.cwd();
+
+/** Destructive cancel deletes per-slug files: run broker tests in a temp cwd with copied fixtures. */
+function setupTempCwd(root: string, slugs: string[]): () => void {
+  for (const slug of slugs) {
+    cpSync(path.join(REPO_CWD, "content", slug), path.join(root, "content", slug), { recursive: true });
+  }
+  const prev = process.cwd();
+  process.chdir(root);
+  return () => process.chdir(prev);
 }
 
 test("second broker refuses to start on the same queue root while lock is held", async () => {
@@ -124,6 +136,7 @@ test("broker picks up new tasks while running without restart, keeps one batch s
 test("broker cancels queued and actively running tasks; cancel marker is cleaned up", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "yvf-broker-"));
   const restoreEnv = setupEnv(root);
+  const restoreCwd = setupTempCwd(root, ["two-sum", "binary-search"]);
   try {
     const a = await enqueueTask({ slug: "two-sum", options: { force: true } }, { root });
     assert.equal(a.ok, true);
@@ -175,6 +188,7 @@ test("broker cancels queued and actively running tasks; cancel marker is cleaned
     }
   } finally {
     restoreEnv();
+    restoreCwd();
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -232,6 +246,7 @@ test("graceful broker stop returns active task to pending and a new broker resum
 test("crash recovery requeues active task, kills orphan pid, honors cancel marker, and fails malformed pending", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "yvf-broker-"));
   const restoreEnv = setupEnv(root);
+  const restoreCwd = setupTempCwd(root, ["two-sum", "binary-search"]);
   let orphan: ReturnType<typeof spawn> | undefined;
   try {
     const a = await enqueueTask({ slug: "two-sum", id: "active-1", options: { force: true } }, { root });
@@ -294,6 +309,7 @@ test("crash recovery requeues active task, kills orphan pid, honors cancel marke
       }
     }
     restoreEnv();
+    restoreCwd();
     rmSync(root, { recursive: true, force: true });
   }
 });

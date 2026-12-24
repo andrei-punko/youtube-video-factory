@@ -112,8 +112,10 @@ Persistent broker + dashboard/API for new tasks without restarting (see [`docs/P
 ```bash
 npx tsx src/cli.ts broker --port 8787      # starts queue, scheduler, GPU workers, dashboard/API
 npx tsx src/cli.ts submit two-sum          # enqueue a task (--force, --generate)
-npx tsx src/cli.ts queue                   # queue counts and pending/active tasks
-npx tsx src/cli.ts cancel <taskId>         # cancel a pending/active task
+npx tsx src/cli.ts queue                   # queue counts and pending/active/paused tasks
+npx tsx src/cli.ts pause <taskId>          # pause a pending/active/queued task
+npx tsx src/cli.ts resume <taskId>         # resume a paused task from cached progress
+npx tsx src/cli.ts cancel <taskId>         # cancel and delete all files for the slug (audit kept)
 # HTTP: POST http://127.0.0.1:8787/api/tasks {"slug":"two-sum"}
 ```
 

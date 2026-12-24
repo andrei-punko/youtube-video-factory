@@ -10,7 +10,7 @@ import { isValidationFresh } from "./validate/freshness.js";
 export type BatchStage = "fetch" | "generate" | "validate" | "voice" | "timeline" | "render";
 export type Lane = "content" | "gpu" | "timeline" | "render";
 
-export type JobStatus = "pending" | "running" | "done" | "failed" | "skipped" | "cancelled";
+export type JobStatus = "pending" | "running" | "paused" | "done" | "failed" | "skipped" | "cancelled";
 
 export const STAGE_LANE: Record<BatchStage, Lane> = {
   fetch: "content",
@@ -28,6 +28,8 @@ export type SchedulerJob = {
   taskId?: string;
   slug: string;
   paths: SlugPaths;
+  /** Higher values are scheduled before lower ones among pending jobs (broker voice progress). */
+  priority?: number;
   stages: BatchStage[];
   index: number;
   inflight: boolean;
@@ -39,6 +41,10 @@ export type SchedulerJob = {
   options?: { force?: boolean; generate?: boolean };
   cancelRequested?: boolean;
   cancelReason?: "user" | "shutdown";
+  /** Voice stage is being stopped to let a higher-progress pending task run; job returns to pending. */
+  preemptRequested?: boolean;
+  /** User pause request: stop current stage, keep progress/cache, job becomes paused. */
+  pauseRequested?: boolean;
   settled: boolean;
   settledPromise: Promise<void>;
   resolveSettled: () => void;
@@ -232,12 +238,38 @@ export class PipelineScheduler {
     return this.running.size > 0;
   }
 
+  /**
+   * Preempt a running voice stage when a pending task has more cached voice progress.
+   * The interrupted job returns to pending (keeping its cache) and is tried again later.
+   */
+  enforceVoicePriority(): void {
+    if (this.stopping || this.stopScheduling) return;
+    const pendingVoice = this.jobs.filter(
+      (job) => job.status === "pending" && !job.inflight && job.stages[job.index] === "voice",
+    );
+    if (!pendingVoice.length) return;
+    const best = pendingVoice.reduce((a, b) => ((b.priority ?? 0) > (a.priority ?? 0) ? b : a));
+    const bestPriority = best.priority ?? 0;
+    for (const job of this.jobs) {
+      if (job.status !== "running" || !job.inflight || job.cancelRequested || job.preemptRequested) continue;
+      if (job.stages[job.index] !== "voice") continue;
+      if (bestPriority > (job.priority ?? 0)) {
+        job.preemptRequested = true;
+        console.log(
+          `[batch] ${job.slug}: voice preempted for ${best.slug} (progress ${(job.priority ?? 0).toFixed(2)} < ${bestPriority.toFixed(2)})`,
+        );
+        job.abort?.abort();
+      }
+    }
+  }
+
   addJob(input: {
     taskId?: string;
     slug: string;
     stages: BatchStage[];
     skipReason?: string;
     options?: { force?: boolean; generate?: boolean };
+    priority?: number;
   }): SchedulerJob {
     const paths = slugPaths(input.slug);
     let resolveSettled!: () => void;
@@ -249,6 +281,7 @@ export class PipelineScheduler {
       ...(input.taskId ? { taskId: input.taskId } : {}),
       slug: input.slug,
       paths,
+      ...(input.priority !== undefined ? { priority: input.priority } : {}),
       stages: input.stages,
       index: 0,
       inflight: false,
@@ -388,8 +421,12 @@ export class PipelineScheduler {
 
   private schedule(): void {
     if (this.stopping || this.stopScheduling) return;
-    for (const job of this.jobs) {
-      if (job.status !== "pending" || job.inflight) continue;
+    // Broker adds a voice-progress priority: among jobs ready for a slot, run the one with
+    // the most cached voice work first; ties keep FIFO admission order.
+    const pending = this.jobs
+      .filter((job) => job.status === "pending" && !job.inflight)
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.order - b.order);
+    for (const job of pending) {
       if (job.index >= job.stages.length) {
         job.status = "done";
         continue;
@@ -420,6 +457,8 @@ export class PipelineScheduler {
     let p!: Promise<void>;
     p = (async () => {
       let outcome: { ok: boolean; error?: string } = { ok: false, error: "not started" };
+      let preempted = false;
+      let paused = false;
       let fd: number | undefined;
       try {
         await mkdir(job.paths.logsDir, { recursive: true });
@@ -475,42 +514,90 @@ export class PipelineScheduler {
         const sec = (Date.now() - stageStartedMs) / 1000;
         job.timings[stage] = Number(sec.toFixed(1));
         const now = new Date().toISOString().slice(11, 19);
-        const ok = outcome.ok && !job.cancelRequested && !this.stopping;
-        emitEvent({
-          type: "stage_finished",
-          batchId: this.batchId,
-          ...this.jobFields(job),
-          stage,
-          ...(device !== undefined ? { device } : {}),
-          ok,
-          ms: Date.now() - stageStartedMs,
-          ...(ok ? {} : { error: outcome.error ?? "failed" }),
-        });
-        if (ok) {
-          console.log(`[batch ${now}] ${job.slug}: ${stage} done in ${sec.toFixed(1)}s`);
-        } else if (job.cancelRequested || this.stopping) {
-          console.log(`[batch ${now}] ${job.slug}: ${stage} cancelled in ${sec.toFixed(1)}s`);
+        paused = job.pauseRequested === true && !job.cancelRequested && !this.stopping;
+        preempted = !paused && job.preemptRequested === true && !job.cancelRequested && !this.stopping;
+        if (paused) {
+          emitEvent({
+            type: "stage_paused",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ms: Date.now() - stageStartedMs,
+          });
+          console.log(`[batch ${now}] ${job.slug}: ${stage} paused in ${sec.toFixed(1)}s`);
+        } else if (preempted) {
+          emitEvent({
+            type: "stage_preempted",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ms: Date.now() - stageStartedMs,
+          });
+          console.log(`[batch ${now}] ${job.slug}: ${stage} preempted in ${sec.toFixed(1)}s`);
         } else {
-          const detail = outcome.error ?? "failed";
-          console.log(`[batch ${now}] ${job.slug}: ${stage} FAILED (${detail}) in ${sec.toFixed(1)}s — ${logPath}`);
-          const tail = tailLines(logPath, 12);
-          if (tail) console.log(tail.replace(/^/gm, "    "));
+          const ok = outcome.ok && !job.cancelRequested && !this.stopping;
+          emitEvent({
+            type: "stage_finished",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ok,
+            ms: Date.now() - stageStartedMs,
+            ...(ok ? {} : { error: outcome.error ?? "failed" }),
+          });
+          if (ok) {
+            console.log(`[batch ${now}] ${job.slug}: ${stage} done in ${sec.toFixed(1)}s`);
+          } else if (job.cancelRequested || this.stopping) {
+            console.log(`[batch ${now}] ${job.slug}: ${stage} cancelled in ${sec.toFixed(1)}s`);
+          } else {
+            const detail = outcome.error ?? "failed";
+            console.log(`[batch ${now}] ${job.slug}: ${stage} FAILED (${detail}) in ${sec.toFixed(1)}s — ${logPath}`);
+            const tail = tailLines(logPath, 12);
+            if (tail) console.log(tail.replace(/^/gm, "    "));
+          }
         }
       } catch (e) {
         const msg = (e as Error).message;
         job.timings[stage] = Number(((Date.now() - stageStartedMs) / 1000).toFixed(1));
         outcome = { ok: false, error: msg };
-        emitEvent({
-          type: "stage_finished",
-          batchId: this.batchId,
-          ...this.jobFields(job),
-          stage,
-          ...(device !== undefined ? { device } : {}),
-          ok: false,
-          ms: Date.now() - stageStartedMs,
-          error: msg,
-        });
-        console.error(`[batch] ${job.slug}: ${stage} failed to start: ${msg}`);
+        paused = job.pauseRequested === true && !job.cancelRequested && !this.stopping;
+        preempted = !paused && job.preemptRequested === true && !job.cancelRequested && !this.stopping;
+        if (paused) {
+          emitEvent({
+            type: "stage_paused",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ms: Date.now() - stageStartedMs,
+          });
+          console.log(`[batch] ${job.slug}: ${stage} paused`);
+        } else if (preempted) {
+          emitEvent({
+            type: "stage_preempted",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ms: Date.now() - stageStartedMs,
+          });
+          console.log(`[batch] ${job.slug}: ${stage} preempted`);
+        } else {
+          emitEvent({
+            type: "stage_finished",
+            batchId: this.batchId,
+            ...this.jobFields(job),
+            stage,
+            ...(device !== undefined ? { device } : {}),
+            ok: false,
+            ms: Date.now() - stageStartedMs,
+            error: msg,
+          });
+          console.error(`[batch] ${job.slug}: ${stage} failed to start: ${msg}`);
+        }
       } finally {
         if (fd !== undefined) closeSync(fd);
       }
@@ -530,6 +617,14 @@ export class PipelineScheduler {
         job.reason = "cancelled by user";
         job.cancelReason = "user";
         await this.finalizeJob(job);
+      } else if (paused) {
+        job.pauseRequested = false;
+        job.preemptRequested = false;
+        job.status = "paused";
+        await this.finalizeJob(job);
+      } else if (preempted) {
+        job.preemptRequested = false;
+        job.status = "pending";
       } else if (outcome.ok) {
         job.index++;
         if (job.index >= job.stages.length) {
@@ -572,6 +667,25 @@ export class PipelineScheduler {
     }
     await Promise.all([...this.terminalHooks]);
     await Promise.all(this.jobs.map((j) => j.settledPromise));
+  }
+
+  async pauseJob(taskId: string): Promise<"paused" | "not_found" | "already_finished"> {
+    const job = this.jobs.find((j) => j.taskId === taskId);
+    if (!job) return "not_found";
+    if (job.settled || job.status === "done" || job.status === "failed" || job.status === "cancelled") {
+      return "already_finished";
+    }
+    if (job.status === "paused") return "paused";
+    job.pauseRequested = true;
+    if (!job.inflight) {
+      job.status = "paused";
+      await this.finalizeJob(job);
+      return "paused";
+    }
+    job.abort?.abort();
+    await job.settledPromise;
+    const finalStatus = String(job.status);
+    return finalStatus === "paused" ? "paused" : "already_finished";
   }
 
   async cancelJob(taskId: string): Promise<"cancelled" | "not_found" | "already_finished"> {

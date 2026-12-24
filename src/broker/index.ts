@@ -7,10 +7,11 @@ import { startDashboard } from "../dashboard/server.js";
 import { emitEvent } from "../events.js";
 import { isProcessAlive } from "../paths.js";
 import { PipelineScheduler, killPidTree, planStages, type SchedulerJob, type StageRunner } from "../scheduler.js";
+import { readVoiceProgress } from "../voice/progress.js";
+import { deleteSlugFiles } from "./cleanup.js";
 import {
   archiveRawTaskFailure,
   archiveTask,
-  cancelPendingTask,
   claimPending,
   clearCancelMarkerSync,
   enqueueTask,
@@ -18,11 +19,14 @@ import {
   getTaskStatus,
   hasCancelMarker,
   listPending,
+  pauseActive,
+  pausePending,
   queueDir,
   queuePaths,
   queueSnapshot,
   readActive,
   requeueActive,
+  resumePaused,
   updateActiveRuntimeSync,
   writeCancelMarker,
   writeCancelMarkerSync,
@@ -217,10 +221,9 @@ export class TaskBroker {
         continue;
       }
       if (hasCancelMarker(this.root, id)) {
-        await archiveTask(this.root, id, "active", "cancelled", {
-          status: "cancelled",
-          finishedAt: new Date().toISOString(),
+        await this.archiveCancelled(id, "active", active.slug, {
           reason: "cancelled by user",
+          finishedAt: new Date().toISOString(),
         });
         clearCancelMarkerSync(this.root, id);
         continue;
@@ -285,9 +288,16 @@ export class TaskBroker {
       stages: job.stages,
     };
     try {
-      if (job.status === "cancelled") {
+      if (job.status === "paused") {
+        const remainingStages = job.stages.slice(job.index);
+        await pauseActive(this.root, id, remainingStages);
+      } else if (job.status === "cancelled") {
         const reason = hasCancelMarker(this.root, id) || job.cancelReason === "user" ? "cancelled by user" : job.reason ?? "cancelled";
-        await archiveTask(this.root, id, "active", "cancelled", { status: "cancelled", ...base, reason });
+        const cancelled = await this.archiveCancelled(id, "active", active.slug, { ...base, reason });
+        if (!cancelled) {
+          // Fallback if the active record disappeared independently.
+          await this.archiveCancelled(id, "pending", active.slug, { ...base, reason });
+        }
       } else if (job.status === "skipped") {
         await archiveTask(this.root, id, "active", "done", { status: "skipped", ...base, reason: job.reason });
       } else if (job.status === "done") {
@@ -304,6 +314,40 @@ export class TaskBroker {
     }
   }
 
+  private async archiveCancelled(
+    id: string,
+    from: "pending" | "active" | "paused",
+    slug: string,
+    base: { startedAt?: string; finishedAt?: string; timings?: Record<string, number>; stages?: string[]; reason?: string },
+  ): Promise<boolean> {
+    const finishedAt = base.finishedAt ?? new Date().toISOString();
+    try {
+      const deleted = await deleteSlugFiles(slug);
+      const archived = await archiveTask(this.root, id, from, "cancelled", {
+        status: "cancelled",
+        ...base,
+        finishedAt,
+        filesDeleted: true,
+        deletedAt: deleted.deletedAt,
+        deletedPaths: deleted.deletedPaths,
+      });
+      clearCancelMarkerSync(this.root, id);
+      return Boolean(archived);
+    } catch (e) {
+      const message = (e as Error).message;
+      console.error(`[broker] cancel cleanup failed for ${slug} (${id}): ${message}`);
+      await archiveTask(this.root, id, from, "failed", {
+        status: "failed",
+        ...base,
+        finishedAt,
+        error: `cancel cleanup failed: ${message}`,
+        cleanupError: message,
+      });
+      clearCancelMarkerSync(this.root, id);
+      return false;
+    }
+  }
+
   private isSlugBusy(slug: string): boolean {
     for (const active of this.activeTasks.values()) {
       if (active.slug === slug) return true;
@@ -315,13 +359,19 @@ export class TaskBroker {
     const entries = (await readdirSafe(this.paths.cancel)).sort();
     for (const id of entries) {
       if (!safeTaskId(id)) continue;
-      if (existsSync(path.join(this.paths.pending, `${id}.json`))) {
-        await archiveTask(this.root, id, "pending", "cancelled", {
-          status: "cancelled",
-          finishedAt: new Date().toISOString(),
-          reason: "cancelled by user",
-        });
-        clearCancelMarkerSync(this.root, id);
+      const pendingPath = path.join(this.paths.pending, `${id}.json`);
+      const pausedPath = path.join(this.paths.paused, `${id}.json`);
+      if (existsSync(pendingPath) || existsSync(pausedPath)) {
+        const from = existsSync(pendingPath) ? "pending" : "paused";
+        const st = await getTaskStatus(this.root, id);
+        if (st.task) {
+          await this.archiveCancelled(id, from, st.task.slug, {
+            reason: "cancelled by user",
+            finishedAt: new Date().toISOString(),
+          });
+        } else {
+          clearCancelMarkerSync(this.root, id);
+        }
         continue;
       }
       const activePath = path.join(this.paths.active, `${id}.json`);
@@ -331,24 +381,31 @@ export class TaskBroker {
             .cancelJob(id)
             .then(async (result) => {
               if (result !== "cancelled" && existsSync(activePath)) {
-                await archiveTask(this.root, id, "active", "cancelled", {
-                  status: "cancelled",
-                  finishedAt: new Date().toISOString(),
-                  reason: "cancelled by user",
-                }).catch(() => {});
+                const st = await getTaskStatus(this.root, id);
+                if (st.task) {
+                  await this.archiveCancelled(id, "active", st.task.slug, {
+                    reason: "cancelled by user",
+                    finishedAt: new Date().toISOString(),
+                  }).catch(() => {});
+                }
                 this.activeTasks.delete(id);
               }
             })
             .catch(() => {});
         } else {
           try {
-            await archiveTask(this.root, id, "active", "cancelled", {
-              status: "cancelled",
-              finishedAt: new Date().toISOString(),
-              reason: "cancelled by user",
-            });
+            const st = await getTaskStatus(this.root, id);
+            if (st.task) {
+              await this.archiveCancelled(id, "active", st.task.slug, {
+                reason: "cancelled by user",
+                finishedAt: new Date().toISOString(),
+              });
+            } else {
+              clearCancelMarkerSync(this.root, id);
+            }
           } catch (e) {
             await archiveRawTaskFailure(this.root, id, "active", `cancel failed: ${(e as Error).message}`);
+            clearCancelMarkerSync(this.root, id);
           }
         }
         continue;
@@ -372,18 +429,21 @@ export class TaskBroker {
     try {
       await this.processCancelMarkers();
       const entries = (await readdirSafe(this.paths.pending)).filter((f) => f.endsWith(".json"));
-      const records: { id: string; sortKey: string; raw: unknown }[] = [];
+      const records: { id: string; sortKey: string; raw: unknown; priority: number }[] = [];
       for (const entry of entries) {
         const id = entry.replace(/\.json$/, "");
         try {
           const raw = JSON.parse(await readFile(path.join(this.paths.pending, entry), "utf8")) as Record<string, unknown>;
           const sortKey = typeof raw.submittedAt === "string" ? raw.submittedAt : "";
-          records.push({ id, sortKey, raw });
+          const slug = typeof raw.slug === "string" ? raw.slug : "";
+          const priority = /^[a-z0-9][a-z0-9-]*$/.test(slug) ? (readVoiceProgress(slug)?.ratio ?? 0) : 0;
+          records.push({ id, sortKey, raw, priority });
         } catch (e) {
           await archiveRawTaskFailure(this.root, id, "pending", `invalid task JSON: ${(e as Error).message}`);
         }
       }
-      records.sort((a, b) => a.sortKey.localeCompare(b.sortKey) || a.id.localeCompare(b.id));
+      // Voice-progress priority: claim the task with the most cached voice segments first.
+      records.sort((a, b) => b.priority - a.priority || a.sortKey.localeCompare(b.sortKey) || a.id.localeCompare(b.id));
       for (const rec of records) {
         if (this.stopping) break;
         if (hasCancelMarker(this.root, rec.id)) {
@@ -414,14 +474,30 @@ export class TaskBroker {
         }
         this.activeTasks.set(rec.id, active);
         const plan = planStages(active.slug, { force: active.options.force, generate: active.options.generate });
+        let stages = plan.stages;
+        if (active.resumeStages?.length) {
+          // Resume continues from the interrupted stage instead of re-running finished ones.
+          const remaining = new Set(active.resumeStages);
+          const kept = stages.filter((stage) => remaining.has(stage));
+          if (kept.length) stages = kept;
+        }
         this.scheduler.addJob({
           taskId: active.id,
           slug: active.slug,
-          stages: plan.stages,
+          stages,
           ...(plan.skipReason ? { skipReason: plan.skipReason } : {}),
           options: { force: active.options.force, generate: active.options.generate },
+          priority: rec.priority,
         });
       }
+      // Refresh voice progress for all active/pending jobs so preemption uses current cache.
+      for (const job of this.scheduler.jobs) {
+        if (!job.taskId) continue;
+        if (job.status === "pending" || job.status === "running") {
+          job.priority = readVoiceProgress(job.slug)?.ratio ?? 0;
+        }
+      }
+      this.scheduler.enforceVoicePriority();
     } finally {
       this.ticking = false;
     }
@@ -449,53 +525,81 @@ export class TaskBroker {
       return { status: 409, body: { error: "task already finished", id, state: status.state } };
     }
     await writeCancelMarker(this.root, id);
-    if (status.state === "pending") {
-      const archived = await cancelPendingTask(this.root, id, "cancelled by user");
-      clearCancelMarkerSync(this.root, id);
-      return { status: 200, body: { id, state: "cancelled", result: archived?.result } };
+    if (status.state === "pending" || status.state === "paused") {
+      if (!status.task) return { status: 404, body: { error: "task not found", id } };
+      const ok = await this.archiveCancelled(id, status.state, status.task.slug, {
+        reason: "cancelled by user",
+        finishedAt: new Date().toISOString(),
+      });
+      const after = await getTaskStatus(this.root, id);
+      const state = after.state === "unknown" ? "cancelled" : after.state;
+      if (!ok) return { status: 500, body: { error: "cancel cleanup failed", id, state, result: after.result } };
+      return { status: 200, body: { id, state, result: after.result } };
     }
-    if (this.activeTasks.has(id)) {
-      const result = await this.scheduler.cancelJob(id);
-      if (result === "not_found") {
-        await archiveTask(this.root, id, "active", "cancelled", {
-          status: "cancelled",
-          finishedAt: new Date().toISOString(),
+    if (status.state === "active") {
+      if (this.activeTasks.has(id)) {
+        await this.scheduler.cancelJob(id);
+      } else if (status.task) {
+        await this.archiveCancelled(id, "active", status.task.slug, {
           reason: "cancelled by user",
+          finishedAt: new Date().toISOString(),
         });
       }
       const after = await getTaskStatus(this.root, id);
-      return { status: 200, body: { id, state: after.state === "unknown" ? "cancelled" : after.state, result: after.result } };
+      const state = after.state === "unknown" ? "cancelled" : after.state;
+      if (after.state === "active") {
+        // Fallback if scheduler did not own the job anymore.
+        if (status.task) await this.archiveCancelled(id, "active", status.task.slug, { reason: "cancelled by user" });
+        const retryAfter = await getTaskStatus(this.root, id);
+        const retryState = retryAfter.state === "unknown" ? "cancelled" : retryAfter.state;
+        if (retryState === "failed") return { status: 500, body: { error: "cancel cleanup failed", id, state: retryState, result: retryAfter.result } };
+        return { status: 200, body: { id, state: retryState, result: retryAfter.result } };
+      }
+      if (state === "failed") return { status: 500, body: { error: "cancel cleanup failed", id, state, result: after.result } };
+      return { status: 200, body: { id, state, result: after.result } };
     }
-    await archiveTask(this.root, id, "active", "cancelled", {
-      status: "cancelled",
-      finishedAt: new Date().toISOString(),
-      reason: "cancelled by user",
-    });
-    clearCancelMarkerSync(this.root, id);
-    return { status: 200, body: { id, state: "cancelled" } };
+    return { status: 409, body: { error: "task cannot be cancelled", id, state: status.state } };
   }
 
-  async retryTask(id: string): Promise<BrokerApiResponse> {
+  async pauseTask(id: string): Promise<BrokerApiResponse> {
     if (!safeTaskId(id)) return { status: 404, body: { error: "task not found" } };
     const status = await getTaskStatus(this.root, id);
     if (status.state === "unknown") return { status: 404, body: { error: "task not found", id } };
-    if (status.state === "pending" || status.state === "active") {
-      return { status: 409, body: { error: "task is still pending or active", id, state: status.state } };
+    if (status.state === "paused") return { status: 200, body: { id, state: "paused" } };
+    if (status.state === "pending") {
+      const paused = await pausePending(this.root, id);
+      if (!paused) return { status: 409, body: { error: "task is no longer pending", id } };
+      return { status: 200, body: { id, state: "paused" } };
     }
-    const task = status.task;
-    if (!task) return { status: 404, body: { error: "task record not found", id } };
-    const res = await enqueueTask(
-      { slug: task.slug, options: { force: true, generate: task.options.generate } },
-      { root: this.root },
-    );
-    if (res.ok) {
-      return {
-        status: 202,
-        body: { taskId: res.task.id, status: "pending", retryOf: id, task: res.task },
-      };
+    if (status.state === "active") {
+      if (this.activeTasks.has(id)) {
+        const result = await this.scheduler.pauseJob(id);
+        if (result === "paused") return { status: 200, body: { id, state: "paused" } };
+      }
+      const moved = await pauseActive(this.root, id);
+      const after = await getTaskStatus(this.root, id);
+      if (moved || after.state === "paused") return { status: 200, body: { id, state: "paused" } };
+      return { status: 409, body: { error: "task could not be paused", id, state: after.state } };
     }
-    if (res.code === "invalid") return { status: 400, body: { error: res.error } };
-    return { status: 409, body: { error: res.error, ...(res.existingTaskId ? { existingTaskId: res.existingTaskId } : {}) } };
+    return { status: 409, body: { error: "task already finished", id, state: status.state } };
+  }
+
+  async resumeTask(id: string): Promise<BrokerApiResponse> {
+    if (!safeTaskId(id)) return { status: 404, body: { error: "task not found" } };
+    const status = await getTaskStatus(this.root, id);
+    if (status.state === "unknown") return { status: 404, body: { error: "task not found", id } };
+    if (status.state !== "paused") {
+      return { status: 409, body: { error: "task is not paused", id, state: status.state } };
+    }
+    const task = await resumePaused(this.root, id);
+    if (!task) return { status: 409, body: { error: "task is no longer paused", id } };
+    // Claim/start immediately so the dashboard sees it queued without waiting for the next tick.
+    await this.tick().catch(() => {});
+    const after = await getTaskStatus(this.root, id);
+    return {
+      status: 202,
+      body: { id, slug: task.slug, state: after.state === "unknown" ? "pending" : after.state },
+    };
   }
 
   async queueInfo(): Promise<unknown> {
@@ -666,7 +770,7 @@ function usageSubmit(): string {
     "Options:",
     "  --force              rebuild even if out/<slug>/video.mp4 exists",
     "  --generate           allow fetch/generate when script.json is missing",
-    "  --priority <int>     reserved priority field (not used by the FIFO scheduler yet)",
+    "  --priority <int>     reserved priority field (ordering uses cached voice progress)",
     "  --id <id>            explicit task id",
     "  --queue-dir <dir>    queue directory (default logs/queue or PIPELINE_QUEUE_DIR)",
   ].join("\n");
@@ -752,11 +856,14 @@ export async function runQueue(argv: string[]): Promise<number> {
   }
   const snap = await queueSnapshot(queueRoot);
   console.log(
-    `[queue] ${snap.root}: pending=${snap.counts.pending} active=${snap.counts.active} done=${snap.counts.done} failed=${snap.counts.failed} cancelled=${snap.counts.cancelled}`,
+    `[queue] ${snap.root}: pending=${snap.counts.pending} active=${snap.counts.active} paused=${snap.counts.paused} done=${snap.counts.done} failed=${snap.counts.failed} cancelled=${snap.counts.cancelled}`,
   );
   const pending = await listPending(queueRoot);
   for (const task of pending) {
     console.log(`  pending ${task.id} ${task.slug} force=${task.options.force} generate=${task.options.generate} submitted=${task.submittedAt}`);
+  }
+  for (const paused of snap.paused) {
+    console.log(`  paused  ${paused.id} ${paused.slug} stage=${paused.pausedStage ?? "-"} pausedAt=${paused.pausedAt}`);
   }
   for (const active of snap.active) {
     console.log(
@@ -804,14 +911,88 @@ export async function runCancel(argv: string[]): Promise<number> {
     return 1;
   }
   writeCancelMarkerSync(root, id);
-  if (status.state === "pending") {
-    const archived = await cancelPendingTask(root, id, "cancelled by user");
-    clearCancelMarkerSync(root, id);
-    console.log(`[cancel] cancelled ${id}${archived ? "" : " (raced)"}`);
-    return 0;
+  if (status.state === "pending" || status.state === "paused") {
+    if (!status.task) {
+      console.error(`[cancel] task not found: ${id}`);
+      return 1;
+    }
+    try {
+      const deleted = await deleteSlugFiles(status.task.slug);
+      const archived = await archiveTask(root, id, status.state, "cancelled", {
+        status: "cancelled",
+        finishedAt: new Date().toISOString(),
+        reason: "cancelled by user",
+        filesDeleted: true,
+        deletedAt: deleted.deletedAt,
+        deletedPaths: deleted.deletedPaths,
+      });
+      clearCancelMarkerSync(root, id);
+      console.log(`[cancel] cancelled ${id}${archived ? "" : " (raced)"} · deleted ${deleted.deletedPaths.length} path(s)`);
+      return 0;
+    } catch (e) {
+      clearCancelMarkerSync(root, id);
+      console.error(`[cancel] cleanup failed for ${status.task.slug}: ${(e as Error).message}`);
+      return 1;
+    }
   }
   console.log(`[cancel] requested cancellation for active task ${id}`);
   return 0;
+}
+
+async function runTaskAction(action: "pause" | "resume", argv: string[]): Promise<number> {
+  let parsed: { values: Record<string, unknown>; positionals: string[] };
+  try {
+    parsed = parseArgs({
+      args: argv,
+      options: { port: { type: "string" }, help: { type: "boolean", short: "h" } },
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (e) {
+    console.error(`[${action}] ${(e as Error).message}`);
+    console.error(`usage: cli ${action} <taskId> [--port 8787]`);
+    return 1;
+  }
+  const v = parsed.values as Record<string, string | boolean | undefined>;
+  if (v.help) {
+    console.log(`usage: cli ${action} <taskId> [--port 8787]`);
+    return 0;
+  }
+  const id = parsed.positionals[0];
+  if (!id || parsed.positionals.length > 1) {
+    console.error(`[${action}] exactly one <taskId> is required`);
+    return 1;
+  }
+  if (!safeTaskId(id)) {
+    console.error(`[${action}] invalid task id ${JSON.stringify(id)}`);
+    return 1;
+  }
+  const port = Number(v.port ?? process.env.PIPELINE_BROKER_PORT ?? 8787);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error(`[${action}] invalid --port ${JSON.stringify(v.port)}`);
+    return 1;
+  }
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/tasks/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+    const body = (await res.json()) as { state?: string; error?: string };
+    if (!res.ok) {
+      console.error(`[${action}] ${body.error ?? `HTTP ${res.status}`}`);
+      return 1;
+    }
+    console.log(`[${action}] ${id} → ${body.state ?? "ok"}`);
+    return 0;
+  } catch (e) {
+    console.error(`[${action}] broker is not reachable on 127.0.0.1:${port}: ${(e as Error).message}`);
+    return 1;
+  }
+}
+
+export function runPause(argv: string[]): Promise<number> {
+  return runTaskAction("pause", argv);
+}
+
+export function runResume(argv: string[]): Promise<number> {
+  return runTaskAction("resume", argv);
 }
 
 

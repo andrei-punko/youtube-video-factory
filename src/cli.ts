@@ -38,8 +38,10 @@ Commands:
   batch <slug...>    process multiple slugs in resource lanes (voice/render/generate), see batch --help
   broker             persistent queue broker + dashboard/API (--port 8787, --gpus, --render, --queue-dir)
   submit <slug>      enqueue a task for the broker (--force, --generate, --priority, --id)
-  queue              show broker queue counts and pending/active tasks
-  cancel <taskId>    request cancellation of a pending/active task`);
+  queue              show broker queue counts and pending/active/paused tasks
+  pause <taskId>     pause a pending/active/queued task (resume with cli resume)
+  resume <taskId>    resume a paused task from its cached progress
+  cancel <taskId>    cancel a task and delete all files for its slug (keeps audit records)`);
 }
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
@@ -340,6 +342,8 @@ async function main() {
     "broker",
     "submit",
     "queue",
+    "pause",
+    "resume",
     "cancel",
   ]);
   const MUTATING_COMMANDS = new Set(["fetch", "generate", "validate", "voice", "timeline", "render", "stress", "build", "variant"]);
@@ -358,7 +362,7 @@ async function main() {
     if (code) process.exitCode = code;
     return;
   }
-  if (cmd === "broker" || cmd === "submit" || cmd === "queue" || cmd === "cancel") {
+  if (cmd === "broker" || cmd === "submit" || cmd === "queue" || cmd === "cancel" || cmd === "pause" || cmd === "resume") {
     const broker = await import("./broker/index.js");
     const fn =
       cmd === "broker"
@@ -367,7 +371,11 @@ async function main() {
           ? broker.runSubmit
           : cmd === "queue"
             ? broker.runQueue
-            : broker.runCancel;
+            : cmd === "cancel"
+              ? broker.runCancel
+              : cmd === "pause"
+                ? broker.runPause
+                : broker.runResume;
     const code = await fn(rest);
     if (code) process.exitCode = code;
     return;

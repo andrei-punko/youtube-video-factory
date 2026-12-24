@@ -13,6 +13,8 @@ export type TaskRecord = {
   options: TaskOptions;
   priority: number;
   submittedAt: string;
+  /** Stages still left from the interrupted run when a paused task is resumed. */
+  resumeStages?: string[];
 };
 
 export type TaskResult = {
@@ -23,6 +25,11 @@ export type TaskResult = {
   reason?: string;
   timings?: Record<string, number>;
   stages?: string[];
+  /** Cancel audit: true only after all per-slug files were removed. */
+  filesDeleted?: boolean;
+  deletedAt?: string;
+  deletedPaths?: string[];
+  cleanupError?: string;
 };
 
 export type ActiveRuntime = {
@@ -35,12 +42,14 @@ export type ActiveRuntime = {
 };
 
 export type ActiveTask = TaskRecord & { runtime: ActiveRuntime };
+export type PausedTask = TaskRecord & { pausedAt: string; pausedStage?: string };
 export type ArchivedTask = TaskRecord & { result: TaskResult };
 
 export type QueuePaths = {
   root: string;
   pending: string;
   active: string;
+  paused: string;
   cancel: string;
   done: string;
   failed: string;
@@ -58,6 +67,7 @@ export function queuePaths(root = queueDir()): QueuePaths {
     root: dir,
     pending: path.join(dir, "pending"),
     active: path.join(dir, "active"),
+    paused: path.join(dir, "paused"),
     cancel: path.join(dir, "cancel"),
     done: path.join(dir, "done"),
     failed: path.join(dir, "failed"),
@@ -70,6 +80,7 @@ export async function ensureQueueDirs(paths = queuePaths()): Promise<void> {
   await Promise.all([
     mkdir(paths.pending, { recursive: true }),
     mkdir(paths.active, { recursive: true }),
+    mkdir(paths.paused, { recursive: true }),
     mkdir(paths.cancel, { recursive: true }),
     mkdir(paths.done, { recursive: true }),
     mkdir(paths.failed, { recursive: true }),
@@ -97,6 +108,7 @@ function canonicalTask(input: TaskRequest, id: string, submittedAt: string): Tas
     options: { force: input.options?.force === true, generate: input.options?.generate === true },
     priority: input.priority ?? 0,
     submittedAt,
+    ...(input.resumeStages?.length ? { resumeStages: [...input.resumeStages] } : {}),
   };
 }
 
@@ -135,13 +147,13 @@ export async function enqueueTask(
   }
   const id = opts.id ?? parsed.data.id ?? newTaskId();
   if (!safeId(id)) return { ok: false, code: "invalid", error: `invalid task id ${JSON.stringify(id)}` };
-  for (const dir of [paths.pending, paths.active, paths.done, paths.failed, paths.cancelled]) {
+  for (const dir of [paths.pending, paths.active, paths.paused, paths.done, paths.failed, paths.cancelled]) {
     if (existsSync(taskFile(dir, id))) {
       return { ok: false, code: "exists", error: `task id ${id} already exists`, existingTaskId: id };
     }
   }
   // A slug may only be queued once at a time; finished tasks can be resubmitted.
-  for (const dir of [paths.pending, paths.active]) {
+  for (const dir of [paths.pending, paths.active, paths.paused]) {
     if (!existsSync(dir)) continue;
     for (const entry of await readdir(dir)) {
       if (!entry.endsWith(".json")) continue;
@@ -250,10 +262,67 @@ export function updateActiveRuntimeSync(root: string, id: string, patch: Partial
   writeActiveSync(root, active);
 }
 
+function parsePausedTask(raw: unknown, source: string, id: string): PausedTask {
+  if (typeof raw !== "object" || raw === null) throw new Error(`${source}: invalid paused task`);
+  const record = raw as Record<string, unknown>;
+  const { pausedAt, pausedStage, ...taskRaw } = record;
+  const task = parseStoredTask(taskRaw, source, id);
+  return {
+    ...task,
+    pausedAt: typeof pausedAt === "string" ? pausedAt : new Date().toISOString(),
+    ...(typeof pausedStage === "string" && pausedStage ? { pausedStage } : {}),
+  };
+}
+
+export async function readPaused(root: string, id: string): Promise<PausedTask | undefined> {
+  const paths = queuePaths(root);
+  const file = taskFile(paths.paused, id);
+  if (!existsSync(file)) return undefined;
+  return parsePausedTask(JSON.parse(await readFile(file, "utf8")), file, id);
+}
+
+export async function pausePending(root: string, id: string): Promise<PausedTask | undefined> {
+  const paths = queuePaths(root);
+  const src = taskFile(paths.pending, id);
+  if (!existsSync(src)) return undefined;
+  const raw = JSON.parse(await readFile(src, "utf8")) as unknown;
+  const task = parseStoredTask(raw, src, id);
+  const paused: PausedTask = { ...task, pausedAt: new Date().toISOString() };
+  await writeFileAtomic(taskFile(paths.paused, id), `${JSON.stringify(paused, null, 2)}\n`);
+  await rm(src, { force: true });
+  return paused;
+}
+
+export async function pauseActive(root: string, id: string, resumeStages?: string[]): Promise<PausedTask | undefined> {
+  const paths = queuePaths(root);
+  const active = await readActive(root, id);
+  if (!active) return undefined;
+  const { runtime, ...task } = active;
+  const paused: PausedTask = {
+    ...task,
+    pausedAt: new Date().toISOString(),
+    ...(runtime.stage ? { pausedStage: runtime.stage } : {}),
+    ...(resumeStages?.length ? { resumeStages } : {}),
+  };
+  await writeFileAtomic(taskFile(paths.paused, id), `${JSON.stringify(paused, null, 2)}\n`);
+  await rm(taskFile(paths.active, id), { force: true });
+  return paused;
+}
+
+export async function resumePaused(root: string, id: string): Promise<TaskRecord | undefined> {
+  const paths = queuePaths(root);
+  const paused = await readPaused(root, id);
+  if (!paused) return undefined;
+  const { pausedAt: _pausedAt, pausedStage: _pausedStage, ...task } = paused;
+  await writeFileAtomic(taskFile(paths.pending, id), `${JSON.stringify(task, null, 2)}\n`);
+  await rm(taskFile(paths.paused, id), { force: true });
+  return task;
+}
+
 export async function archiveTask(
   root: string,
   id: string,
-  from: "pending" | "active",
+  from: "pending" | "active" | "paused",
   to: "done" | "failed" | "cancelled",
   result: TaskResult,
 ): Promise<ArchivedTask | undefined> {
@@ -265,6 +334,11 @@ export async function archiveTask(
     const active = await readActive(root, id);
     if (!active) return undefined;
     const { runtime: _runtime, ...rest } = active;
+    task = rest;
+  } else if (from === "paused") {
+    const paused = await readPaused(root, id);
+    if (!paused) return undefined;
+    const { pausedAt: _pausedAt, pausedStage: _pausedStage, ...rest } = paused;
     task = rest;
   } else {
     task = parseStoredTask(JSON.parse(await readFile(src, "utf8")), src, id);
@@ -354,7 +428,7 @@ export async function cancelPendingTask(
   });
 }
 
-export type TaskState = "pending" | "active" | "done" | "failed" | "cancelled" | "unknown";
+export type TaskState = "pending" | "active" | "paused" | "done" | "failed" | "cancelled" | "unknown";
 
 export type TaskStatus = {
   id: string;
@@ -362,6 +436,8 @@ export type TaskStatus = {
   task?: TaskRecord;
   result?: TaskResult;
   runtime?: ActiveRuntime;
+  pausedAt?: string;
+  pausedStage?: string;
   cancelRequested?: boolean;
 };
 
@@ -379,6 +455,20 @@ export async function getTaskStatus(root: string, id: string): Promise<TaskStatu
     const { runtime, ...task } = active;
     return { id, state: "active", task, runtime, ...(cancelRequested ? { cancelRequested } : {}) };
   }
+  if (existsSync(taskFile(paths.paused, id))) {
+    const paused = await readPaused(root, id);
+    if (paused) {
+      const { pausedAt, pausedStage, ...task } = paused;
+      return {
+        id,
+        state: "paused",
+        task,
+        pausedAt,
+        ...(pausedStage ? { pausedStage } : {}),
+        ...(cancelRequested ? { cancelRequested } : {}),
+      };
+    }
+  }
   for (const state of ["done", "failed", "cancelled"] as const) {
     const file = taskFile(paths[state], id);
     if (!existsSync(file)) continue;
@@ -393,7 +483,8 @@ export type QueueSnapshot = {
   root: string;
   pending: TaskRecord[];
   active: ActiveTask[];
-  counts: { pending: number; active: number; done: number; failed: number; cancelled: number };
+  paused: PausedTask[];
+  counts: { pending: number; active: number; paused: number; done: number; failed: number; cancelled: number };
 };
 
 export async function queueSnapshot(root = queueDir()): Promise<QueueSnapshot> {
@@ -407,14 +498,27 @@ export async function queueSnapshot(root = queueDir()): Promise<QueueSnapshot> {
     const task = await readActive(root, id);
     if (task) active.push(task);
   }
+  const paused: PausedTask[] = [];
+  for (const entry of (await readdirSafe(paths.paused)).sort()) {
+    if (!entry.endsWith(".json")) continue;
+    const id = entry.replace(/\.json$/, "");
+    try {
+      const task = await readPaused(root, id);
+      if (task) paused.push(task);
+    } catch {
+      // malformed paused files are reported by the broker tick on resume
+    }
+  }
   const count = async (dir: string) => (await readdirSafe(dir)).filter((e) => e.endsWith(".json")).length;
   return {
     root: paths.root,
     pending,
     active,
+    paused,
     counts: {
       pending: await count(paths.pending),
       active: await count(paths.active),
+      paused: await count(paths.paused),
       done: await count(paths.done),
       failed: await count(paths.failed),
       cancelled: await count(paths.cancelled),

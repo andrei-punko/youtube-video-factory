@@ -4,18 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video pipeline</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23a78bfa%22%2F%3E%3Cstop%20offset%3D%220.55%22%20stop-color%3D%22%2322d3ee%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%234ade80%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230b1020%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%2212%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M26%2020.5v23a2%202%200%200%200%203.05%201.7l18-11.5a2%202%200%200%200%200-3.4l-18-11.5A2%202%200%200%200%2026%2020.5z%22%20fill%3D%22%230b1020%22%2F%3E%3C%2Fsvg%3E">
 <style>
   :root {
     --bg: #0b1020; --panel: #131a2e; --panel2: #18213a; --line: #263252;
     --text: #e6ecff; --muted: #8fa0c4; --dim: #5c6d92;
     --generate: #a78bfa; --validate: #fbbf24; --voice: #22d3ee; --timeline: #f472b6; --render: #4ade80;
-    --ok: #4ade80; --fail: #f87171; --side-w: 220px;
+    --ok: #4ade80; --fail: #f87171; --paused: #c4b5fd; --side-w: 220px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
-  body { padding: 20px 24px 48px; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 10px; }
-  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  body { padding: 14px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+  #subtitle { color: var(--muted); font-size: 13px; }
+  #clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; text-align: right; }
+  .head-right { display: flex; align-items: baseline; gap: 14px; }
+  .brand { color: var(--text); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
   h2 { font-size: 13px; margin: 22px 0 8px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
   h2.batch-head { margin-top: 26px; color: var(--text); font-size: 14px; }
   #subtitle { color: var(--muted); font-size: 13px; }
@@ -34,13 +38,14 @@
   .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; word-break: break-all; line-height: 1.25; }
   .side-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
   .slug-row .state { margin-top: 0; }
-  .side-actions .cancel-btn, .side-actions .retry-btn { margin-top: 0; white-space: nowrap; }
+  .side-actions .cancel-btn, .side-actions .pause-btn, .side-actions .resume-btn { margin-top: 0; white-space: nowrap; }
   a.slug-link { color: var(--voice); text-decoration: none; border-bottom: 1px dashed rgba(34,211,238,.55); cursor: pointer; }
   a.slug-link:hover { color: #fff; border-bottom-color: #fff; }
   a.slug-link::after { content: " ↗"; font-size: 10px; opacity: .8; }
   .state { display: inline-block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 6px; border-radius: 999px; margin-top: 4px; border: 1px solid; }
   .st-queued, .st-skipped, .st-cancelled { color: var(--dim); border-color: var(--dim); }
   .st-running { color: var(--voice); border-color: var(--voice); }
+  .st-paused { color: var(--paused); border-color: var(--paused); }
   .st-done { color: var(--ok); border-color: var(--ok); }
   .st-failed, .st-stale { color: var(--fail); border-color: var(--fail); }
   .prog { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
@@ -54,13 +59,19 @@
   .flow { flex: 1; min-width: 0; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
   .steps { display: grid; gap: 8px; }
   .step { position: relative; overflow: hidden; min-height: 54px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(143,160,196,.25); background: rgba(255,255,255,.015); color: var(--dim); }
-  .step .sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--c) 16%, transparent); transition: width .8s linear; z-index: 0; }
+  .step .sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--c) 16%, transparent); transition: width .8s linear; z-index: 0; overflow: hidden; }
+  .step.running .sfill::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 38%, rgba(255,255,255,.16) 50%, transparent 62%); animation: glint 10s ease-in-out infinite; animation-delay: var(--glint-delay, 0s); }
   .step .sfill::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); opacity: .8; }
   .step .sname { position: relative; z-index: 1; font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pico { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 5px; }
+  .pico i { display: inline-block; width: 2px; height: 9px; border-radius: 1px; background: currentColor; }
   .step.has-time .sname { padding-right: 54px; }
+  .step.compact.has-time .sname { padding-right: 30px; }
   .step .stime { position: absolute; top: 7px; right: 8px; z-index: 1; font-size: 9.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .step.compact .stime { top: 7px; right: 6px; font-size: 9px; }
   .step.done .stime { color: var(--c); opacity: .9; }
   .step.running .stime { color: var(--text); }
+  .step.paused .stime { color: var(--paused); }
   .step.failed .stime { color: var(--fail); }
   .step .sinfo { position: relative; z-index: 1; font-size: 10px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .step .schips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
@@ -68,25 +79,38 @@
   .step.done { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
   .step.running { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 16px color-mix(in srgb, var(--c) 22%, transparent); }
   .step.running .sinfo { color: var(--text); }
+  .step.paused { border-color: var(--paused); color: var(--paused); background: color-mix(in srgb, var(--paused) 10%, transparent); }
+  .step.paused .sfill::after { opacity: 0; }
   .step.failed { border-color: var(--fail); color: var(--fail); background: rgba(248,113,113,.08); }
   .step.pending { border-style: dashed; opacity: .6; }
+  @keyframes glint {
+    0% { transform: translateX(-140%); }
+    40%, 100% { transform: translateX(140%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step.running .sfill::before { display: none; }
+  }
   .empty { padding: 28px; color: var(--muted); text-align: center; }
   .section-row { padding: 8px 14px; background: var(--panel2); color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
   .lane-group { padding: 6px 14px; background: var(--panel2); color: var(--muted); font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
   .cancel-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(248,113,113,.55); background: rgba(248,113,113,.12); color: var(--fail); font-size: 10px; cursor: pointer; }
   .cancel-btn:hover { background: rgba(248,113,113,.25); color: #fff; }
-  .retry-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(74,222,128,.5); background: rgba(74,222,128,.12); color: var(--ok); font-size: 10px; cursor: pointer; }
-  .retry-btn:hover { background: rgba(74,222,128,.25); color: #fff; }
+  .pause-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(196,181,253,.55); background: rgba(196,181,253,.12); color: var(--paused); font-size: 10px; cursor: pointer; }
+  .pause-btn:hover { background: rgba(196,181,253,.25); color: #fff; }
+  .resume-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(74,222,128,.5); background: rgba(74,222,128,.12); color: var(--ok); font-size: 10px; cursor: pointer; }
+  .resume-btn:hover { background: rgba(74,222,128,.25); color: #fff; }
+  .cancel-btn:disabled, .pause-btn:disabled, .resume-btn:disabled { opacity: .55; cursor: default; }
   #broker-bar { margin-top: -4px; }
   #error { color: var(--fail); font-size: 12px; margin-top: 8px; }
   .lane-row { display: flex; border-bottom: 1px solid var(--line); min-height: 48px; }
   .lane-row:last-child { border-bottom: none; }
-  .lane-name { width: 170px; flex: none; padding: 7px 14px; border-right: 1px solid var(--line); font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; }
+  .lane-name { width: 240px; flex: none; padding: 7px 14px; border-right: 1px solid var(--line); font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; }
   .lane-name b { color: var(--text); font-weight: 600; }
-  .lane-name .pct { color: var(--dim); font-size: 10px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .lane-name .pct { color: var(--dim); font-size: 10px; margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lane-name .now-occ { color: var(--voice); font-size: 10.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lane-name .now-occ.idle { color: var(--muted); }
   .lane-track { position: relative; flex: 1; height: 48px; margin-right: 16px; }
+  .lane-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(143,160,196,.12); pointer-events: none; }
   .ub { position: absolute; top: 10px; height: 26px; border-radius: 5px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); font-size: 10px; line-height: 24px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ub.running { background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); }
   .ub-tick { position: absolute; top: 12px; height: 22px; width: 3px; border-radius: 2px; opacity: .9; }
@@ -95,11 +119,8 @@
 </head>
 <body>
 <header>
-  <div>
-    <h1>Video pipeline</h1>
-    <div id="subtitle">loading…</div>
-  </div>
-  <div id="clock"></div>
+  <div id="subtitle">loading…</div>
+  <div class="head-right"><span class="brand">Video pipeline</span><span id="clock"></span></div>
 </header>
 <div class="legend">
   <span><i class="dot" style="background:var(--generate)"></i>generate</span>
@@ -110,8 +131,8 @@
   <span><i class="dot" style="background:var(--fail)"></i>error</span>
 </div>
 <div id="broker-bar" class="legend"></div>
-<div id="root"></div>
 <div id="error"></div>
+<div id="root"></div>
 <script>
 (function () {
   var COLORS = { fetch: "#94a3b8", generate: "#a78bfa", validate: "#fbbf24", voice: "#22d3ee", timeline: "#f472b6", render: "#4ade80" };
@@ -126,6 +147,34 @@
   var gpuDevices = ["0"];
   var lastRootHtml = "";
   var lastBrokerText = "";
+  var latestQueue = null;
+  var latestSnap = null;
+  var pendingActions = {};
+  var pollTimer = null;
+  var errorTimer = null;
+  var connError = false;
+
+  function showError(message, sticky) {
+    errBox.textContent = message;
+    if (errorTimer) {
+      clearTimeout(errorTimer);
+      errorTimer = null;
+    }
+    if (!sticky) {
+      errorTimer = setTimeout(function () {
+        if (errBox.textContent === message) errBox.textContent = "";
+        errorTimer = null;
+      }, 6000);
+    }
+  }
+  function clearError() {
+    if (errorTimer) {
+      clearTimeout(errorTimer);
+      errorTimer = null;
+    }
+    connError = false;
+    errBox.textContent = "";
+  }
 
   function selectionInside(el) {
     try {
@@ -149,7 +198,14 @@
   function isTerminal(job) {
     return ["done", "failed", "skipped", "cancelled", "stale"].indexOf(job.status) !== -1;
   }
+  function schedulePoll(ms) {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, ms);
+  }
   function postTaskAction(id, action, label) {
+    if (!id || pendingActions[id]) return;
+    pendingActions[id] = action;
+    if (latestSnap) render(latestSnap);
     fetch("/api/tasks/" + encodeURIComponent(id) + "/" + action, { method: "POST" })
       .then(function (res) {
         return res.json().then(function (body) {
@@ -157,28 +213,64 @@
           return body;
         });
       })
-      .then(function () { poll(); })
-      .catch(function (e) { errBox.textContent = label + ": " + (e.message || e); });
+      .then(function () {
+        delete pendingActions[id];
+        clearError();
+        if (latestSnap) render(latestSnap);
+        poll();
+        schedulePoll(300);
+      })
+      .catch(function (e) {
+        delete pendingActions[id];
+        if (latestSnap) render(latestSnap);
+        showError(label + ": " + (e.message || e), false);
+      });
   }
   function cancelTask(id) {
     postTaskAction(id, "cancel", "cancel");
   }
-  function retryTask(id) {
-    postTaskAction(id, "retry", "retry");
+  function pauseTask(id) {
+    postTaskAction(id, "pause", "pause");
+  }
+  function resumeTask(id) {
+    postTaskAction(id, "resume", "resume");
   }
   window.cancelTask = cancelTask;
-  window.retryTask = retryTask;
+  window.pauseTask = pauseTask;
+  window.resumeTask = resumeTask;
   function renderQueue(queue) {
-    if (!queue) { setBrokerBar(""); brokerRunning = false; return; }
+    latestQueue = queue;
+    if (!queue) { brokerRunning = false; return; }
     var b = queue.broker;
     brokerRunning = Boolean(b && b.running);
     if (b && Array.isArray(b.gpus) && b.gpus.length) {
       var nextGpus = b.gpus.map(function (g) { return String(g); }).filter(Boolean);
       if (nextGpus.length) gpuDevices = nextGpus;
     }
-    if (!b || !b.running) { setBrokerBar("broker: stopped · queue: pending " + ((queue.counts && queue.counts.pending) || 0) + " · active " + ((queue.counts && queue.counts.active) || 0)); return; }
-    var c = queue.counts || {};
-    setBrokerBar("broker: running · pid " + b.pid + " · tasks: pending " + (c.pending || 0) + " · active " + (c.active || 0) + " · done " + (c.done || 0) + " · failed " + (c.failed || 0) + " · cancelled " + (c.cancelled || 0) + " · uptime " + dur(b.uptimeMs || 0));
+  }
+  function renderBrokerBar(jobs) {
+    var queue = latestQueue;
+    if (!queue) { setBrokerBar(""); return; }
+    var b = queue.broker;
+    if (!b || !b.running) {
+      setBrokerBar("broker: stopped · tasks: " + jobs.length);
+      return;
+    }
+    var c = { running: 0, queued: 0, paused: 0, done: 0, failed: 0, skipped: 0, cancelled: 0, stale: 0 };
+    jobs.forEach(function (job) {
+      if (c[job.status] != null) c[job.status]++;
+    });
+    var parts = [
+      "tasks: " + jobs.length,
+      "active " + c.running,
+      "queued " + c.queued,
+      "paused " + c.paused,
+      "done " + c.done,
+      "failed " + c.failed,
+      "cancelled " + (c.cancelled + c.stale),
+    ];
+    if (c.skipped) parts.push("skipped " + c.skipped);
+    setBrokerBar("broker: running · pid " + b.pid + " · " + parts.join(" · ") + " · uptime " + dur(b.uptimeMs || 0));
   }
 
   function esc(s) {
@@ -201,19 +293,31 @@
   function progressText(job) {
     var st = null;
     for (var i = 0; i < job.stages.length; i++) if (job.stages[i].stage === job.currentStage) st = job.stages[i];
+    if (!st) {
+      // Cancelled/finished jobs clear currentStage; keep showing the last stage progress.
+      for (var j = job.stages.length - 1; j >= 0; j--) {
+        if (job.stages[j].progress) {
+          st = job.stages[j];
+          break;
+        }
+      }
+    }
     var p = st && st.progress;
     if (!p) {
       if (job.status === "running" || job.status === "queued") {
         var next = pendingStageName(job);
-        if (next) return (job.status === "queued" ? "queued · " : "waiting for slot · ") + next;
+        if (next) return job.status === "queued" ? next : "waiting for slot · " + next;
       }
       return "";
+    }
+    if (st.stage === "voice" && p.phase !== "tts" && job.voiceCache && job.voiceCache.total) {
+      return p.phase + " · tts " + job.voiceCache.done + "/" + job.voiceCache.total;
     }
     var parts = [p.phase];
     if (p.iteration != null) parts.push("pass " + p.iteration);
     if (p.done != null && p.total != null) parts.push(p.done + "/" + p.total + (p.unit ? " " + p.unit : ""));
     else if (p.done != null) parts.push(String(p.done));
-    if (p.detail) parts.push(p.detail);
+    if (p.detail && !/^batch=\d+$/.test(p.detail)) parts.push(p.detail);
     return parts.join(" · ");
   }
   function validationPhases(job) {
@@ -368,11 +472,31 @@
       return { status: "pending", frac: 0, info: "", color: color, title: job.slug + " · " + name + " · waiting" };
     }
     var p = st.progress || null;
+    var prevStage = job.previousStageMs || {};
     var stMs = st.ms != null ? st.ms : st.startedAt != null && st.finishedAt != null ? st.finishedAt - st.startedAt : null;
     var timeLabel = stMs != null ? dur(stMs) : "";
+    if (st.status === "paused") {
+      var pausedInfo = "paused";
+      var pausedFrac = 0;
+      if (p) {
+        var pauseText = p.phase || "";
+        if (p.iteration != null) pauseText += " · pass " + p.iteration;
+        if (p.done != null && p.total != null) pauseText += " · " + p.done + "/" + p.total;
+        if (p.detail && !/^batch=\d+$/.test(p.detail)) pauseText += " · " + p.detail;
+        pausedInfo = pauseText;
+        if (p.done != null && p.total) pausedFrac = Math.max(0, Math.min(1, p.done / p.total));
+        if (name === "voice" && p.phase !== "tts" && job.voiceCache && job.voiceCache.total) {
+          pausedFrac = Math.max(pausedFrac, Math.max(0, Math.min(1, job.voiceCache.done / job.voiceCache.total)));
+          pausedInfo = (p.phase || "voice") + " · tts " + job.voiceCache.done + "/" + job.voiceCache.total;
+        }
+      }
+      var pausedTotalMs = prevStage[name] != null ? prevStage[name] : stMs;
+      return { status: "paused", frac: pausedFrac, fill: true, info: pausedInfo, time: pausedTotalMs != null ? dur(pausedTotalMs) : "", color: "#c4b5fd", title: job.slug + " · " + name + " · paused · " + pausedInfo };
+    }
     if (st.status === "done") {
       var info = name === "generate" && validationSummary(job) ? validationSummary(job) : "";
-      return { status: "done", frac: 1, info: info, time: timeLabel, color: color, title: job.slug + " · " + name + " · done" + (stMs != null ? " in " + dur(stMs) : "") };
+      var doneTotalMs = prevStage[name] != null ? prevStage[name] : stMs;
+      return { status: "done", frac: 1, info: info, time: doneTotalMs != null ? dur(doneTotalMs) : "", color: color, title: job.slug + " · " + name + " · done" + (doneTotalMs != null ? " in total " + dur(doneTotalMs) : "") };
     }
     if (st.status === "running") {
       // Validation runs inside generate as a sub-phase: once it starts, the yellow validate
@@ -385,7 +509,12 @@
       if (p && p.done != null && p.total) frac = Math.max(0, Math.min(1, p.done / p.total));
       else frac = Math.max(0.08, Math.min(0.92, elapsed / (EXPECTED_MS[name] || 300000)));
       var runParts = [];
-      if (p) {
+      var nonTtsVoice = name === "voice" && p && p.phase !== "tts" && job.voiceCache && job.voiceCache.total;
+      if (nonTtsVoice) {
+        var vcRatio = Math.max(0, Math.min(1, job.voiceCache.done / job.voiceCache.total));
+        frac = Math.max(frac, vcRatio);
+        runParts.push((p.phase || "voice") + " · tts " + job.voiceCache.done + "/" + job.voiceCache.total);
+      } else if (p) {
         var t = p.phase || "";
         if (p.iteration != null) t += " · pass " + p.iteration;
         if (p.done != null && p.total != null) t += " · " + p.done + "/" + p.total;
@@ -394,49 +523,73 @@
         runParts.push("running");
       }
       var runInfo = runParts.join(" · ");
-      return { status: "running", frac: frac, info: runInfo, time: st.startedAt != null ? dur(Math.max(0, now - st.startedAt)) : "", color: color, title: job.slug + " · " + name + " · " + runInfo + " · running for " + dur(elapsed) };
+      var runTotalMs = (prevStage[name] || 0) + Math.max(0, elapsed);
+      return { status: "running", frac: frac, info: runInfo, time: st.startedAt != null || prevStage[name] ? dur(runTotalMs) : "", color: color, title: job.slug + " · " + name + " · " + runInfo + " · total " + dur(runTotalMs) };
     }
     if (st.status === "failed") {
+      var failedTotalMs = prevStage[name] != null ? prevStage[name] : stMs;
+      var failedTime = failedTotalMs != null ? dur(failedTotalMs) : timeLabel;
       if (job.status === "cancelled") {
         var cp = st.progress || null;
-        var cinfo = cp && cp.done != null
-          ? cp.done + (cp.total != null ? "/" + cp.total : "") + (cp.unit ? " " + cp.unit : "")
-          : "0";
-        var cfrac = cp && cp.total ? Math.max(0, Math.min(1, cp.done / cp.total)) : 0;
-        return { status: "failed", frac: cfrac, info: cinfo, time: timeLabel, color: "#f87171", title: job.slug + " · " + name + " · cancelled: " + cinfo };
+        var cinfo = "cancelled";
+        if (cp) {
+          if (cp.done != null && cp.total != null) {
+            cinfo = cp.done + "/" + cp.total + (cp.unit ? " " + cp.unit : "");
+          } else if (cp.phase) {
+            cinfo = cp.phase + (cp.iteration != null ? " · pass " + cp.iteration : "") + (cp.done != null ? " · " + cp.done : "");
+          }
+        }
+        var cfrac = cp && cp.done != null && cp.total ? Math.max(0, Math.min(1, cp.done / cp.total)) : 0;
+        return { status: "failed", frac: cfrac, fill: true, info: cinfo, time: failedTime, color: "#f87171", title: job.slug + " · " + name + " · cancelled: " + cinfo };
       }
-      return { status: "failed", frac: 0.5, info: st.error ? String(st.error).slice(0, 40) : "error", time: timeLabel, color: "#f87171", title: job.slug + " · " + name + " · " + (st.error || "failed") };
+      return { status: "failed", frac: 0.5, info: st.error ? String(st.error).slice(0, 40) : "error", time: failedTime, color: "#f87171", title: job.slug + " · " + name + " · " + (st.error || "failed") };
     }
     if (st.status === "pending" && name === "voice" && job.voiceCache && job.voiceCache.total) {
       var vcDone = Math.min(job.voiceCache.done, job.voiceCache.total);
       var vcTotal = job.voiceCache.total;
+      var cachedPaused = job.status === "paused";
       return {
-        status: "pending",
+        status: cachedPaused ? "paused" : "pending",
         frac: vcDone / vcTotal,
         cached: true,
+        fill: true,
         info: vcDone + "/" + vcTotal + " cached",
-        color: color,
-        title: job.slug + " · voice · " + vcDone + "/" + vcTotal + " segments cached",
+        time: prevStage.voice != null && prevStage.voice > 0 ? dur(prevStage.voice) : "",
+        color: cachedPaused ? "#c4b5fd" : color,
+        title: job.slug + " · voice · " + (cachedPaused ? "paused · " : "") + vcDone + "/" + vcTotal + " segments cached" + (prevStage.voice != null && prevStage.voice > 0 ? " · spent " + dur(prevStage.voice) : ""),
+      };
+    }
+    if (job.status === "paused" && st.status === "pending" && pendingStageName(job) === name) {
+      return {
+        status: "paused",
+        frac: 0,
+        info: "paused",
+        time: prevStage[name] != null && prevStage[name] > 0 ? dur(prevStage[name]) : "",
+        color: "#c4b5fd",
+        title: job.slug + " · " + name + " · paused",
       };
     }
     return { status: "pending", frac: 0, info: st.status === "skipped" ? "skipped" : "", color: color, title: job.slug + " · " + name + " · waiting" };
   }
 
   function stepWeight(name) {
-    return name === "validate" ? 0.55 : 1;
+    return name === "validate" || name === "timeline" ? 0.3 : 1;
   }
 
   function rowHtml(job, steps, now) {
     var weights = steps.map(stepWeight);
+    var glintDelay = "-" + (((now || Date.now()) % 10000) / 1000).toFixed(2) + "s";
     var cells = "";
     steps.forEach(function (name) {
       var info = stepInfo(job, name, now);
-      var cls = "step " + info.status + (info.time ? " has-time" : "");
-      var hasFill = info.status === "running" || (info.status === "pending" && info.cached);
+      var cls = "step " + info.status + (info.time ? " has-time" : "") + (name === "validate" || name === "timeline" ? " compact" : "");
+      var hasFill = info.status === "running" || info.status === "paused" || (info.status === "pending" && info.cached) || (info.status === "failed" && info.fill);
       var fillPct = info.status === "done" ? 100 : hasFill ? Math.round(info.frac * 100) : 0;
-      cells += '<div class="' + cls + '" style="--c:' + info.color + '" title="' + esc(info.title || info.info || "") + '">' +
+      var suffix = info.status === "done" ? " ✓" : info.status === "failed" ? " ✕" : "";
+      var pauseIco = info.status === "paused" ? '<span class="pico" title="paused"><i></i><i></i></span>' : "";
+      cells += '<div class="' + cls + '" style="--c:' + info.color + ";--glint-delay:" + glintDelay + '" title="' + esc(info.title || info.info || "") + '">' +
         (hasFill ? '<div class="sfill" style="width:' + fillPct + '%"></div>' : "") +
-        '<div class="sname">' + esc(name) + (info.status === "done" ? " ✓" : info.status === "failed" ? " ✕" : "") + "</div>" +
+        '<div class="sname">' + esc(name) + suffix + pauseIco + "</div>" +
         (info.time ? '<div class="stime">⏱ ' + esc(info.time) + "</div>" : "") +
         (info.chips && info.chips.length
           ? '<div class="schips">' + info.chips.join("") + "</div>"
@@ -449,15 +602,23 @@
     var slugHtml = job.videoReady
       ? '<a class="slug-link" href="/video/' + encodeURIComponent(job.slug) + '" target="_blank" rel="noopener" title="Open video in a new tab">' + esc(job.slug) + "</a>"
       : esc(job.slug);
-    var canCancel = job.taskId && (job.status === "queued" || job.status === "running");
-    var canRetry = job.taskId && brokerRunning && ["done", "failed", "skipped", "cancelled"].indexOf(job.status) !== -1;
+    var canPause = job.taskId && (job.status === "running" || job.status === "queued");
+    var canResume = job.taskId && job.status === "paused";
+    var canCancel = job.taskId && (job.status === "running" || job.status === "queued" || job.status === "paused");
     var reasonText = job.reason ? String(job.reason).trim() : "";
     if (reasonText && job.status === "cancelled" && /^cancel/i.test(reasonText)) reasonText = "";
-    var actionHtml = canCancel
-      ? '<button class="cancel-btn" data-id="' + esc(job.taskId) + '" onclick="cancelTask(this.dataset.id)">cancel</button>'
-      : canRetry
-        ? '<button class="retry-btn" data-id="' + esc(job.taskId) + '" onclick="retryTask(this.dataset.id)">retry</button>'
-        : "";
+    var pendingAction = job.taskId ? pendingActions[job.taskId] : "";
+    var disabled = pendingAction ? " disabled" : "";
+    var pauseBtn = canPause
+      ? '<button class="pause-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="pauseTask(this.dataset.id)">' + (pendingAction === "pause" ? "pausing..." : "pause") + "</button>"
+      : "";
+    var resumeBtn = canResume
+      ? '<button class="resume-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="resumeTask(this.dataset.id)">' + (pendingAction === "resume" ? "resuming..." : "resume") + "</button>"
+      : "";
+    var cancelBtn = canCancel
+      ? '<button class="cancel-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="cancelTask(this.dataset.id)">' + (pendingAction === "cancel" ? "cancelling..." : "cancel") + "</button>"
+      : "";
+    var actionHtml = pauseBtn + resumeBtn + cancelBtn;
     var side = '<div class="side">' +
       '<div class="slug-row"><div class="slug">' + slugHtml + "</div>" +
       '<div class="side-actions"><span class="state st-' + esc(job.status) + '">' + esc(job.status) + "</span>" + actionHtml + "</div></div>" +
@@ -489,15 +650,15 @@
         title: "GPU",
         lanes: gpus.map(function (d) {
           var label = "gpu" + d;
-          return { key: "gpu" + d, label: label, hint: "voice · 1 slot on " + label };
+          return { key: "gpu" + d, label: label, hint: "voice" };
         }),
       },
       {
         title: "CPU",
         lanes: [
-          { key: "content", label: "content · generate/fetch", hint: "1 slot · network/OpenCode" },
+          { key: "content", label: "content · generate/fetch", hint: "network/OpenCode" },
           { key: "timeline", label: "timeline / validate", hint: "up to 2 slots" },
-          { key: "render", label: "render", hint: "CPU Chromium + ffmpeg" },
+          { key: "render", label: "render", hint: "Chromium + ffmpeg" },
         ],
       },
     ];
@@ -513,6 +674,13 @@
     var tEnd = Math.max.apply(null, ended);
     if (tEnd - t0 < 30000) tEnd = t0 + 30000;
     var span = tEnd - t0;
+    // Exponential time axis: equal time steps are dense at the left and spread out to the right.
+    var RES_SCALE_K = 2;
+    var scaleDen = Math.exp(RES_SCALE_K) - 1;
+    function timeToPct(ms) {
+      var u = Math.max(0, Math.min(1, (ms - t0) / span));
+      return ((Math.exp(RES_SCALE_K * u) - 1) / scaleDen) * 100;
+    }
     function laneRow(lane) {
       var intervals = [];
       var runningNow = [];
@@ -550,8 +718,10 @@
       // Overlapping intervals (parallel CPU slots) must not paint labels on top of each other.
       var lastLabelEnd = -Infinity;
       var blocks = intervals.map(function (it) {
-        var left = Math.max(0, (Math.min(it.start, tEnd) - t0) / span * 100);
-        var actualWidth = (Math.min(it.end, tEnd) - Math.max(it.start, t0)) / span * 100;
+        var segStart = Math.max(it.start, t0);
+        var segEnd = Math.min(it.end, tEnd);
+        var left = timeToPct(segStart);
+        var actualWidth = timeToPct(segEnd) - left;
         var color = COLORS[it.stage.stage] || "#94a3b8";
         var title = it.job.slug + " · " + it.stage.stage + " · " + dur(it.end - it.start);
         if (actualWidth < 0.35) {
@@ -562,13 +732,18 @@
         if (label) lastLabelEnd = blockEnd;
         return '<div class="ub' + (it.running ? " running" : "") + '" style="left:' + left.toFixed(3) + '%;width:' + actualWidth.toFixed(3) + '%;--c:' + color + '" title="' + esc(title) + '">' + esc(label) + "</div>";
       }).join("");
-      var nowPct = Math.min(100, (Math.min(now, tEnd) - t0) / span * 100);
-      var occ = runningNow.length ? runningNow.join("; ") : "free";
+      var nowPct = Math.min(100, timeToPct(Math.min(now, tEnd)));
+      var occ = runningNow.length ? runningNow.join("; ") : "";
+      var grid = "";
+      for (var gi = 1; gi < 10; gi++) {
+        var tickTime = t0 + (span * gi) / 10;
+        grid += '<div class="lane-tick" style="left:' + timeToPct(tickTime).toFixed(3) + '%" title="' + esc(new Date(tickTime).toLocaleTimeString("ru-RU")) + '"></div>';
+      }
       return '<div class="lane-row">' +
         '<div class="lane-name"><b>' + esc(lane.label) + '</b>' +
-        '<div class="now-occ' + (runningNow.length ? "" : " idle") + '" title="' + esc(occ) + '">now: ' + esc(occ) + '</div>' +
+        (runningNow.length ? '<div class="now-occ" title="' + esc(occ) + '">now: ' + esc(occ) + '</div>' : "") +
         '<div class="pct">' + esc(lane.hint) + ' · over period ' + pct + '%</div></div>' +
-        '<div class="lane-track">' + blocks +
+        '<div class="lane-track">' + grid + blocks +
         '<div class="lane-now" style="left:' + nowPct.toFixed(3) + '%"></div></div></div>';
     }
     var rows = resGroups().map(function (group) {
@@ -577,7 +752,7 @@
     return "<h2>Resource utilization · GPU / CPU</h2>" + '<div class="card">' + rows + "</div>";
   }
 
-  var JOB_STATUS_RANK = { running: 0, queued: 1, failed: 2, skipped: 3, cancelled: 4, stale: 5, done: 6 };
+  var JOB_STATUS_RANK = { running: 0, queued: 1, paused: 2, failed: 3, skipped: 4, cancelled: 5, stale: 6, done: 7 };
   function jobStatusRank(status) {
     return JOB_STATUS_RANK[status] != null ? JOB_STATUS_RANK[status] : 2;
   }
@@ -586,37 +761,38 @@
     (job.stages || []).forEach(function (st) { if (st.status === "done") n++; });
     return n;
   }
-  /** Merge jobs from the visible batches into one task list: newest job per slug wins. */
-  function mergeVisibleJobs(batches) {
+  /** One row per video slug: newest batch state wins across broker restarts. */
+  function mergeTasksBySlug(batches, onlyTaskIds) {
     var bySlug = {};
     var entries = [];
     batches.forEach(function (batch) {
       (batch.jobs || []).forEach(function (job, idx) {
+        if (onlyTaskIds && !job.taskId) return;
         var rank = jobStatusRank(job.status);
+        var ord = typeof job.order === "number" ? job.order : idx;
         var cur = bySlug[job.slug];
         if (!cur) {
-          cur = { job: job, rank: rank, started: batch.startedAt, idx: idx };
+          cur = { job: job, rank: rank, started: batch.startedAt, order: ord };
           bySlug[job.slug] = cur;
           entries.push(cur);
           return;
         }
-        // A newer batch always represents the latest task instance for this slug (broker
-        // restarts create a fresh batch); within one batch prefer the active job first.
+        // Newer batch wins; within one batch the latest planned task (retry) wins.
         if (
           batch.startedAt > cur.started ||
-          (batch.startedAt === cur.started && (rank < cur.rank || (rank === cur.rank && idx < cur.idx)))
+          (batch.startedAt === cur.started && (ord > cur.order || (ord === cur.order && rank < cur.rank)))
         ) {
           cur.job = job;
           cur.rank = rank;
           cur.started = batch.startedAt;
-          cur.idx = idx;
+          cur.order = ord;
         }
       });
     });
     entries.sort(function (a, b) {
       if (a.rank !== b.rank) return a.rank - b.rank;
       if (a.rank === 0) return doneStageCount(b.job) - doneStageCount(a.job);
-      return b.started - a.started || a.idx - b.idx;
+      return b.started - a.started || b.order - a.order;
     });
     return entries.map(function (e) { return e.job; });
   }
@@ -644,10 +820,12 @@
   }
 
   function render(snap) {
+    latestSnap = snap;
     var all = snap.batches && snap.batches.length ? snap.batches : (snap.batch ? [snap.batch] : []);
     if (!all.length) {
       setText(subtitle, "no events yet — run batch");
       setText(clock, "");
+      renderBrokerBar([]);
       var emptyHtml = '<div class="card"><div class="empty">No data in logs/events.jsonl</div></div>';
       if (!selectionInside(root) && emptyHtml !== lastRootHtml) {
         lastRootHtml = emptyHtml;
@@ -675,7 +853,11 @@
       visible = [snap.batch || all[all.length - 1]];
     }
     var now = snap.generatedAt;
-    var jobs = mergeVisibleJobs(visible);
+    var hasBrokerTasks = all.some(function (b) {
+      return (b.jobs || []).some(function (j) { return j.taskId; });
+    });
+    var jobs = hasBrokerTasks ? mergeTasksBySlug(all, true) : mergeTasksBySlug(visible, false);
+    renderBrokerBar(jobs);
     var activeJobs = jobs.filter(function (j) { return j.status === "running" || j.status === "queued"; }).length;
     setText(subtitle, "tasks: " + jobs.length + (activeJobs ? " · running" : ""));
     setText(clock, new Date(now).toLocaleTimeString("ru-RU"));
@@ -688,6 +870,10 @@
   }
 
   async function poll() {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
     try {
       var responses = await Promise.all([
         fetch("/api/status", { cache: "no-store" }),
@@ -698,13 +884,14 @@
       if (responses[1].ok) {
         try { queue = await responses[1].json(); } catch (ignore) {}
       }
-      errBox.textContent = "";
+      if (connError) clearError();
       renderQueue(queue);
       render(snap);
     } catch (e) {
-      errBox.textContent = "no connection to dashboard server: " + e;
+      connError = true;
+      showError("no connection to dashboard server: " + e, true);
     }
-    setTimeout(poll, 1000);
+    schedulePoll(1000);
   }
   poll();
 })();

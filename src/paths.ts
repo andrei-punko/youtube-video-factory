@@ -126,13 +126,30 @@ export function slugPaths(
   };
 }
 
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (e) {
+      lastError = e;
+      const code = (e as NodeJS.ErrnoException).code ?? "";
+      if (!["EPERM", "EBUSY", "EACCES"].includes(code)) break;
+      // Windows can briefly lock a freshly written/replaced file (indexer/antivirus).
+      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 /** Write through a temp file in the same directory and rename, so readers never see a partial file. */
 export async function writeFileAtomic(file: string, data: string | Uint8Array): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
   try {
     await writeFile(tmp, data);
-    await rename(tmp, file);
+    await renameWithRetry(tmp, file);
   } catch (e) {
     await rm(tmp, { force: true }).catch(() => {});
     throw e;
@@ -144,7 +161,7 @@ export async function copyFileAtomic(src: string, dest: string): Promise<void> {
   const tmp = `${dest}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
   try {
     await copyFile(src, tmp);
-    await rename(tmp, dest);
+    await renameWithRetry(tmp, dest);
   } catch (e) {
     await rm(tmp, { force: true }).catch(() => {});
     throw e;

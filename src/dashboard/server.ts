@@ -2,15 +2,17 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { getTaskStatus, queueDir, queueSnapshot } from "../broker/queue.js";
-import { readEvents } from "../events.js";
+import { readEvents, type PipelineEvent } from "../events.js";
 import { isProcessAlive, SLUG_RE, slugPaths } from "../paths.js";
 import { annotateLiveness, reduceEvents, sortJobsForDisplay, type StatusSnapshot } from "../status.js";
+import { readVoiceProgress } from "../voice/progress.js";
 
 export type DashboardBrokerApi = {
   enqueue(input: unknown): Promise<{ status: number; body: unknown }>;
   taskStatus(id: string): Promise<{ status: number; body: unknown }>;
   cancelTask(id: string): Promise<{ status: number; body: unknown }>;
-  retryTask(id: string): Promise<{ status: number; body: unknown }>;
+  pauseTask(id: string): Promise<{ status: number; body: unknown }>;
+  resumeTask(id: string): Promise<{ status: number; body: unknown }>;
   queueInfo(): Promise<unknown>;
 };
 
@@ -90,7 +92,7 @@ function rawGenerateLogMs(slug: string): number | undefined {
   const root = "logs";
   if (!existsSync(root)) return undefined;
   const prefix = `generate-${slug}-`;
-  const re = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d+)Z\.log$/;
+  const re = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d+)Z$/;
   let best: { start: number; ms: number } | undefined;
   for (const name of readdirSync(root)) {
     if (!name.startsWith(prefix) || !name.endsWith(".log")) continue;
@@ -146,32 +148,54 @@ function priorStageMsFor(
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Count cached raw voice WAVs against the script's total segment count. */
-function readVoiceCache(slug: string): { done: number; total: number } | undefined {
-  try {
-    const paths = slugPaths(slug);
-    if (!existsSync(paths.scriptPath) || !existsSync(paths.rawDir)) return undefined;
-    const script = JSON.parse(readFileSync(paths.scriptPath, "utf8")) as {
-      scenes?: { segments?: unknown[] }[];
-    };
-    let total = 0;
-    for (const scene of script.scenes ?? []) {
-      if (Array.isArray(scene.segments)) total += scene.segments.length;
-    }
-    if (!total) return undefined;
-    let done = 0;
-    for (const name of readdirSync(paths.rawDir)) {
-      if (/^[0-9a-f]{16}\.wav$/.test(name)) done++;
-    }
-    if (!done) return undefined;
-    return { done: Math.min(done, total), total };
-  } catch {
-    return undefined;
+/**
+ * Cumulative time per slug/stage across broker task attempts: finished stage events plus
+ * interrupted stages closed at their batch's finish time. Active unfinished stages are not
+ * included here because the dashboard adds their live elapsed time.
+ */
+function historicalStageMs(events: PipelineEvent[]): Map<string, Record<string, number>> {
+  const totals = new Map<string, Record<string, number>>();
+  const batchFinished = new Map<string, number>();
+  for (const ev of events) {
+    if (ev.type === "batch_finished" && ev.batchId) batchFinished.set(String(ev.batchId), ev.ts);
   }
+  const add = (slug: string, stage: string, ms: number) => {
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    const rec = totals.get(slug) ?? {};
+    rec[stage] = (rec[stage] ?? 0) + Math.round(ms);
+    totals.set(slug, rec);
+  };
+  type Open = { batchId: string; slug: string; stage: string; startedAt: number };
+  const open = new Map<string, Open>();
+  for (const ev of events) {
+    if (!ev.taskId || !ev.slug || !ev.stage) continue;
+    const batchId = String(ev.batchId ?? "");
+    const key = `${batchId}:${ev.taskId}:${ev.stage}`;
+    if (ev.type === "stage_started") {
+      const prev = open.get(key);
+      if (prev) add(prev.slug, prev.stage, ev.ts - prev.startedAt);
+      open.set(key, { batchId, slug: String(ev.slug), stage: String(ev.stage), startedAt: ev.ts });
+    } else if (ev.type === "stage_finished" || ev.type === "stage_preempted" || ev.type === "stage_paused") {
+      const prev = open.get(key);
+      const ms = typeof ev.ms === "number" && Number.isFinite(ev.ms) ? ev.ms : prev ? ev.ts - prev.startedAt : 0;
+      add(String(ev.slug), String(ev.stage), ms);
+      open.delete(key);
+    }
+  }
+  for (const [key, item] of open) {
+    const fin = batchFinished.get(item.batchId);
+    if (fin != null) {
+      add(item.slug, item.stage, fin - item.startedAt);
+      open.delete(key);
+    }
+  }
+  return totals;
 }
 
 export function currentSnapshot(): StatusSnapshot {
-  const snapshot = annotateLiveness(reduceEvents(readEvents()), isProcessAlive);
+  const events = readEvents();
+  const snapshot = annotateLiveness(reduceEvents(events), isProcessAlive);
+  const stageTotals = historicalStageMs(events);
   const history = new Map<string, Record<string, number>>();
   for (const batch of snapshot.batches) {
     for (const job of batch.jobs) {
@@ -198,7 +222,12 @@ export function currentSnapshot(): StatusSnapshot {
       }
       const prior = priorCache.get(job.slug);
       if (prior) job.priorStageMs = prior;
-      if (!voiceCache.has(job.slug)) voiceCache.set(job.slug, readVoiceCache(job.slug));
+      const totals = stageTotals.get(job.slug);
+      if (totals) job.previousStageMs = totals;
+      if (!voiceCache.has(job.slug)) {
+        const progress = readVoiceProgress(job.slug);
+        voiceCache.set(job.slug, progress && progress.done > 0 ? { done: progress.done, total: progress.total } : undefined);
+      }
       const vc = voiceCache.get(job.slug);
       if (vc) job.voiceCache = vc;
       job.videoReady = existsSync(path.join(slugPaths(job.slug).outDir, "video.mp4"));
@@ -373,8 +402,8 @@ export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: stri
       sendJson(res, result.status, result.body);
       return;
     }
-    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/retry")) {
-      const raw = urlPath.slice("/api/tasks/".length, -"/retry".length);
+    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/pause")) {
+      const raw = urlPath.slice("/api/tasks/".length, -"/pause".length);
       const id = pathId(raw);
       if (!id) {
         sendJson(res, 404, { error: "task not found" });
@@ -384,7 +413,22 @@ export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: stri
         sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
         return;
       }
-      const result = await broker.retryTask(id);
+      const result = await broker.pauseTask(id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/resume")) {
+      const raw = urlPath.slice("/api/tasks/".length, -"/resume".length);
+      const id = pathId(raw);
+      if (!id) {
+        sendJson(res, 404, { error: "task not found" });
+        return;
+      }
+      if (!broker) {
+        sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
+        return;
+      }
+      const result = await broker.resumeTask(id);
       sendJson(res, result.status, result.body);
       return;
     }

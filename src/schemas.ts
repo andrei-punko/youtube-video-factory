@@ -361,6 +361,10 @@ export const TaskRequestSchema = z
       .optional(),
     priority: z.number().int().optional(),
     submittedAt: z.string().optional(),
+    /** Broker-managed: stages still left when a paused task is resumed. */
+    resumeStages: z
+      .array(z.enum(["fetch", "generate", "validate", "voice", "timeline", "render"]))
+      .optional(),
   })
   .strict();
 export type TaskRequest = z.infer<typeof TaskRequestSchema>;

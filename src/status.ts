@@ -1,7 +1,7 @@
 import type { PipelineEvent } from "./events.js";
 
-export type StageStatus = "pending" | "running" | "done" | "failed" | "skipped";
-export type JobStatus = "queued" | "running" | "done" | "failed" | "skipped" | "cancelled" | "stale";
+export type StageStatus = "pending" | "running" | "paused" | "done" | "failed" | "skipped";
+export type JobStatus = "queued" | "running" | "paused" | "done" | "failed" | "skipped" | "cancelled" | "stale";
 
 export type PhaseProgress = {
   phase: string;
@@ -50,6 +50,8 @@ export type JobState = {
   validation?: JobValidation;
   /** Enriched by the dashboard server: earlier lifecycle step durations (ms) recovered from logs/events. */
   priorStageMs?: Record<string, number>;
+  /** Enriched by the dashboard server: cumulative ms spent per stage across earlier attempts of this slug. */
+  previousStageMs?: Record<string, number>;
   /** Enriched by the dashboard server: raw voice segments already cached in content/<slug>/audio/raw. */
   voiceCache?: { done: number; total: number };
   /** Enriched by the dashboard server: out/<slug>/video.mp4 exists. */
@@ -192,6 +194,28 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
         stage.progress = { ...last };
         if (job.startedAt === undefined) job.startedAt = ev.ts;
       }
+    } else if (ev.type === "stage_paused") {
+      const job = findJob();
+      if (!job) continue;
+      const stage = job.stages.find((s) => s.stage === String(ev.stage ?? job.currentStage ?? ""));
+      if (!stage) continue;
+      stage.status = "paused";
+      stage.finishedAt = ev.ts;
+      stage.error = undefined;
+      if (isNum(ev.ms)) stage.ms = ev.ms;
+      if (job.currentStage === stage.stage) job.currentStage = undefined;
+      if (job.status === "running" || job.status === "queued") job.status = "paused";
+    } else if (ev.type === "stage_preempted") {
+      const job = findJob();
+      if (!job) continue;
+      const stage = job.stages.find((s) => s.stage === String(ev.stage ?? job.currentStage ?? ""));
+      if (!stage) continue;
+      // Paused for a higher-progress task; keep cached progress and return the job to the queue.
+      stage.status = "pending";
+      stage.finishedAt = undefined;
+      stage.error = undefined;
+      if (job.currentStage === stage.stage) job.currentStage = undefined;
+      if (job.status === "running") job.status = "queued";
     } else if (ev.type === "stage_finished") {
       const job = findJob();
       if (!job) continue;
@@ -214,7 +238,7 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
       const job = findJob();
       if (!job) continue;
       const status = String(ev.status ?? "done");
-      if (["done", "failed", "skipped", "cancelled"].includes(status)) job.status = status as JobStatus;
+      if (["done", "failed", "skipped", "cancelled", "paused"].includes(status)) job.status = status as JobStatus;
       if (status === "cancelled") job.error = undefined;
       else if (typeof ev.error === "string" && ev.error) job.error = ev.error;
       if (typeof ev.reason === "string" && ev.reason) job.reason = ev.reason;
@@ -336,8 +360,9 @@ export function sortJobsForDisplay<T extends JobState>(jobs: T[]): T[] {
       return { group: 0, progress: -done };
     }
     if (job.status === "queued") return { group: 1, progress: 0 };
-    if (job.status === "done") return { group: 3, progress: 0 };
-    return { group: 2, progress: 0 };
+    if (job.status === "paused") return { group: 2, progress: 0 };
+    if (job.status === "done") return { group: 4, progress: 0 };
+    return { group: 3, progress: 0 };
   };
   return jobs
     .map((job, index) => ({ job, index, ...key(job) }))

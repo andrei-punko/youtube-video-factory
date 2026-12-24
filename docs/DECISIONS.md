@@ -10,7 +10,7 @@ This document records the main decisions behind the pipeline and video format an
 
 ## Pipeline runtime
 
-- **Broker-style task intake.** `cli broker` is a long-lived foreground process (no system service install) with a file-backed queue (`logs/queue/`) plus HTTP API and CLI `submit`; no Redis/RabbitMQ. `cli batch` stays as a one-shot wrapper over the same scheduler engine. Task fields are `slug` + `options: { force, generate }`; `priority` is reserved in the schema but scheduling is FIFO. The dashboard starts with the broker on the same port. On SIGINT/SIGTERM or a crash, active tasks return to `pending` (orphan child processes killed, caches reused); explicit cancel moves pending/active tasks to `cancelled`. Details: [`PIPELINE.md#broker-run`](PIPELINE.md#broker-run).
+- **Broker-style task intake.** `cli broker` is a long-lived foreground process (no system service install) with a file-backed queue (`logs/queue/`) plus HTTP API and CLI `submit`; no Redis/RabbitMQ. `cli batch` stays as a one-shot wrapper over the same scheduler engine. Task fields are `slug` + `options: { force, generate }`; `priority` is reserved in the schema, and the broker prefers pending tasks with more cached voice progress. The dashboard starts with the broker on the same port. On SIGINT/SIGTERM or a crash, active tasks return to `pending` (orphan child processes killed, caches reused); explicit pause moves a task to `paused/` until resumed; cancel stops the task, deletes all files for the slug, and archives `cancelled` with an audit record. Details: [`PIPELINE.md#broker-run`](PIPELINE.md#broker-run).
 
 ## Visuals and timing
 
