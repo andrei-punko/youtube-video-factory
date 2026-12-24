@@ -118,6 +118,8 @@ npx tsx src/cli.ts cancel <taskId>         # cancel and delete all files for the
 # HTTP: POST http://127.0.0.1:8787/api/tasks {"slug":"two-sum"}
 ```
 
+Stop the foreground broker with `Ctrl+C` (active tasks return to `pending`). Dashboard history lives in `logs/events.jsonl` and archived queue folders — to reset it, stop the broker, remove them, and restart; see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run).
+
 Voice variants, debugging commands, and details of each step are in [`docs/PIPELINE.md`](docs/PIPELINE.md) and [`docs/VOICE.md`](docs/VOICE.md).
 
 ## Documentation

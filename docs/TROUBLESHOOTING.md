@@ -66,6 +66,10 @@ Mutating commands take a lock at `content/<slug>/.lock`: a second run for the sa
 
 Run `npx tsx src/cli.ts queue` to inspect pending/active tasks and counts; `--queue-dir <dir>` must match the broker's queue if it is not the default.
 
+### Clear dashboard/queue history
+
+Deleting task files under `content/`, `out/`, or `public/` does not remove dashboard rows: the dashboard is event-sourced from `logs/events.jsonl` and archived queue files in `logs/queue/` (`done/`, `failed/`, `cancelled/`). To reset history, stop the broker first (`Ctrl+C` in the foreground; for a background process use `taskkill /PID <pid> /T /F` on Windows or `kill <pid>` on Linux), remove `logs/events.jsonl` and `logs/queue/` (or the whole `logs/` directory for a clean queue, which also drops pending/paused tasks and stage logs), then start the broker again with `npm start`. To wipe generated media/cache as well, delete `out/`, `public/`, `runner/work/`, `content/*/audio/`, `content/*/timeline.json`, and `content/*/.lock` while the broker is stopped; authored files under `content/<slug>/` (`script.json`, `Solution*.java`, `problem.json`, `statement.md`, `validation.json`) can stay. Note that `cancel` from the API/UI is destructive and also deletes `content/<slug>/`.
+
 ## YouTube
 
 - **Linux OAuth fails with `EACCES` / cannot bind port 80:** set `YOUTUBE_OAUTH_PORT=8080` in `.env` and re-run `npm run youtube-auth`; on headless machines open the printed `AUTH_URL` manually. See [`YOUTUBE.md#connection-setup-env`](YOUTUBE.md#connection-setup-env).
