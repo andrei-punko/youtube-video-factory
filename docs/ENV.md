@@ -17,7 +17,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 |---|---|---|
 | `VOICE_CONFIG` | `voice.json` | Voice config used by `voice`/`build`/`variant` when `--config` is not passed (for example `voice.local.json`); see [`VOICE.md#active-voice`](VOICE.md#active-voice) |
 | `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. May be a real file path or a bare command name on `PATH` (for example `python3`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
-| `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for mp3 conversion and `ffprobe` per segment |
+| `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for publishing WAV segments and `ffprobe` per segment |
 | `VOICE_WORKER_TIMEOUT_MS` | 90 minutes (`5400000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); on timeout the step fails instead of starting a parallel one-shot model on the same GPU |
 | `VOICE_WORKER_URL` | unset (internal) | Set by `batch` for a GPU worker; normally not set manually |
 | `GPU_WORKER_KEEP_WHISPER` | `auto` | `auto` — keep Whisper only on GPUs ≥15 GB; `always` / `never` override the persistent worker behavior |

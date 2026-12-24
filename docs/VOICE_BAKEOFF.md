@@ -46,17 +46,18 @@ Silero `manual` was chosen over `auto`. On the full `two-sum` script the two acc
 - **Edge «таргЕт» → «тАргет»:** during the bakeoff an edge-only `EDGE_STRESS_RULES` layer was added using a combining acute for all case forms of `таргет`; Silero and Qwen kept their own stress handling. After the bakeoff edge support and this rule were removed together with the engine.
 - **Edge support removed:** after the bakeoff the edge worker script, edge configs, schema support, dependency, and tests were deleted. Only this historical record and the decision notes in [`DECISIONS.md`](DECISIONS.md) and [`VOICE.md`](VOICE.md) remain.
 
-## Audio chain and follow-up TODO
+## Audio chain and follow-up
 
-Measured formats along the pipeline:
+Measured formats along the pipeline at bakeoff time:
 
 | Stage | Format | Quality |
 |---|---|---|
 | Qwen raw output | WAV PCM16, 24 kHz, mono | 384 kbps, lossless |
 | Silero raw output | WAV PCM16, 48 kHz, mono | 768 kbps, lossless |
 | edge-tts output (rejected) | MP3, 24 kHz, mono | 48 kbps, lossy |
-| `toMp3()` intermediate for Qwen/Silero | MP3, 44.1 kHz, mono | **128 kbps, lossy + resampling — current bottleneck** |
+| `toMp3()` intermediate for Qwen/Silero (removed) | MP3, 44.1 kHz, mono | 128 kbps, lossy + resampling — was the bottleneck |
+| Published segments now | WAV PCM16, 24 or 48 kHz, mono | lossless (copied from raw/clean WAV) |
 | Bakeoff track | AAC, 48 kHz, mono | 192 kbps |
 | Final YouTube master | AAC, 48 kHz, stereo | 192 kbps target, −16 LUFS, TP ≤ −1.5 dBTP |
 
-**TODO:** remove the intermediate low-bitrate conversion. `toMp3()` in `src/voice/tts.ts` currently sends raw WAV through 128 kbps / 44.1 kHz MP3 before publishing to `public/audio/`. Publish the raw WAV directly (or another format without reducing quality/bitrate), invalidate or re-encode existing MP3 caches from the preserved raw WAVs, and rebuild the approved tracks.
+**Follow-up completed:** the intermediate low-bitrate conversion was removed. `toMp3()` was deleted from `src/voice/tts.ts`; `voice` now publishes the raw/clean WAV directly into `public/audio/<slug>/<hash>.wav` and rewrites the manifest to `.wav`. Old MP3 caches are obsolete; the final AAC master remains the only lossy encoding step.

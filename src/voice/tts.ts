@@ -1,14 +1,14 @@
 import { execFile, spawnSync } from "node:child_process";
 import { request as httpRequest } from "node:http";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "../content/script.js";
 import { emitProgress } from "../events.js";
 import { applyPronunciationRules, rulesForEngine, type TtsEngine } from "./pronunciation.js";
 export type { TtsEngine } from "./pronunciation.js";
-import { sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
+import { copyFileAtomic, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
 import {
   AudioManifestSchema,
   VoiceConfigSchema,
@@ -49,7 +49,6 @@ export type VoiceConfig = {
 };
 
 const FFPROBE = "ffprobe";
-const FFMPEG = "ffmpeg";
 
 export function run(cmd: string, args: string[], opts: { cwd?: string } = {}): { status: number; stdout: string; stderr: string } {
   const res = spawnSync(cmd, args, {
@@ -160,22 +159,6 @@ export async function probeDurationMs(file: string): Promise<number> {
     return Math.round(Number(r.stdout.trim()) * 1000);
   } catch (e) {
     throw new Error(`ffprobe failed for ${file}: ${(e as Error).message}`);
-  }
-}
-
-async function toMp3(input: string, output: string): Promise<void> {
-  const tmp = `${output}.${process.pid}.${randomBytes(4).toString("hex")}.tmp.mp3`;
-  try {
-    try {
-      await execFileAsync(FFMPEG, ["-y", "-loglevel", "error", "-i", input, "-ac", "1", "-ar", "44100", "-codec:a", "libmp3lame", "-b:a", "128k", tmp]);
-    } catch (e) {
-      throw new Error(`ffmpeg failed for ${input}: ${(e as Error).message}`);
-    }
-    if (!existsSync(tmp)) throw new Error(`ffmpeg produced no output: ${output}`);
-    await rename(tmp, output);
-  } catch (e) {
-    await rm(tmp, { force: true }).catch(() => {});
-    throw e;
   }
 }
 
@@ -486,10 +469,10 @@ export async function runVoice(opts: {
   const alignPath = (hash: string) => path.join(alignDir, `${hash}.json`);
   const guardedAlignPath = (hash: string) => path.join(alignDir, `${hash}.guarded.json`);
   const sourceAlignPath = (hash: string) => (useBoundaryGuard ? guardedAlignPath(hash) : alignPath(hash));
-  const publicMp3 = (hash: string) => path.join(publicAudioDir, `${hash}.mp3`);
+  const publicWav = (hash: string) => path.join(publicAudioDir, `${hash}.wav`);
 
   const wordsById = new Map<string, WordTiming[]>();
-  const refreshMp3 = new Set<string>();
+  const refreshAudio = new Set<string>();
 
   const q = cfg.qwen ?? { model: "" };
   const sil = cfg.silero;
@@ -497,7 +480,7 @@ export async function runVoice(opts: {
   const ttsDevice = q.device ?? process.env.TTS_DEVICE ?? "cuda:0";
   const alignDevice = cfg.align?.device ?? process.env.ALIGN_DEVICE ?? ttsDevice;
   const missingRaw = items.filter((it) => !existsSync(rawPath(it.hash)));
-  for (const it of missingRaw) refreshMp3.add(it.hash);
+  for (const it of missingRaw) refreshAudio.add(it.hash);
   if (q.batchSize !== undefined && (!Number.isInteger(q.batchSize) || q.batchSize < 1)) {
     throw new Error(`qwen.batchSize must be a positive integer, got ${JSON.stringify(q.batchSize)}`);
   }
@@ -720,7 +703,7 @@ export async function runVoice(opts: {
           console.warn(`[voice:guard] regenerating ${failed.length} segment(s) with conservative sampling: ${details}`);
           for (const m of failed) {
             await Promise.all(
-              [rawPath(m.hash), cleanRawPath(m.hash), sourceAlignPath(m.hash), alignPath(m.hash), publicMp3(m.hash)].map((file) =>
+              [rawPath(m.hash), cleanRawPath(m.hash), sourceAlignPath(m.hash), alignPath(m.hash), publicWav(m.hash)].map((file) =>
                 rm(file, { force: true }),
               ),
             );
@@ -730,7 +713,7 @@ export async function runVoice(opts: {
         throw new Error(`Qwen boundary guards failed after retry: ${details}`);
       }
       emitProgress(opts.slug, "voice", { phase: "guard", done: toClean.length, total: toClean.length, unit: "segments" });
-      for (const m of toClean) refreshMp3.add(m.hash);
+      for (const m of toClean) refreshAudio.add(m.hash);
     }
   }
 
@@ -740,18 +723,18 @@ export async function runVoice(opts: {
     wordsById.set(it.hash, data.words ?? []);
   }
 
-  // Convert to public mp3 and probe durations in parallel, then build the manifest in script order.
+  // Publish raw/clean WAV segments and probe durations in parallel, then build the manifest in script order.
   const finalizeConcurrency = Math.max(1, Number(process.env.VOICE_FINALIZE_CONCURRENCY ?? 6) || 6);
   emitProgress(opts.slug, "voice", { phase: "finalize", done: 0, total: items.length, unit: "segments" });
   let finalizedCount = 0;
   const finalized = await mapPool(items, finalizeConcurrency, async (it) => {
-    const mp3 = publicMp3(it.hash);
+    const wav = publicWav(it.hash);
     const qwenRaw = useBoundaryGuard ? cleanRawPath(it.hash) : rawPath(it.hash);
-    if (!existsSync(mp3) || refreshMp3.has(it.hash)) {
-      if (existsSync(qwenRaw)) await toMp3(qwenRaw, mp3);
+    if (!existsSync(wav) || refreshAudio.has(it.hash)) {
+      if (existsSync(qwenRaw)) await copyFileAtomic(qwenRaw, wav);
       else throw new Error(`missing raw audio for segment ${it.id}`);
     }
-    const durationMs = await probeDurationMs(mp3);
+    const durationMs = await probeDurationMs(wav);
     finalizedCount++;
     if (finalizedCount === items.length || finalizedCount % 5 === 0) {
       emitProgress(opts.slug, "voice", { phase: "finalize", done: finalizedCount, total: items.length, unit: "segments" });
@@ -774,7 +757,7 @@ export async function runVoice(opts: {
       id: it.id,
       text: it.text,
       hash: it.hash,
-      file: `audio/${opts.slug}/${it.hash}.mp3`,
+      file: `audio/${opts.slug}/${it.hash}.wav`,
       durationMs,
       words,
     };

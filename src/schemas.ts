@@ -307,7 +307,7 @@ export const SegmentAudioSchema = z.object({
   text: z.string(),
   /** Cache hash of (voice config + text); maps to audio/align/<hash>.json. */
   hash: z.string().optional(),
-  file: z.string(), // relative to public dir, e.g. audio/two-sum/title-1.mp3
+  file: z.string(), // relative to public dir, e.g. public/audio/two-sum/<hash>.wav
   durationMs: z.number().positive(),
   words: z.array(WordTimingSchema).default([]),
 });

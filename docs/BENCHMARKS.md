@@ -138,7 +138,7 @@ Measurements on an RTX 3060 12 GB (Qwen clone, `Qwen3-TTS-12Hz-1.7B-Base`): 2 se
 | 4 | fp16 | 8 | 71.8 | 60.30 | 0.84 | 6.72 |
 | **8** | **fp16** | **8** | **71.3** | **39.46** | **0.55** | **9.47** |
 
-WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). These numbers measure speed only: WER does not catch stress or prosody errors, and later listening tests found that batched Qwen synthesis can shift vowel stress (e.g. «хэш-мапе» and «нулю» at `batchSize: 4` vs correct at `batchSize: 1`; `batchSize: 2` retests were inconsistent — one phrase was fine, another mis-stressed «хэш-мапа»). The main `voice.json` therefore uses `batchSize: 1` and `dtype: fp16` (~4.6 GB peak); larger batches are for drafts/experiments only. A real full `two-sum` run with `batchSize: 1` and the cloned voice (41 segments, 390.7 s of speech) took 31 min 49 s for the voice step: TTS ~30 min 22 s plus ~1 min 27 s for cleaning, Whisper alignment, and mp3 finalization; Remotion took 237.9 s and post-processing 24.2 s.
+WER with faster-whisper large-v3 on the same 8 segments: batch 2 bf16 — 0.100, batch 8 bf16 — 0.127, batch 8 fp16 — 0.099 (differences are within recognition noise; segment durations vary slightly due to sampling). These numbers measure speed only: WER does not catch stress or prosody errors, and later listening tests found that batched Qwen synthesis can shift vowel stress (e.g. «хэш-мапе» and «нулю» at `batchSize: 4` vs correct at `batchSize: 1`; `batchSize: 2` retests were inconsistent — one phrase was fine, another mis-stressed «хэш-мапа»). The main `voice.json` therefore uses `batchSize: 1` and `dtype: fp16` (~4.6 GB peak); larger batches are for drafts/experiments only. A real full `two-sum` run with `batchSize: 1` and the cloned voice (41 segments, 390.7 s of speech) took 31 min 49 s for the voice step: TTS ~30 min 22 s plus ~1 min 27 s for cleaning, Whisper alignment, and audio finalization; Remotion took 237.9 s and post-processing 24.2 s.
 
 ### RTF variance
 
@@ -169,7 +169,7 @@ The speed difference is within ~1 s per 10 segments, so there is no meaningful g
 
 ### Finalization pool
 
-43 segments from `binary-search`, mp3 conversion + `ffprobe` only:
+43 segments from `binary-search`, audio finalization (then MP3 conversion) + `ffprobe` only:
 
 | `VOICE_FINALIZE_CONCURRENCY` | 1 | 2 | 4 | 6 | 8 | 12 |
 |---|---|---|---|---|---|---|
