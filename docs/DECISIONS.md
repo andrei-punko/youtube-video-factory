@@ -16,7 +16,7 @@ This document records the main decisions behind the pipeline and video format an
 
 The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visuals-timing-and-tracing). Key decisions:
 
-- **Show changes after speech for collection mutations**, and split “check → change” steps into separate segments/states so the viewer never sees a result before it is spoken.
+- **Show changes after speech for diagram state changes** (collections, arrays, pointers, trees, grids) via `stateTiming: "after"`, and split “check → change” steps into separate segments/states so the viewer never sees a result before it is spoken.
 - **Instant state snaps.** `after`-mode transitions snap in one frame instead of crossfading full slides; `scripts/check_flicker.py` verifies this after every full render.
 - **Red focus frame.** Highlight the concrete element being discussed.
 - **Code typing and trace sync.** Typing starts slightly before narration; active code lines follow sentences, with multi-line ranges expanded into one-line intermediate frames.
