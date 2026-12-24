@@ -61,7 +61,10 @@ export const TitleScene: React.FC<{ scene: TitleSceneT; frame: number; props: Vi
               marginTop: 34,
               fontSize: titleSize,
               fontWeight: 800,
-              lineHeight: 1.05,
+              // Keep the line box taller than Inter's ascent+descent: gradient-clipped text paints
+              // only inside the box, so a tight line-height cuts the descender of "g".
+              lineHeight: 1.22,
+              paddingBottom: "0.06em",
               letterSpacing: props.title.length > 15 ? -3 : -5,
               whiteSpace: allowTitleWrap ? "normal" : "nowrap",
               fontFamily: FONT_UI,

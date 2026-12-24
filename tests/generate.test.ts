@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertModelBillingAllowed } from "../src/generate/opencode.js";
+import {
+  assertModelBillingAllowed,
+  MAX_SOLUTION_LINE_LENGTH,
+  solutionLineWidthProblems,
+} from "../src/generate/opencode.js";
+
+test("solutionLineWidthProblems flags lines over the width budget", () => {
+  const ok = "class Solution {\n    int x = 1;\n}";
+  assert.deepEqual(solutionLineWidthProblems(ok), []);
+  const long = `class Solution {\n${"x".repeat(MAX_SOLUTION_LINE_LENGTH + 1)}\n}`;
+  assert.match(solutionLineWidthProblems(long).join("\n"), /Solution\.java line 2 is 81 chars/);
+  assert.match(solutionLineWidthProblems(long, "SolutionTest.java").join("\n"), /SolutionTest\.java line 2 is 81 chars/);
+});
 
 test("assertModelBillingAllowed allows opencode-go models without opt-in", () => {
   assert.doesNotThrow(() => assertModelBillingAllowed("opencode-go/deepseek-v4.1-flash", {}));

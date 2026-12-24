@@ -10,6 +10,17 @@ import { validateJava } from "../validate/java.js";
 
 const DEFAULT_GENERATION_MODEL = "opencode-go/deepseek-v4.1-flash";
 
+/** Max source line length that fits the code windows at their base monospace size. */
+export const MAX_SOLUTION_LINE_LENGTH = 80;
+
+export function solutionLineWidthProblems(text: string, fileName = "Solution.java"): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line, i) => ({ line: i + 1, length: line.length }))
+    .filter((l) => l.length > MAX_SOLUTION_LINE_LENGTH)
+    .map((l) => `${fileName} line ${l.line} is ${l.length} chars (max ${MAX_SOLUTION_LINE_LENGTH}) — wrap it`);
+}
+
 /** Model used for content generation. Must stay on the opencode-go subscription to avoid pay-as-you-go charges. */
 export const GENERATION_MODEL = process.env.OPENCODE_MODEL ?? DEFAULT_GENERATION_MODEL;
 
@@ -87,6 +98,7 @@ export function authorPrompt(slug: string, projectRoot = process.cwd()): string 
     "",
     "Обязательные требования:",
     "- Решение в Solution.java должно быть оптимальным по времени и памяти; порядок индексов в ответе должен совпадать с ожидаемым в тестах; сложность обязательна в invariant и summary (см. RULES.md).",
+    `- Строки в Solution.java и SolutionTest.java не длиннее ${MAX_SOLUTION_LINE_LENGTH} символов (включая отступы): длинные сигнатуры, выражения и assert-ы переноси на несколько строк, чтобы код целиком помещался в окно без обрезки по ширине.`,
     "- В RED-сцене первая реплика (red1) объясняет заглушку и НЕ упоминает интерфейс/рендер («панель с кодом заглушки», «отображается автоматически» и т.п.) — панель рендерится сама.",
     "- В idea должно быть 5–7 состояний; в walkthrough — по одному состоянию на сегмент, включая начальное.",
     "",
@@ -220,6 +232,16 @@ async function checkOutputs(slug: string, projectRoot: string, contentDir: strin
     JSON.parse(await readFile(paths.scriptPath, "utf8"));
   } catch (e) {
     return { problems: [`script.json is not valid JSON: ${(e as Error).message}`] };
+  }
+  try {
+    for (const [name, file] of [
+      ["Solution.java", paths.solutionPath],
+      ["SolutionTest.java", paths.testPath],
+    ] as const) {
+      for (const p of solutionLineWidthProblems(await readFile(file, "utf8"), name)) problems.push(p);
+    }
+  } catch (e) {
+    problems.push(`Solution source is unreadable: ${(e as Error).message}`);
   }
   try {
     await loadScript(contentBase, slug);
