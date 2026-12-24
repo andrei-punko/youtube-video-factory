@@ -868,8 +868,8 @@
       var pctLabel = pct === 0 && busy > 0 ? "<1" : String(pct);
       var resource = laneResource(lane);
       var resourceLabel = resource === "gpu" ? "gpu" : "cpu";
-      // Sub-step bars follow the resource they run on: GPU green, CPU blue.
-      var color = lane.phase ? (resource === "gpu" ? "#4ade80" : "#60a5fa") : (COLORS[lane.stage] || "#94a3b8");
+      // Bars keep the stage color in both modes; resource is shown by the gpu/cpu label.
+      var color = COLORS[lane.stage] || "#94a3b8";
       var stepLabel = lane.phase ? lane.stage + " · " + phaseDisplay(lane.phase) : lane.stage;
       // Stack overlapping intervals (parallel slots/jobs) into separate vertical tracks so
       // simultaneous renders show as multiple bars inside the same lane instead of covering each other.
