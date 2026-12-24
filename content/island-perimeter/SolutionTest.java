@@ -27,6 +27,16 @@ class SolutionTest {
     }
 
     @Test
+    void singleColumn() {
+        int[][] grid = {
+            {1},
+            {1},
+            {1}
+        };
+        assertEquals(8, solution.islandPerimeter(grid));
+    }
+
+    @Test
     void square2x2() {
         assertEquals(8, solution.islandPerimeter(new int[][] {{1, 1}, {1, 1}}));
     }
@@ -42,8 +52,12 @@ class SolutionTest {
     }
 
     @Test
-    void emptyGridThrows() {
+    void invalidGridThrows() {
+        assertThrows(IllegalArgumentException.class,
+            () -> solution.islandPerimeter(null));
         assertThrows(IllegalArgumentException.class,
             () -> solution.islandPerimeter(new int[][] {}));
+        assertThrows(IllegalArgumentException.class,
+            () -> solution.islandPerimeter(new int[][] {{}}));
     }
 }

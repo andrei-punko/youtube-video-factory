@@ -6,12 +6,12 @@ class SolutionTest {
     private final Solution solution = new Solution();
 
     @Test
-    void example1_duplicate() {
+    void example1_duplicateAtEnds() {
         assertTrue(solution.containsDuplicate(new int[] {1, 2, 3, 1}));
     }
 
     @Test
-    void example2_distinct() {
+    void example2_allDistinct() {
         assertFalse(solution.containsDuplicate(new int[] {1, 2, 3, 4}));
     }
 
@@ -26,13 +26,28 @@ class SolutionTest {
     }
 
     @Test
-    void negativeValuesAndExtremes() {
-        assertTrue(solution.containsDuplicate(
-            new int[] {-1000000000, 1000000000, 0, -1000000000}));
+    void negativeDuplicate() {
+        assertTrue(solution.containsDuplicate(new int[] {-5, 3, -5, 8}));
+    }
+
+    @Test
+    void extremesDistinct() {
+        assertFalse(solution.containsDuplicate(
+            new int[] {-1000000000, 0, 1000000000}));
     }
 
     @Test
     void adjacentDuplicates() {
-        assertTrue(solution.containsDuplicate(new int[] {5, 5}));
+        assertTrue(solution.containsDuplicate(new int[] {7, 7}));
+    }
+
+    @Test
+    void duplicateAtLargeArrayEnd() {
+        int[] nums = new int[100_000];
+        for (int i = 0; i < nums.length - 1; i++) {
+            nums[i] = i;
+        }
+        nums[nums.length - 1] = 0;
+        assertTrue(solution.containsDuplicate(nums));
     }
 }

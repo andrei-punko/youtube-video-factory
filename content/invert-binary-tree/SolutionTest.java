@@ -9,34 +9,6 @@ class SolutionTest {
 
     private final Solution solution = new Solution();
 
-    private static TreeNode build(Integer... values) {
-        if (values.length == 0 || values[0] == null) {
-            return null;
-        }
-        TreeNode root = new TreeNode(values[0]);
-        Queue<TreeNode> queue = new LinkedList<>();
-        queue.add(root);
-        int i = 1;
-        while (i < values.length && !queue.isEmpty()) {
-            TreeNode cur = queue.poll();
-            if (i < values.length) {
-                Integer left = values[i++];
-                if (left != null) {
-                    cur.left = new TreeNode(left);
-                    queue.add(cur.left);
-                }
-            }
-            if (i < values.length) {
-                Integer right = values[i++];
-                if (right != null) {
-                    cur.right = new TreeNode(right);
-                    queue.add(cur.right);
-                }
-            }
-        }
-        return root;
-    }
-
     private static Integer[] toArray(TreeNode root) {
         List<Integer> out = new ArrayList<>();
         if (root == null) {
@@ -62,13 +34,19 @@ class SolutionTest {
 
     @Test
     void example1_fullTree() {
-        TreeNode result = solution.invertTree(build(4, 2, 7, 1, 3, 6, 9));
+        TreeNode root = new TreeNode(4,
+            new TreeNode(2, new TreeNode(1, null, null), new TreeNode(3, null, null)),
+            new TreeNode(7, new TreeNode(6, null, null), new TreeNode(9, null, null)));
+        TreeNode result = solution.invertTree(root);
         assertArrayEquals(new Integer[] {4, 7, 2, 9, 6, 3, 1}, toArray(result));
     }
 
     @Test
     void example2_threeNodes() {
-        TreeNode result = solution.invertTree(build(2, 1, 3));
+        TreeNode root = new TreeNode(2,
+            new TreeNode(1, null, null),
+            new TreeNode(3, null, null));
+        TreeNode result = solution.invertTree(root);
         assertArrayEquals(new Integer[] {2, 3, 1}, toArray(result));
     }
 
@@ -79,19 +57,25 @@ class SolutionTest {
 
     @Test
     void singleNode_staysTheSame() {
-        TreeNode result = solution.invertTree(build(42));
+        TreeNode result = solution.invertTree(new TreeNode(42, null, null));
         assertArrayEquals(new Integer[] {42}, toArray(result));
     }
 
     @Test
     void asymmetricTreeWithMissingChildren() {
-        TreeNode result = solution.invertTree(build(1, 2, 3, null, 4));
+        TreeNode root = new TreeNode(1,
+            new TreeNode(2, null, new TreeNode(4, null, null)),
+            new TreeNode(3, null, null));
+        TreeNode result = solution.invertTree(root);
         assertArrayEquals(new Integer[] {1, 3, 2, null, null, 4}, toArray(result));
     }
 
     @Test
     void skewedLeftChain_negativeAndDuplicateValues() {
-        TreeNode result = solution.invertTree(build(-1, -2, null, -2));
+        TreeNode root = new TreeNode(-1,
+            new TreeNode(-2, new TreeNode(-2, null, null), null),
+            null);
+        TreeNode result = solution.invertTree(root);
         assertArrayEquals(new Integer[] {-1, null, -2, null, -2}, toArray(result));
     }
 }
