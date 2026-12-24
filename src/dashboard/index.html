@@ -840,23 +840,52 @@
       // Sub-step bars follow the resource they run on: GPU green, CPU blue.
       var color = lane.phase ? (resource === "gpu" ? "#4ade80" : "#60a5fa") : (COLORS[lane.stage] || "#94a3b8");
       var stepLabel = lane.phase ? lane.stage + " · " + phaseDisplay(lane.phase) : lane.stage;
-      // Overlapping intervals (parallel slots) must not paint labels on top of each other.
-      var lastLabelEnd = -Infinity;
+      // Stack overlapping intervals (parallel slots/jobs) into separate vertical tracks so
+      // simultaneous renders show as multiple bars inside the same lane instead of covering each other.
+      var trackEnds = [];
+      intervals.forEach(function (it) {
+        var assigned = false;
+        for (var ti = 0; ti < trackEnds.length; ti++) {
+          if (trackEnds[ti] <= it.start) {
+            it.track = ti;
+            trackEnds[ti] = Math.max(trackEnds[ti], it.end);
+            assigned = true;
+            break;
+          }
+        }
+        if (!assigned) {
+          it.track = trackEnds.length;
+          trackEnds.push(it.end);
+        }
+      });
+      var tracks = Math.max(1, trackEnds.length);
+      var rowH = lane.sub ? 40 : 48;
+      var padTop = tracks > 1 ? 4 : (lane.sub ? 7 : 10);
+      var padBottom = tracks > 1 ? 4 : (lane.sub ? 7 : 12);
+      var trackGap = tracks > 1 ? 2 : 0;
+      var trackH = tracks === 1
+        ? 26
+        : Math.max(4, (rowH - padTop - padBottom - trackGap * (tracks - 1)) / tracks);
+      var lastLabelEnd = [];
       var blocks = intervals.map(function (it) {
         var segStart = Math.max(it.start, t0);
         var segEnd = Math.min(it.end, tEnd);
         var left = timeToPct(segStart);
         var actualWidth = timeToPct(segEnd) - left;
         var title = it.job.slug + " · " + stepLabel + " · " + dur(it.end - it.start);
+        var tr = it.track || 0;
+        var top = padTop + tr * (trackH + trackGap);
         // Sub-second steps (timeline, guard, ...) are drawn as thin markers so they stay visible
-        // without implying a long duration on the exponential time axis.
+        // without implying a long duration on the time axis.
         if (actualWidth < 0.35) {
-          return '<div class="ub-tick" style="left:' + left.toFixed(3) + '%;background:' + color + '" title="' + esc(title) + '"></div>';
+          return '<div class="ub-tick" style="left:' + left.toFixed(3) + '%;top:' + top.toFixed(2) + 'px;height:' + Math.max(3, trackH).toFixed(2) + 'px;background:' + color + '" title="' + esc(title) + '"></div>';
         }
         var blockEnd = Math.min(it.end, tEnd);
-        var label = actualWidth > 4 && it.start >= lastLabelEnd ? it.job.slug : "";
-        if (label) lastLabelEnd = blockEnd;
-        return '<div class="ub' + (it.running ? " running" : "") + '" style="left:' + left.toFixed(3) + '%;width:' + actualWidth.toFixed(3) + '%;--c:' + color + '" title="' + esc(title) + '">' + esc(label) + "</div>";
+        var prevEnd = lastLabelEnd[tr] != null ? lastLabelEnd[tr] : -Infinity;
+        var label = trackH >= 14 && actualWidth > 4 && it.start >= prevEnd ? it.job.slug : "";
+        if (label) lastLabelEnd[tr] = blockEnd;
+        var style = 'left:' + left.toFixed(3) + '%;width:' + actualWidth.toFixed(3) + '%;top:' + top.toFixed(2) + 'px;height:' + trackH.toFixed(2) + 'px;line-height:' + Math.max(8, trackH - 2).toFixed(2) + 'px;--c:' + color;
+        return '<div class="ub' + (it.running ? " running" : "") + '" style="' + style + '" title="' + esc(title) + '">' + esc(label) + "</div>";
       }).join("");
       var nowPct = Math.min(100, timeToPct(Math.min(now, tEnd)));
       var occ = runningNow.length ? runningNow.join("; ") : "";

@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { startDashboard } from "../dashboard/server.js";
 import { emitEvent } from "../events.js";
 import { isProcessAlive } from "../paths.js";
-import { PipelineScheduler, killPidTree, planStages, type SchedulerJob, type StageRunner } from "../scheduler.js";
+import { PipelineScheduler, killPidTree, planStages, resolveRenderConcurrency, type SchedulerJob, type StageRunner } from "../scheduler.js";
 import { readVoiceProgress } from "../voice/progress.js";
 import { deleteSlugFiles } from "./cleanup.js";
 import {
@@ -42,6 +42,7 @@ export type BrokerOptions = {
   host?: string;
   gpus?: string[] | null;
   render?: number;
+  renderConcurrency?: number;
   pollMs?: number;
   stageRunner?: StageRunner;
   dashboard?: boolean;
@@ -116,6 +117,7 @@ export class TaskBroker {
   private readonly port: number;
   private readonly host: string;
   private readonly render: number;
+  private readonly renderConcurrency: number;
   private readonly stageRunner?: StageRunner;
   private readonly dashboardEnabled: boolean;
   private scheduler!: PipelineScheduler;
@@ -138,6 +140,7 @@ export class TaskBroker {
     this.port = opts.port ?? 8787;
     this.host = opts.host ?? "127.0.0.1";
     this.render = opts.render ?? 1;
+    this.renderConcurrency = resolveRenderConcurrency(this.render, opts.renderConcurrency);
     this.stageRunner = opts.stageRunner;
     this.dashboardEnabled = opts.dashboard !== false;
   }
@@ -155,6 +158,7 @@ export class TaskBroker {
       batchId: this.batchId,
       gpus: this.opts.gpus ?? null,
       render: this.render,
+      renderConcurrency: this.renderConcurrency,
       ...(this.stageRunner ? { stageRunner: this.stageRunner } : {}),
       onStageStarted: (job, stage, pid) => this.onStageStarted(job, stage, pid),
       onJobTerminal: (job) => this.handleTerminal(job),
@@ -173,6 +177,7 @@ export class TaskBroker {
           broker: true,
           gpus: this.opts.gpus ?? null,
           render: this.render,
+          renderConcurrency: this.renderConcurrency,
           queueDir: this.root,
         },
         slugs: [],
@@ -682,6 +687,7 @@ function usageBroker(): string {
     "  --port <port>        dashboard/API port (default 8787; 0 = random)",
     "  --gpus <list>        GPU devices for voice slots, e.g. 0,1",
     "  --render <n>         parallel render stages, default 1",
+    "  --render-concurrency <n>  Remotion concurrency per render (default auto: CPU count / render slots, cap 8)",
     "  --queue-dir <dir>    queue directory (default logs/queue or PIPELINE_QUEUE_DIR)",
   ].join("\n");
 }
@@ -701,6 +707,7 @@ export async function runBroker(argv: string[]): Promise<number> {
         port: { type: "string" },
         gpus: { type: "string" },
         render: { type: "string" },
+        "render-concurrency": { type: "string" },
         "queue-dir": { type: "string" },
         help: { type: "boolean", short: "h" },
       },
@@ -719,11 +726,15 @@ export async function runBroker(argv: string[]): Promise<number> {
   }
   let port = 8787;
   let render = 1;
+  let renderConcurrency: number | undefined;
   let gpus: string[] | null = null;
   try {
     if (v.port !== undefined) port = parseBrokerInt(String(v.port), "--port", 0);
     if (port > 65535) throw new Error("--port must be <= 65535");
     if (v.render !== undefined) render = parseBrokerInt(String(v.render), "--render", 1);
+    if (v["render-concurrency"] !== undefined) {
+      renderConcurrency = parseBrokerInt(String(v["render-concurrency"]), "--render-concurrency", 1);
+    }
     if (v.gpus !== undefined) {
       gpus = String(v.gpus)
         .split(",")
@@ -737,10 +748,13 @@ export async function runBroker(argv: string[]): Promise<number> {
     return 1;
   }
   const root = v["queue-dir"] ? path.resolve(String(v["queue-dir"])) : queueDir();
-  const broker = new TaskBroker({ root, port, gpus, render });
+  const effectiveRenderConcurrency = resolveRenderConcurrency(render, renderConcurrency);
+  const broker = new TaskBroker({ root, port, gpus, render, renderConcurrency: effectiveRenderConcurrency });
   try {
     const started = await broker.start();
-    console.log(`[broker] dashboard/API: ${started.url ?? "(disabled)"} · queue: ${broker.root} · pid ${process.pid}`);
+    console.log(
+      `[broker] dashboard/API: ${started.url ?? "(disabled)"} · queue: ${broker.root} · pid ${process.pid} · render ${render}×${effectiveRenderConcurrency}`,
+    );
     console.log(`[broker] submit: cli submit <slug>; stop: Ctrl+C`);
   } catch (e) {
     console.error(`[broker] failed to start: ${(e as Error).message}`);

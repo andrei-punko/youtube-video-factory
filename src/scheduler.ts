@@ -69,11 +69,36 @@ export type SchedulerOptions = {
   batchId: string;
   gpus?: string[] | null;
   render: number;
+  renderConcurrency?: number;
   failFast?: boolean;
   stageRunner?: StageRunner;
   onStageStarted?: (job: SchedulerJob, stage: BatchStage, pid?: number) => void;
   onJobTerminal?: (job: SchedulerJob) => void | Promise<void>;
 };
+
+/**
+ * Remotion frame-render concurrency for one render slot. Keeps total frame workers below the
+ * CPU budget (leaving one core for ffmpeg/post-processing and the broker) and caps at the
+ * historical default of 8 per render.
+ */
+export function defaultRenderConcurrency(renderSlots: number, cpuCount = os.cpus().length): number {
+  const slots = Math.max(1, Math.floor(renderSlots));
+  const budget = Math.max(0, Math.max(1, Math.floor(cpuCount)) - 1);
+  return Math.min(8, Math.max(1, Math.floor(budget / slots)));
+}
+
+/** Precedence: explicit broker option > RENDER_CONCURRENCY env > CPU-derived default. */
+export function resolveRenderConcurrency(
+  renderSlots: number,
+  explicit?: number,
+  envValue = process.env.RENDER_CONCURRENCY,
+  cpuCount = os.cpus().length,
+): number {
+  if (explicit !== undefined && Number.isInteger(explicit) && explicit >= 1) return explicit;
+  const env = Number(envValue);
+  if (envValue !== undefined && envValue !== "" && Number.isInteger(env) && env >= 1) return env;
+  return defaultRenderConcurrency(renderSlots, cpuCount);
+}
 
 /** Devices visible to the batch: inherited CUDA_VISIBLE_DEVICES, explicit list, or all NVIDIA GPUs. */
 export function detectGpuDevices(explicit: string[] | null | undefined): string[] {
@@ -203,6 +228,7 @@ export class PipelineScheduler {
   private readonly gpuDevices: string[];
   private readonly freeDevices: string[];
   private readonly laneCapacity: Record<Lane, number>;
+  private readonly renderConcurrency: number;
   private readonly activeByLane: Record<Lane, number> = { content: 0, gpu: 0, timeline: 0, render: 0 };
   private readonly running = new Set<Promise<void>>();
   private readonly terminalHooks = new Set<Promise<unknown>>();
@@ -228,10 +254,15 @@ export class PipelineScheduler {
       timeline: Math.max(1, Math.min(2, os.cpus().length)),
       render: Math.max(1, opts.render),
     };
+    this.renderConcurrency = resolveRenderConcurrency(this.laneCapacity.render, opts.renderConcurrency);
   }
 
   get gpus(): string[] {
     return [...this.gpuDevices];
+  }
+
+  get renderConcurrencyValue(): number {
+    return this.renderConcurrency;
   }
 
   get hasRunningWork(): boolean {
@@ -478,6 +509,9 @@ export class PipelineScheduler {
             const worker = await this.ensureGpuWorker(device);
             if (worker) env.VOICE_WORKER_URL = worker.url;
           }
+        }
+        if (stage === "render") {
+          env.RENDER_CONCURRENCY = String(this.renderConcurrency);
         }
         const startedAt = new Date().toISOString().slice(11, 19);
         const laneLabel = stage === "voice" ? `gpu ${device ?? "default"}` : STAGE_LANE[stage];

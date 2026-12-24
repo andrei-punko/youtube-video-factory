@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, renameSync, statSync, writeSync } from "node:fs";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "./content/script.js";
@@ -46,6 +46,14 @@ Commands:
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
 const DEFAULT_RENDER_CONCURRENCY = "8";
+
+/** Remotion concurrency for one render: explicit --concurrency > RENDER_CONCURRENCY env > default 8. */
+function resolveRenderConcurrencyArg(explicit?: string): string {
+  if (explicit && explicit.trim()) return explicit.trim();
+  const env = process.env.RENDER_CONCURRENCY?.trim();
+  if (env && /^[1-9]\d*$/.test(env)) return env;
+  return DEFAULT_RENDER_CONCURRENCY;
+}
 const CLI_OPTIONS = {
   config: { type: "string" },
   manifest: { type: "string" },
@@ -75,10 +83,24 @@ function logTimings(slug: string, parts: Record<string, number | undefined>): vo
   console.log(`[timings] ${slug}: ${text}`);
 }
 
+/** Synchronous log write so final failure diagnostics survive an immediate process.exit(1). */
+function logSync(msg: string, fd: 1 | 2 = 1): void {
+  try {
+    writeSync(fd, msg.endsWith("\n") ? msg : `${msg}\n`);
+  } catch {
+    // logging must never mask the original error
+  }
+}
+
 function runRemotion(args: string[], title: string): void {
   console.log(`$ node ${REMOTION_CLI} ${args.join(" ")}`);
+  const started = Date.now();
   const res = spawnSync(process.execPath, [REMOTION_CLI, ...args], { stdio: "inherit" });
-  if (res.status !== 0) throw new Error(`${title} failed with exit code ${res.status}`);
+  const ms = Date.now() - started;
+  const detail = `exit=${res.status ?? "null"} signal=${res.signal ?? "none"} elapsed=${(ms / 1000).toFixed(1)}s${res.error ? ` error=${res.error.message}` : ""}`;
+  logSync(`[remotion] ${title}: ${detail}`, res.status === 0 ? 1 : 2);
+  if (res.error) throw new Error(`${title} failed to start: ${res.error.message}`);
+  if (res.status !== 0) throw new Error(`${title} failed: ${detail}`);
 }
 
 function spawnAsync(cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
@@ -115,7 +137,9 @@ async function withRenderPublic<T>(slug: string, outDir: string, fn: (publicDir:
   try {
     return await fn(staging);
   } finally {
-    await rm(staging, { recursive: true, force: true }).catch(() => {});
+    await rm(staging, { recursive: true, force: true }).catch((err) => {
+      logSync(`[render] ${slug}: failed to remove staging ${staging}: ${(err as Error).message}`, 2);
+    });
   }
 }
 
@@ -156,7 +180,7 @@ function renderVideoFile(opts: { propsPath: string; output: string; concurrency?
     "TddVideo",
     opts.output,
     `--props=${opts.propsPath}`,
-    `--concurrency=${opts.concurrency ?? DEFAULT_RENDER_CONCURRENCY}`,
+    `--concurrency=${resolveRenderConcurrencyArg(opts.concurrency)}`,
     "--codec=h264",
     "--crf=18",
     "--overwrite",
@@ -288,9 +312,15 @@ async function renderFullVideo(opts: {
 }): Promise<{ remotionMs: number; post: Awaited<ReturnType<typeof runPostRender>> }> {
   const partial = partialVideoPath(opts.outDir);
   return await withRenderPublic(opts.slug, opts.outDir, async (publicDir) => {
+    const started = Date.now();
     let committed = false;
+    let partialStarted = false;
     try {
       emitProgress(opts.slug, "render", { phase: "remotion", detail: "Remotion render" });
+      logSync(
+        `[render] ${opts.slug}: start pid=${process.pid} props=${opts.propsPath} output=${opts.output} partial=${partial} publicDir=${publicDir ?? "default"} concurrency=${resolveRenderConcurrencyArg(opts.concurrency)} rss=${Math.round(process.memoryUsage().rss / 1048576)}MB`,
+      );
+      partialStarted = true;
       const renderTiming = renderVideoFile({
         propsPath: opts.propsPath,
         output: partial,
@@ -315,7 +345,17 @@ async function renderFullVideo(opts: {
       });
       renameSync(partial, opts.output);
       committed = true;
+      logSync(
+        `[render] ${opts.slug}: done in ${((Date.now() - started) / 1000).toFixed(1)}s remotion=${(renderTiming.remotionMs / 1000).toFixed(1)}s post=${(post.postMs / 1000).toFixed(1)}s`,
+      );
       return { remotionMs: renderTiming.remotionMs, post };
+    } catch (e) {
+      const partialState = partialStarted && existsSync(partial)
+        ? `${partial} (${statSync(partial).size} bytes)`
+        : `${partial} (missing)`;
+      const err = e instanceof Error ? e : new Error(String(e));
+      logSync(`[render] ${opts.slug}: FAILED after ${((Date.now() - started) / 1000).toFixed(1)}s; partial=${partialState}; rss=${Math.round(process.memoryUsage().rss / 1048576)}MB`, 2);
+      throw err;
     } finally {
       if (!committed) await rm(partial, { force: true }).catch(() => {});
     }
@@ -651,6 +691,11 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e);
+  const err = e instanceof Error ? e : new Error(String(e));
+  const mem = process.memoryUsage();
+  logSync(
+    `[fatal] ${new Date().toISOString()} pid=${process.pid} argv=${JSON.stringify(process.argv.slice(2))} rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB\n${err.stack ?? err.message}`,
+    2,
+  );
   process.exit(1);
 });
