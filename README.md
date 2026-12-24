@@ -111,12 +111,15 @@ Persistent broker + dashboard/API for new tasks without restarting (see [`docs/P
 npm start                                  # root launcher: broker --port 8787 --render 3 (concurrency auto)
 npx tsx src/cli.ts broker --port 8787      # direct broker start (default render 1, concurrency auto)
 npx tsx src/cli.ts submit two-sum          # enqueue a task (--force, --generate)
+npx tsx src/cli.ts submit valid-parentheses --generate --force  # new task from LeetCode slug: fetch+generate+validate+voice+timeline+render
 npx tsx src/cli.ts queue                   # queue counts and pending/active/paused tasks
 npx tsx src/cli.ts pause <taskId>          # pause a pending/active/queued task
 npx tsx src/cli.ts resume <taskId>         # resume a paused task from cached progress
 npx tsx src/cli.ts cancel <taskId>         # cancel and delete all files for the slug (audit kept)
 # HTTP: POST http://127.0.0.1:8787/api/tasks {"slug":"two-sum"}
 ```
+
+`<slug>` is a LeetCode title slug (e.g. `valid-parentheses`); pass `--generate` for a new task without `content/<slug>/script.json`, and `--force` to rebuild an existing output. `submit` writes to `logs/queue/pending/` and works with the broker running or stopped.
 
 Stop the foreground broker with `Ctrl+C` (active tasks return to `pending`). Dashboard history lives in `logs/events.jsonl` and archived queue folders — to reset it, stop the broker, remove them, and restart; see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run).
 

@@ -99,14 +99,15 @@ Rules: if `out/<slug>/video.mp4` already exists, the slug is skipped (use `--for
 ```bash
 npm start                                  # root launcher: broker --port 8787 --render 3 (auto concurrency)
 npx tsx src/cli.ts broker --port 8787 --render 1
-npx tsx src/cli.ts submit two-sum
-npx tsx src/cli.ts submit new-task --generate --force
+npx tsx src/cli.ts submit valid-parentheses --generate --force
+npx tsx src/cli.ts submit two-sum --force
 npx tsx src/cli.ts queue
 npx tsx src/cli.ts pause <taskId>
 npx tsx src/cli.ts resume <taskId>
 npx tsx src/cli.ts cancel <taskId>
 ```
 
+- **Submit a task:** `<slug>` is a **LeetCode title slug** (for example `two-sum`, `valid-parentheses`). For a new task with no `content/<slug>/script.json`, pass `--generate`: the broker runs `fetch → generate → validate → voice → timeline → render` (starting with `fetch` when `problem.json` is absent). Without `--generate`, a task missing `script.json` is archived as skipped; with `--force`, an existing `out/<slug>/video.mp4` is rebuilt. `submit` writes directly to the file queue (`logs/queue/pending/<taskId>.json`), so it works while the broker is running (picked up on the next tick) or before it starts; the HTTP equivalent is `POST /api/tasks` with `{"slug":"valid-parentheses","options":{"force":true,"generate":true}}`.
 - **Dashboard/API** starts together with the broker on `127.0.0.1:8787` (`--port`, `0` picks a random port): `GET /` swimlane, `GET /api/status`, `GET /api/queue`, `POST /api/tasks`, `GET /api/tasks/<id>`, `POST /api/tasks/<id>/pause`, `POST /api/tasks/<id>/resume`, `POST /api/tasks/<id>/cancel`, `GET /health`. `cli dashboard` remains a read-only viewer and returns `503` for task mutations.
 - **Start and stop:** start in the foreground with `npm start` (or a direct `broker` command above) and stop gracefully with `Ctrl+C` (`SIGINT`/`SIGTERM`): scheduling stops, active stage trees are killed, active tasks return to `pending/`, and the persistent GPU worker exits, freeing VRAM. For a background broker on Windows, find its PID in the startup line/dashboard (`[broker] ... pid <pid>`) and run `taskkill /PID <pid> /T /F`; on Linux send `SIGTERM`/`SIGKILL` to that PID.
 - **Clear history:** dashboard rows come from `logs/events.jsonl`; task counts/archives come from `logs/queue/{done,failed,cancelled}` and stage logs from `logs/<slug>`. Stop the broker first, then either remove `logs/events.jsonl` plus the archived queue dirs (`rm -rf logs/queue/done logs/queue/failed logs/queue/cancelled`; PowerShell: `Remove-Item -Recurse -Force ...`) to keep caches/outputs, or remove all of `logs/` to also drop pending/paused tasks and stage logs. Changing/deleting files under `content/`, `out/`, `public/` alone does **not** remove dashboard rows. For a completely clean content/cache rebuild, stop the broker and remove `logs/`, `out/`, `public/`, `runner/work/`, `content/*/audio/`, `content/*/timeline.json`, and `content/*/.lock` (keep authored `content/<slug>/{script.json,Solution*.java,problem.json,statement.md,validation.json}`); destructive `cancel` is separate and also deletes `content/<slug>/`.
