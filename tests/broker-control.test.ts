@@ -157,6 +157,89 @@ test("cancel stops the task, deletes all slug files, then archives cancelled wit
   }
 });
 
+test("delete failed task removes slug files, queue archives, and dashboard history", async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "yvf-delete-"));
+  const prevCwd = process.cwd();
+  const prevEvents = process.env.PIPELINE_EVENTS_FILE;
+  try {
+    process.chdir(root);
+    process.env.PIPELINE_EVENTS_FILE = path.join(root, "events.jsonl");
+    const rels = seedSlug(root, "delete-task");
+    const queueRoot = path.join(root, "queue");
+    mkdirSync(path.join(queueRoot, "done"), { recursive: true });
+    const oldDone = path.join(queueRoot, "done", "t-old-done.json");
+    writeFileSync(
+      oldDone,
+      JSON.stringify({
+        id: "t-old-done",
+        slug: "delete-task",
+        options: { force: true, generate: false },
+        priority: 0,
+        submittedAt: "2026-01-01T00:00:00.000Z",
+        result: { status: "done", finishedAt: "2026-01-01T00:00:01.000Z" },
+      }),
+      "utf8",
+    );
+    const runner: StageRunner = async (ctx) => {
+      ctx.onStarted();
+      return { ok: false, error: "boom" };
+    };
+    const broker = new TaskBroker({ root: queueRoot, port: 0, gpus: ["0"], pollMs: 20, stageRunner: runner });
+    try {
+      const { url } = await broker.start();
+      assert.ok(url);
+      const base = url!;
+      const submitted = await fetch(`${base}api/tasks`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug: "delete-task", options: { force: true } }),
+      });
+      assert.equal(submitted.status, 202);
+      const task = (await submitted.json()) as { taskId: string };
+      await waitUntil(async () => {
+        const st = (await fetch(`${base}api/tasks/${task.taskId}`).then((r) => r.json())) as { state: string };
+        return st.state === "failed";
+      }, "task failed");
+      for (const rel of rels) assert.equal(existsSync(path.join(root, rel)), true, `${rel} should exist before delete`);
+      const before = (await fetch(`${base}api/status`).then((r) => r.json())) as {
+        batches: { jobs: { taskId?: string; slug: string; status: string }[] }[];
+      };
+      assert.ok(before.batches.flatMap((b) => b.jobs).some((j) => j.taskId === task.taskId && j.status === "failed"));
+
+      const deleted = await fetch(`${base}api/tasks/${task.taskId}/delete`, { method: "POST" });
+      assert.equal(deleted.status, 200);
+      const body = (await deleted.json()) as { deleted: boolean; slug: string; removedTaskIds: string[] };
+      assert.equal(body.deleted, true);
+      assert.equal(body.slug, "delete-task");
+      assert.ok(body.removedTaskIds.includes(task.taskId));
+      assert.ok(body.removedTaskIds.includes("t-old-done"));
+      for (const rel of rels) assert.equal(existsSync(path.join(root, rel)), false, `${rel} should be deleted`);
+      assert.equal(existsSync(path.join(queueRoot, "failed", `${task.taskId}.json`)), false);
+      assert.equal(existsSync(oldDone), false);
+
+      const after = (await fetch(`${base}api/status`).then((r) => r.json())) as {
+        batches: { jobs: { slug: string }[] }[];
+      };
+      assert.equal(after.batches.flatMap((b) => b.jobs).some((j) => j.slug === "delete-task"), false);
+      const queue = (await fetch(`${base}api/queue`).then((r) => r.json())) as {
+        counts: { failed: number; done: number };
+      };
+      assert.equal(queue.counts.failed, 0);
+      assert.equal(queue.counts.done, 0);
+
+      const again = await fetch(`${base}api/tasks/${task.taskId}/delete`, { method: "POST" });
+      assert.equal(again.status, 404);
+    } finally {
+      await broker.stop();
+    }
+  } finally {
+    process.chdir(prevCwd);
+    if (prevEvents === undefined) delete process.env.PIPELINE_EVENTS_FILE;
+    else process.env.PIPELINE_EVENTS_FILE = prevEvents;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("resume after pause during render skips already completed stages", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "yvf-resume-render-"));
   const prevCwd = process.cwd();

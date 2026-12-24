@@ -126,6 +126,33 @@ test("reduceEvents separates sequential broker tasks with the same slug by taskI
   assert.equal(jobs[1]!.stages[0]!.progress?.done, 1);
 });
 
+test("reduceEvents hides deleted slug tasks and keeps later retries", () => {
+  const events: PipelineEvent[] = [
+    ev(1, "batch_started", { batchId: "b1", pid: 10 }),
+    ev(2, "job_planned", { batchId: "b1", slug: "x", taskId: "t1", stages: ["voice"] }),
+    ev(3, "stage_started", { batchId: "b1", slug: "x", taskId: "t1", stage: "voice", pid: 11 }),
+    ev(4, "stage_finished", { batchId: "b1", slug: "x", taskId: "t1", stage: "voice", ok: false, error: "boom" }),
+    ev(5, "job_done", { batchId: "b1", slug: "x", taskId: "t1", status: "failed" }),
+    ev(6, "batch_finished", { batchId: "b1", interrupted: false }),
+    ev(7, "task_deleted", { batchId: "b1", slug: "x", taskId: "t1" }),
+  ];
+  const deleted = reduceEvents(events);
+  assert.equal(deleted.batches.length, 0);
+  assert.equal(deleted.batch, null);
+
+  const retried = reduceEvents([
+    ...events,
+    ev(8, "batch_started", { batchId: "b2", pid: 20 }),
+    ev(9, "job_planned", { batchId: "b2", slug: "x", taskId: "t2", stages: ["voice"] }),
+  ]);
+  assert.equal(retried.batches.length, 1);
+  assert.equal(retried.batch!.batchId, "b2");
+  assert.deepEqual(
+    retried.batch!.jobs.map((j) => ({ taskId: j.taskId, status: j.status })),
+    [{ taskId: "t2", status: "queued" }],
+  );
+});
+
 test("sortJobsForDisplay puts active progress first, queued next, terminal and done last", () => {
   const mk = (slug: string, status: JobState["status"], done = 0): JobState => ({
     slug,

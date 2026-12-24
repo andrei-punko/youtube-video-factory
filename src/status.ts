@@ -118,6 +118,27 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
       latestBatchId = batchId;
       continue;
     }
+    if (ev.type === "task_deleted") {
+      // Destructive delete tombstones the slug: hide all jobs for it recorded so far. Later
+      // job_planned events (a fresh submit for the same slug) appear normally.
+      const deletedSlug = typeof ev.slug === "string" ? ev.slug : undefined;
+      const deletedTaskId = typeof ev.taskId === "string" ? ev.taskId : undefined;
+      if (!deletedSlug && !deletedTaskId) continue;
+      for (const [batchId, entry] of [...batches.entries()]) {
+        const jobs = entry.state.jobs;
+        if (!jobs.length) continue;
+        const kept = jobs.filter((job) => {
+          if (deletedSlug && job.slug === deletedSlug) return false;
+          if (deletedTaskId && job.taskId === deletedTaskId) return false;
+          return true;
+        });
+        if (kept.length !== jobs.length) {
+          entry.state.jobs = kept;
+          if (!kept.length && !entry.state.active) batches.delete(batchId);
+        }
+      }
+      continue;
+    }
     if (!ev.batchId) continue;
     const entry = batches.get(ev.batchId);
     if (!entry) continue;

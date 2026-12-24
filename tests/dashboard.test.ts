@@ -76,6 +76,9 @@ test("broker HTTP API and dashboard are served together; tasks can be submitted,
 
     const cancelDone = await fetch(`${base}api/tasks/${task.taskId}/cancel`, { method: "POST" });
     assert.equal(cancelDone.status, 409);
+    const deleteDone = await fetch(`${base}api/tasks/${task.taskId}/delete`, { method: "POST" });
+    assert.equal(deleteDone.status, 409);
+    assert.match(JSON.stringify(await deleteDone.json()), /only failed tasks can be deleted/i);
 
     const pausedDone = await fetch(`${base}api/tasks/${task.taskId}/pause`, { method: "POST" });
     assert.equal(pausedDone.status, 409);
@@ -113,6 +116,8 @@ test("standalone dashboard remains read-only for task mutations", async () => {
       body: JSON.stringify({ slug: "two-sum" }),
     });
     assert.equal(post.status, 503);
+    const del = await fetch(`${started.url}api/tasks/t-x/delete`, { method: "POST" });
+    assert.equal(del.status, 503);
   } finally {
     await new Promise<void>((resolve) => started.server.close(() => resolve()));
   }

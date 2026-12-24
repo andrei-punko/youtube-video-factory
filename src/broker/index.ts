@@ -4,9 +4,10 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { startDashboard } from "../dashboard/server.js";
-import { emitEvent } from "../events.js";
+import { emitEvent, readEvents } from "../events.js";
 import { isProcessAlive } from "../paths.js";
 import { PipelineScheduler, killPidTree, planStages, resolveRenderConcurrency, type SchedulerJob, type StageRunner } from "../scheduler.js";
+import { reduceEvents, type JobState } from "../status.js";
 import { readVoiceProgress } from "../voice/progress.js";
 import { deleteSlugFiles } from "./cleanup.js";
 import {
@@ -21,6 +22,7 @@ import {
   listPending,
   pauseActive,
   pausePending,
+  purgeArchivedSlugTasks,
   queueDir,
   queuePaths,
   queueSnapshot,
@@ -131,6 +133,7 @@ export class TaskBroker {
   private stopping = false;
   private stoppingPromise: Promise<void> | undefined;
   private activeTasks = new Map<string, ActiveTask>();
+  private deletingSlugs = new Set<string>();
 
   constructor(opts: BrokerOptions = {}) {
     this.opts = opts;
@@ -461,7 +464,7 @@ export class TaskBroker {
           await archiveRawTaskFailure(this.root, rec.id, "pending", "invalid slug in task");
           continue;
         }
-        if (this.isSlugBusy(slug)) continue;
+        if (this.deletingSlugs.has(slug) || this.isSlugBusy(slug)) continue;
         let active: ActiveTask;
         try {
           active = await claimPending(this.root, rec.id, {
@@ -509,6 +512,10 @@ export class TaskBroker {
   }
 
   async enqueue(input: unknown): Promise<BrokerApiResponse> {
+    const slug = typeof input === "object" && input !== null ? (input as { slug?: unknown }).slug : undefined;
+    if (typeof slug === "string" && this.deletingSlugs.has(slug)) {
+      return { status: 409, body: { error: `slug ${slug} is being deleted, try again` } };
+    }
     const res = await enqueueTask(input, { root: this.root });
     if (res.ok) return { status: 202, body: { taskId: res.task.id, status: "pending", task: res.task } };
     if (res.code === "invalid") return { status: 400, body: { error: res.error } };
@@ -520,6 +527,102 @@ export class TaskBroker {
     const status = await getTaskStatus(this.root, id);
     if (status.state === "unknown") return { status: 404, body: { error: "task not found", id } };
     return { status: 200, body: status };
+  }
+
+  async deleteFailedTask(id: string): Promise<BrokerApiResponse> {
+    if (!safeTaskId(id)) return { status: 404, body: { error: "task not found" } };
+    const status = await getTaskStatus(this.root, id);
+    let slug: string | undefined;
+    if (status.state === "failed") {
+      slug = status.task?.slug;
+    } else if (status.state === "unknown") {
+      const snapshot = reduceEvents(readEvents());
+      const job = snapshot.batches.flatMap((b) => b.jobs).find((j) => j.taskId === id);
+      if (!job) return { status: 404, body: { error: "task not found", id } };
+      if (job.status !== "failed") {
+        return { status: 409, body: { error: "only failed tasks can be deleted", id, state: job.status } };
+      }
+      slug = job.slug;
+    } else {
+      return { status: 409, body: { error: "only failed tasks can be deleted", id, state: status.state } };
+    }
+    if (!slug) return { status: 404, body: { error: "task not found", id } };
+
+    // The dashboard shows the newest task per slug; only allow deleting that failed task.
+    const snapshot = reduceEvents(readEvents());
+    let targetJob: JobState | undefined;
+    let latestJob: JobState | undefined;
+    for (const batch of snapshot.batches) {
+      for (const job of batch.jobs) {
+        if (job.slug !== slug) continue;
+        latestJob = job;
+        if (job.taskId === id) targetJob = job;
+      }
+    }
+    if (targetJob && targetJob.status !== "failed") {
+      return { status: 409, body: { error: "only failed tasks can be deleted", id, state: targetJob.status } };
+    }
+    if (latestJob && latestJob.taskId !== id) {
+      const failedAt = status.state === "failed" ? Date.parse(status.result?.finishedAt ?? "") : Number.NaN;
+      const latestAt = typeof latestJob.finishedAt === "number" ? latestJob.finishedAt : Number.NaN;
+      if (!Number.isFinite(failedAt) || !Number.isFinite(latestAt) || latestAt > failedAt) {
+        return {
+          status: 409,
+          body: {
+            error: `slug ${slug} has a newer task`,
+            id,
+            slug,
+            ...(latestJob.taskId ? { latestTaskId: latestJob.taskId } : {}),
+          },
+        };
+      }
+    }
+
+    const queue = await queueSnapshot(this.root);
+    if (
+      queue.pending.some((t) => t.slug === slug) ||
+      queue.active.some((t) => t.slug === slug) ||
+      queue.paused.some((t) => t.slug === slug) ||
+      this.isSlugBusy(slug) ||
+      this.deletingSlugs.has(slug)
+    ) {
+      return { status: 409, body: { error: `slug ${slug} has another pending or active task`, id, slug } };
+    }
+
+    this.deletingSlugs.add(slug);
+    try {
+      const deleted = await deleteSlugFiles(slug);
+      const removed = await purgeArchivedSlugTasks(this.root, slug);
+      clearCancelMarkerSync(this.root, id);
+      const removedTaskIds = [...new Set([id, ...removed.removedIds])];
+      emitEvent({
+        type: "task_deleted",
+        batchId: this.batchId,
+        taskId: id,
+        slug,
+        taskIds: removedTaskIds,
+        deletedAt: deleted.deletedAt,
+        deletedPaths: deleted.deletedPaths,
+        removedPaths: removed.removedPaths,
+      });
+      return {
+        status: 200,
+        body: {
+          id,
+          slug,
+          deleted: true,
+          deletedAt: deleted.deletedAt,
+          deletedPaths: deleted.deletedPaths,
+          removedTaskIds,
+          removedPaths: removed.removedPaths,
+        },
+      };
+    } catch (e) {
+      const message = (e as Error).message;
+      return { status: 500, body: { error: `delete failed: ${message}`, id, slug } };
+    } finally {
+      this.deletingSlugs.delete(slug);
+    }
   }
 
   async cancelTask(id: string): Promise<BrokerApiResponse> {

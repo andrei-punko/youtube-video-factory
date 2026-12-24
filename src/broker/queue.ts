@@ -350,6 +350,36 @@ export async function archiveTask(
   return archived;
 }
 
+export async function purgeArchivedSlugTasks(
+  root: string,
+  slug: string,
+): Promise<{ removedIds: string[]; removedPaths: string[] }> {
+  const paths = queuePaths(root);
+  const removedIds: string[] = [];
+  const removedPaths: string[] = [];
+  for (const dir of [paths.done, paths.failed, paths.cancelled]) {
+    if (!existsSync(dir)) continue;
+    for (const entry of (await readdirSafe(dir)).sort()) {
+      if (!entry.endsWith(".json")) continue;
+      const file = path.join(dir, entry);
+      let matches = false;
+      try {
+        const raw = JSON.parse(await readFile(file, "utf8")) as { slug?: unknown };
+        matches = raw.slug === slug;
+      } catch {
+        // malformed files are not linked to a slug
+      }
+      if (!matches) continue;
+      await rm(file, { force: true });
+      const id = entry.replace(/\.json$/, "");
+      removedIds.push(id);
+      removedPaths.push(path.relative(process.cwd(), file));
+      clearCancelMarkerSync(root, id);
+    }
+  }
+  return { removedIds, removedPaths };
+}
+
 export async function archiveRawTaskFailure(
   root: string,
   id: string,

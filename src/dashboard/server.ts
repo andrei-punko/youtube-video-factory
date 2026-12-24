@@ -11,6 +11,7 @@ export type DashboardBrokerApi = {
   enqueue(input: unknown): Promise<{ status: number; body: unknown }>;
   taskStatus(id: string): Promise<{ status: number; body: unknown }>;
   cancelTask(id: string): Promise<{ status: number; body: unknown }>;
+  deleteFailedTask(id: string): Promise<{ status: number; body: unknown }>;
   pauseTask(id: string): Promise<{ status: number; body: unknown }>;
   resumeTask(id: string): Promise<{ status: number; body: unknown }>;
   queueInfo(): Promise<unknown>;
@@ -168,6 +169,13 @@ function historicalStageMs(events: PipelineEvent[]): Map<string, Record<string, 
   type Open = { batchId: string; slug: string; stage: string; startedAt: number };
   const open = new Map<string, Open>();
   for (const ev of events) {
+    if (ev.type === "task_deleted" && typeof ev.slug === "string") {
+      totals.delete(ev.slug);
+      for (const [key, item] of open) {
+        if (item.slug === ev.slug) open.delete(key);
+      }
+      continue;
+    }
     if (!ev.taskId || !ev.slug || !ev.stage) continue;
     const batchId = String(ev.batchId ?? "");
     const key = `${batchId}:${ev.taskId}:${ev.stage}`;
@@ -424,6 +432,21 @@ export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: stri
         return;
       }
       const result = await broker.cancelTask(id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/delete")) {
+      const raw = urlPath.slice("/api/tasks/".length, -"/delete".length);
+      const id = pathId(raw);
+      if (!id) {
+        sendJson(res, 404, { error: "task not found" });
+        return;
+      }
+      if (!broker) {
+        sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
+        return;
+      }
+      const result = await broker.deleteFailedTask(id);
       sendJson(res, result.status, result.body);
       return;
     }
