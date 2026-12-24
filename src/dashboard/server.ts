@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import path from "node:path";
 import { getTaskStatus, queueDir, queueSnapshot } from "../broker/queue.js";
 import { readEvents, type PipelineEvent } from "../events.js";
@@ -238,6 +238,31 @@ export function currentSnapshot(): StatusSnapshot {
 }
 
 /** Stream out/<slug>/video.mp4 with byte-range support so the browser can seek/open it in a tab. */
+/**
+ * Read the requested byte range into memory and close the file before streaming it to the client.
+ * Keeping a read stream open would lock `video.mp4` on Windows and block a later render's atomic
+ * rename over the file while an old video tab is still open.
+ */
+function readVideoBytes(file: string, start?: number, end?: number): Buffer {
+  const fd = openSync(file, "r");
+  try {
+    const size = statSync(file).size;
+    const from = start ?? 0;
+    const to = end ?? size - 1;
+    const length = Math.max(0, to - from + 1);
+    const buf = Buffer.allocUnsafe(length);
+    let offset = 0;
+    while (offset < length) {
+      const n = readSync(fd, buf, offset, length - offset, from + offset);
+      if (n <= 0) break;
+      offset += n;
+    }
+    return offset === length ? buf : buf.subarray(0, offset);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function serveVideo(slug: string, rangeHeader: string | undefined, res: import("node:http").ServerResponse): void {
   if (!SLUG_RE.test(slug)) {
     res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
@@ -270,11 +295,11 @@ function serveVideo(slug: string, rangeHeader: string | undefined, res: import("
       return;
     }
     res.writeHead(206, { ...common, "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
-    createReadStream(file, { start, end }).pipe(res);
+    res.end(readVideoBytes(file, start, end));
     return;
   }
   res.writeHead(200, { ...common, "content-length": size });
-  createReadStream(file).pipe(res);
+  res.end(readVideoBytes(file));
 }
 
 export function dashboardHtml(): string {

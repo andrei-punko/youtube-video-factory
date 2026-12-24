@@ -126,7 +126,7 @@ export function slugPaths(
   };
 }
 
-async function renameWithRetry(from: string, to: string): Promise<void> {
+export async function renameWithRetry(from: string, to: string): Promise<void> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 10; attempt++) {
     try {

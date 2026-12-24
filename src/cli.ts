@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { existsSync, renameSync, statSync, writeSync } from "node:fs";
+import { existsSync, statSync, writeSync } from "node:fs";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "./content/script.js";
@@ -9,7 +9,7 @@ import { emitProgress } from "./events.js";
 import { saveProblem } from "./fetch/leetcode.js";
 import { writePackageExtras } from "./package.js";
 import { parseVideoProps } from "./props-schema.js";
-import { acquireSlugLock, assertSlug, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "./paths.js";
+import { acquireSlugLock, assertSlug, renameWithRetry, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "./paths.js";
 import { statusText } from "./status.js";
 import { buildTimeline, toSrt, writeTimelineArtifacts } from "./timeline/build.js";
 import { validateJava } from "./validate/java.js";
@@ -287,7 +287,7 @@ async function runPostRender(opts: {
     throw errors[0];
   }
   if (master) {
-    renameSync(master.tmpPath, opts.output);
+    await renameWithRetry(master.tmpPath, opts.output);
     console.log(master.message);
   }
   if (opts.srt !== undefined) {
@@ -343,7 +343,7 @@ async function renderFullVideo(opts: {
         flicker: true,
         srt: opts.srt,
       });
-      renameSync(partial, opts.output);
+      await renameWithRetry(partial, opts.output);
       committed = true;
       logSync(
         `[render] ${opts.slug}: done in ${((Date.now() - started) / 1000).toFixed(1)}s remotion=${(renderTiming.remotionMs / 1000).toFixed(1)}s post=${(post.postMs / 1000).toFixed(1)}s`,
