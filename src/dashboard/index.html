@@ -257,13 +257,13 @@
   function resumeTask(id) {
     postTaskAction(id, "resume", "resume");
   }
-  function deleteFailedTask(id) {
+  function deleteTask(id) {
     postTaskAction(id, "delete", "delete");
   }
   window.cancelTask = cancelTask;
   window.pauseTask = pauseTask;
   window.resumeTask = resumeTask;
-  window.deleteFailedTask = deleteFailedTask;
+  window.deleteTask = deleteTask;
   function renderQueue(queue) {
     latestQueue = queue;
     if (!queue) { brokerRunning = false; return; }
@@ -631,7 +631,7 @@
     var canPause = job.taskId && (job.status === "running" || job.status === "queued");
     var canResume = job.taskId && job.status === "paused";
     var canCancel = job.taskId && (job.status === "running" || job.status === "queued" || job.status === "paused");
-    var canDelete = job.taskId && job.status === "failed";
+    var canDelete = job.taskId && (job.status === "failed" || job.status === "cancelled");
     var reasonText = job.reason ? String(job.reason).trim() : "";
     if (reasonText && job.status === "cancelled" && /^cancel/i.test(reasonText)) reasonText = "";
     var pendingAction = job.taskId ? pendingActions[job.taskId] : "";
@@ -646,7 +646,7 @@
       ? '<button class="cancel-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="cancelTask(this.dataset.id)">' + (pendingAction === "cancel" ? "cancelling..." : "cancel") + "</button>"
       : "";
     var deleteBtn = canDelete
-      ? '<button class="delete-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="deleteFailedTask(this.dataset.id)" title="Delete failed task and all files/history for this slug">' + (pendingAction === "delete" ? "deleting..." : "delete") + "</button>"
+      ? '<button class="delete-btn" data-id="' + esc(job.taskId) + '"' + disabled + ' onclick="deleteTask(this.dataset.id)" title="Delete failed/cancelled task and all files/history for this slug">' + (pendingAction === "delete" ? "deleting..." : "delete") + "</button>"
       : "";
     var actionHtml = pauseBtn + resumeBtn + cancelBtn + deleteBtn;
     var side = '<div class="side">' +

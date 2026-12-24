@@ -11,7 +11,7 @@ export type DashboardBrokerApi = {
   enqueue(input: unknown): Promise<{ status: number; body: unknown }>;
   taskStatus(id: string): Promise<{ status: number; body: unknown }>;
   cancelTask(id: string): Promise<{ status: number; body: unknown }>;
-  deleteFailedTask(id: string): Promise<{ status: number; body: unknown }>;
+  deleteTask(id: string): Promise<{ status: number; body: unknown }>;
   pauseTask(id: string): Promise<{ status: number; body: unknown }>;
   resumeTask(id: string): Promise<{ status: number; body: unknown }>;
   queueInfo(): Promise<unknown>;
@@ -446,7 +446,7 @@ export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: stri
         sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
         return;
       }
-      const result = await broker.deleteFailedTask(id);
+      const result = await broker.deleteTask(id);
       sendJson(res, result.status, result.body);
       return;
     }

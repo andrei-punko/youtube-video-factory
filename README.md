@@ -131,7 +131,7 @@ npx tsx src/cli.ts cancel <taskId>         # cancel and delete all files for the
 
 `<slug>` is a LeetCode title slug (e.g. `valid-parentheses`); pass `--generate` for a new task without `content/<slug>/script.json`, and `--force` to rebuild an existing output. `submit` writes to `logs/queue/pending/` and works with the broker running or stopped.
 
-Stop the foreground broker with `Ctrl+C` (active tasks return to `pending`). Failed dashboard rows can be removed with their red `delete` button (`POST /api/tasks/<id>/delete`), which deletes all files and archived records/history for that slug. Dashboard history lives in `logs/events.jsonl` and archived queue folders — to reset it completely, stop the broker, remove them, and restart; see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run).
+Stop the foreground broker with `Ctrl+C` (active tasks return to `pending`). Failed and cancelled dashboard rows can be removed with their red `delete` button (`POST /api/tasks/<id>/delete`), which deletes all files and archived records/history for that slug. Dashboard history lives in `logs/events.jsonl` and archived queue folders — to reset it completely, stop the broker, remove them, and restart; see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run).
 
 Voice variants, debugging commands, and details of each step are in [`docs/PIPELINE.md`](docs/PIPELINE.md) and [`docs/VOICE.md`](docs/VOICE.md).
 

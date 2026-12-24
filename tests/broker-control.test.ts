@@ -7,6 +7,7 @@ import { TaskBroker } from "../src/broker/index.js";
 import { enqueueTask, getTaskStatus, queueSnapshot } from "../src/broker/queue.js";
 import { readEvents } from "../src/events.js";
 import type { StageRunner } from "../src/scheduler.js";
+import { reduceEvents } from "../src/status.js";
 
 async function waitUntil(check: () => boolean | Promise<boolean>, label: string, timeoutMs = 8000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -229,6 +230,61 @@ test("delete failed task removes slug files, queue archives, and dashboard histo
 
       const again = await fetch(`${base}api/tasks/${task.taskId}/delete`, { method: "POST" });
       assert.equal(again.status, 404);
+    } finally {
+      await broker.stop();
+    }
+  } finally {
+    process.chdir(prevCwd);
+    if (prevEvents === undefined) delete process.env.PIPELINE_EVENTS_FILE;
+    else process.env.PIPELINE_EVENTS_FILE = prevEvents;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("delete cancelled task removes its archive and hides dashboard history", async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "yvf-delete-cancelled-"));
+  const prevCwd = process.cwd();
+  const prevEvents = process.env.PIPELINE_EVENTS_FILE;
+  try {
+    process.chdir(root);
+    process.env.PIPELINE_EVENTS_FILE = path.join(root, "events.jsonl");
+    seedSlug(root, "cancel-delete");
+    const queueRoot = path.join(root, "queue");
+    const enqueued = await enqueueTask({ slug: "cancel-delete", options: { force: true } }, { root: queueRoot });
+    assert.equal(enqueued.ok, true);
+    if (!enqueued.ok) return;
+
+    let started!: () => void;
+    const startedP = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const runner: StageRunner = async (ctx) => {
+      ctx.onStarted();
+      started();
+      await new Promise<void>((resolve) => {
+        if (ctx.signal.aborted) resolve();
+        else ctx.signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      return { ok: false, error: "cancelled" };
+    };
+    const broker = new TaskBroker({ root: queueRoot, port: 0, gpus: ["0"], pollMs: 20, dashboard: false, stageRunner: runner });
+    try {
+      await broker.start();
+      await startedP;
+      const cancelled = await broker.cancelTask(enqueued.task.id);
+      assert.equal(cancelled.status, 200);
+      assert.equal((cancelled.body as { state: string }).state, "cancelled");
+      const archive = path.join(queueRoot, "cancelled", `${enqueued.task.id}.json`);
+      assert.equal(existsSync(archive), true);
+      const active = reduceEvents(readEvents()).batches.flatMap((b) => b.jobs).find((j) => j.taskId === enqueued.task.id);
+      assert.equal(active?.status, "cancelled");
+
+      const deleted = await broker.deleteTask(enqueued.task.id);
+      assert.equal(deleted.status, 200);
+      assert.equal((deleted.body as { deleted: boolean }).deleted, true);
+      assert.equal(existsSync(archive), false);
+      const hidden = reduceEvents(readEvents()).batches.flatMap((b) => b.jobs).some((j) => j.taskId === enqueued.task.id);
+      assert.equal(hidden, false);
     } finally {
       await broker.stop();
     }

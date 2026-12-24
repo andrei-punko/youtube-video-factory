@@ -529,26 +529,26 @@ export class TaskBroker {
     return { status: 200, body: status };
   }
 
-  async deleteFailedTask(id: string): Promise<BrokerApiResponse> {
+  async deleteTask(id: string): Promise<BrokerApiResponse> {
     if (!safeTaskId(id)) return { status: 404, body: { error: "task not found" } };
     const status = await getTaskStatus(this.root, id);
     let slug: string | undefined;
-    if (status.state === "failed") {
+    if (status.state === "failed" || status.state === "cancelled") {
       slug = status.task?.slug;
     } else if (status.state === "unknown") {
       const snapshot = reduceEvents(readEvents());
       const job = snapshot.batches.flatMap((b) => b.jobs).find((j) => j.taskId === id);
       if (!job) return { status: 404, body: { error: "task not found", id } };
-      if (job.status !== "failed") {
-        return { status: 409, body: { error: "only failed tasks can be deleted", id, state: job.status } };
+      if (job.status !== "failed" && job.status !== "cancelled") {
+        return { status: 409, body: { error: "only failed or cancelled tasks can be deleted", id, state: job.status } };
       }
       slug = job.slug;
     } else {
-      return { status: 409, body: { error: "only failed tasks can be deleted", id, state: status.state } };
+      return { status: 409, body: { error: "only failed or cancelled tasks can be deleted", id, state: status.state } };
     }
     if (!slug) return { status: 404, body: { error: "task not found", id } };
 
-    // The dashboard shows the newest task per slug; only allow deleting that failed task.
+    // The dashboard shows the newest task per slug; only allow deleting that terminal task.
     const snapshot = reduceEvents(readEvents());
     let targetJob: JobState | undefined;
     let latestJob: JobState | undefined;
@@ -559,13 +559,16 @@ export class TaskBroker {
         if (job.taskId === id) targetJob = job;
       }
     }
-    if (targetJob && targetJob.status !== "failed") {
-      return { status: 409, body: { error: "only failed tasks can be deleted", id, state: targetJob.status } };
+    if (targetJob && targetJob.status !== "failed" && targetJob.status !== "cancelled") {
+      return { status: 409, body: { error: "only failed or cancelled tasks can be deleted", id, state: targetJob.status } };
     }
     if (latestJob && latestJob.taskId !== id) {
-      const failedAt = status.state === "failed" ? Date.parse(status.result?.finishedAt ?? "") : Number.NaN;
+      const finishedAt =
+        status.state === "failed" || status.state === "cancelled"
+          ? Date.parse(status.result?.finishedAt ?? "")
+          : Number.NaN;
       const latestAt = typeof latestJob.finishedAt === "number" ? latestJob.finishedAt : Number.NaN;
-      if (!Number.isFinite(failedAt) || !Number.isFinite(latestAt) || latestAt > failedAt) {
+      if (!Number.isFinite(finishedAt) || !Number.isFinite(latestAt) || latestAt > finishedAt) {
         return {
           status: 409,
           body: {

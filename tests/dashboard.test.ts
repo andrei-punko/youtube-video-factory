@@ -78,7 +78,7 @@ test("broker HTTP API and dashboard are served together; tasks can be submitted,
     assert.equal(cancelDone.status, 409);
     const deleteDone = await fetch(`${base}api/tasks/${task.taskId}/delete`, { method: "POST" });
     assert.equal(deleteDone.status, 409);
-    assert.match(JSON.stringify(await deleteDone.json()), /only failed tasks can be deleted/i);
+    assert.match(JSON.stringify(await deleteDone.json()), /only failed or cancelled tasks can be deleted/i);
 
     const pausedDone = await fetch(`${base}api/tasks/${task.taskId}/pause`, { method: "POST" });
     assert.equal(pausedDone.status, 409);
