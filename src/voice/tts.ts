@@ -374,7 +374,7 @@ export function ttsPronounce(text: string, engine: TtsEngine = "qwen-clone"): st
   return normalizeTextForTts(text, engine);
 }
 
-const SILERO_WORKER_REV = 11;
+const SILERO_WORKER_REV = 12;
 const QWEN_CLONE_GUARD_REV = 2;
 const QWEN_CLEAN_REV = 3;
 
@@ -588,7 +588,7 @@ export async function runVoice(opts: {
         if (mode === "custom") {
           if (!q.speaker) throw new Error("qwen.speaker is required for qwen-custom");
           args.push("--speaker", q.speaker);
-          if (q.instruct) args.push("--instruct", q.instruct);
+          if (q.instruct !== undefined) args.push("--instruct", q.instruct);
         } else {
           if (!q.refAudio || !q.refTextFile) throw new Error("qwen.refAudio and qwen.refTextFile are required for qwen-clone");
           args.push("--ref-audio", q.refAudio, "--ref-text-file", q.refTextFile);

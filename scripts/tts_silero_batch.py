@@ -265,7 +265,9 @@ def main() -> None:
         tts_chunks: list[str] = []
         for ci, chunk in enumerate(chunks):
             if args.auto_accents:
-                tts_text = chunk
+                # Keep explicit overrides (e.g. «+индэксы» instead of Silero's «инд+эксы»); Silero's accentor
+                # preserves existing "+" marks and adds stress to the remaining words.
+                tts_text = fix_overrides(chunk)
                 kw = dict(put_accent=True, put_stress_homo=True, put_yo=True, put_yo_homo=True)
             else:
                 marked = fix_overrides(accentor(chunk))

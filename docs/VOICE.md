@@ -1,6 +1,6 @@
 # Voiceover
 
-Engines, voices, pronunciation dictionary, accent checks, models, and environment. For the project overview and quick start, see the root [`README.md`](../README.md). Measurements behind the defaults are in [`BENCHMARKS.md`](BENCHMARKS.md#voice).
+Engines, voices, pronunciation dictionary, accent checks, models, and environment. For the project overview and quick start, see the root [`README.md`](../README.md). Measurements behind the defaults are in [`BENCHMARKS.md`](BENCHMARKS.md#voice). Listening results and engine/voice decisions from the bakeoff are in [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
 
 ## Active voice
 
@@ -27,7 +27,7 @@ For a personal voice, put your own reference files under `voice/ref/`, create a 
 
 The main `voice.json` uses `batchSize: 1` and `dtype: fp16` (~4.6 GB peak, RTF ~2.8–3.6) for pronunciation quality. See [`BENCHMARKS.md`](BENCHMARKS.md#voice) for speed measurements at larger batches.
 
-Voice finalization (mp3 conversion and `ffprobe` per segment) runs in a parallel pool sized by `VOICE_FINALIZE_CONCURRENCY` (default 6).
+Voice finalization (mp3 conversion and `ffprobe` per segment) runs in a parallel pool sized by `VOICE_FINALIZE_CONCURRENCY` (default 6). The intermediate MP3 step currently encodes at 128 kbps / 44.1 kHz, which is a known quality bottleneck; removing the lossy intermediate is recorded as a TODO in [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md#audio-chain-and-follow-up-todo).
 
 **Clone boundary guard.** For `qwen-clone`, `qwen.boundaryGuard` is enabled by default: the worker synthesizes `Проверка звука. … <segment> … Запись окончена.` so likely head/tail artifacts land on disposable words. After Whisper alignment, `scripts/clean_qwen.py` finds both markers, trims them with pauses, and applies a 30 ms fade. On both edges, `clean_qwen.py` also searches for real silence by RMS: if Whisper places the marker boundary inside an adjacent word, the cut moves into that pause. The criterion is deterministic: 10 ms windows, silence = RMS below −45 dB for at least 80 ms; the cut is placed inside the first such pause at `min(80 ms, half the pause)`. If no suitable pause exists, the Whisper boundary is kept. This keeps the beginning of a segment from picking up the last syllable of the guard phrase and prevents the end from clipping the final word at an inaccurate timestamp. The cleanup revision (`boundaryGuard.cleanRev`) is checked in the cache, so changing the criterion automatically re-cleans old tracks. The source guarded WAV and alignment are preserved (`<hash>.wav`, `<hash>.guarded.json`), while MP3 and the manifest use the cleaned `<hash>.clean.wav` and `<hash>.json` with shifted timings. If a marker is not recognized, damaged segments are resynthesized once with `temperature=0.7`, `top_p=0.85`; a repeated failure stops `voice` instead of letting broken audio into a video. `boundaryGuard: false` disables processing (for A/B experiments only). The algorithm version is part of the cache hash, and updated clean WAVs are forced to re-encode to MP3.
 
@@ -73,6 +73,7 @@ The Silero engine remains in the code, but the `silero-xenia` and `silero-aidar`
 `ttsPronounce(text, engine)` in `src/voice/tts.ts` applies the dictionary **only to text sent to the synthesizer**: `script.json` and on-screen text keep normal spelling. It has two layers in `src/voice/pronunciation.ts`:
 
 - **Common layer** (`edge`, `silero`): semantic expansions, technical terms, plain transliterations, numbers — no stress marks and no hard-consonant respellings. `edge-tts` gets normal orthography; the Silero worker adds its own accents and does `тест*` → `тэст*`, `индекс` → `индэкс`, `стек*` → `стэк*` in Python.
+- **Edge stress layer** (`edge` only): combining-acute fixes for words Azure/edge-tts stresses incorrectly (for example `таргет` → `та́ргет`); Silero handles these with its `+` accentor, and Qwen handles them itself.
 - **Qwen accent layer** (`qwen-clone`, `qwen-custom`): everything in the common layer plus Qwen-tuned stress marks (uppercase stressed vowels) and phonetic respellings.
 
 Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common layer; Qwen then fuses and stresses it as `хэшмАпа`); Cyrillic «хэш-мапа/мапе/мапу/…» stays in the same form for `edge` and is stressed by Qwen.
@@ -229,6 +230,12 @@ The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text
 | `/(исключение)\s+IllegalArgumentException/g` | `$1 о недопустимом аргументе` |
 | `/\bIllegalArgumentException\b/g` | `исключение о недопустимом аргументе` |
 | `/\bTDD\b/g` | `ти ди ди` |
+
+**Edge stress layer** (`edge`; combining acute for words edge-tts stresses incorrectly; Silero handles them with `+` accents):
+
+| Pattern | Replacement |
+|---|---|
+| `/(?<![А-Яа-яЁё])([тТ])аргет([а-яё]*)(?![А-Яа-яЁё])/g` | `$1а́ргет$2` |
 
 **Qwen accent layer** (`qwen-clone`, `qwen-custom`; stress marks and phonetic respellings):
 

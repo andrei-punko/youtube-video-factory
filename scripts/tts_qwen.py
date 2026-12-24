@@ -129,6 +129,9 @@ def run_job(
         if args.top_p is not None:
             gen_kwargs.update(top_p=args.top_p, subtalker_top_p=args.top_p)
 
+    # `--instruct` omitted (None) uses the production default; an explicit empty string disables the instruction.
+    instruct = DEFAULT_INSTRUCT if args.instruct is None else args.instruct
+
     def synth(batch: list[dict]):
         """Generate a batch; on CUDA OOM split it in half and retry recursively."""
         texts = [boundary_guard_text(seg["text"]) if seg.get("boundaryGuard") else seg["text"].strip() for seg in batch]
@@ -141,7 +144,7 @@ def run_job(
                     text=texts,
                     language=[args.language] * len(texts),
                     speaker=[args.speaker] * len(texts),
-                    instruct=[args.instruct or DEFAULT_INSTRUCT] * len(texts),
+                    instruct=[instruct] * len(texts),
                     **gen_kwargs,
                 )
             else:

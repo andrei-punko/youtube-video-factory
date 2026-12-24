@@ -38,6 +38,10 @@ test("TTS layers differ by engine: Qwen keeps stress marks, edge gets normal ort
   assert.equal(ttsPronounce("UnsupportedOperationException", "edge"), "о неподдерживаемой операции");
   // numbers are normalized for every engine
   assert.equal(ttsPronounce("около 3", "edge"), "около трёх");
+  // edge stress override: «таргет» → «та́ргет» with combining acute; Silero/Qwen keep plain spelling for their own accentors
+  assert.equal(ttsPronounce("таргет и таргета", "edge"), "та\u0301ргет и та\u0301ргета");
+  assert.equal(ttsPronounce("таргет и таргета", "silero"), "таргет и таргета");
+  assert.equal(ttsPronounce("таргет и таргета", "qwen-clone"), "таргет и таргета");
 });
 
 test("ttsNormalizeNumbers handles grammar-sensitive numbers", () => {
@@ -108,6 +112,16 @@ test("cacheHash uses only engine-relevant fields", () => {
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: 8 } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, refAudio: "other.wav" } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, model: "models/Other" } }, "привет"));
+  // CustomVoice instruction affects delivery; omitted and explicitly empty (no instruction) are distinct.
+  const customBase = { label: "c", engine: "qwen-custom" as const, qwen: { model: "models/QwenCustom", speaker: "Ryan", language: "Russian" } };
+  assert.notEqual(
+    cacheHash(customBase, "привет"),
+    cacheHash({ ...customBase, qwen: { ...customBase.qwen, instruct: "" } }, "привет"),
+  );
+  assert.notEqual(
+    cacheHash({ ...customBase, qwen: { ...customBase.qwen, instruct: "" } }, "привет"),
+    cacheHash({ ...customBase, qwen: { ...customBase.qwen, instruct: "Спокойно." } }, "привет"),
+  );
 
   const sileroBase = { label: "s", engine: "silero" as const, silero: { speaker: "xenia" } };
   assert.equal(

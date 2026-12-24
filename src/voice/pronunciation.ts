@@ -114,6 +114,15 @@ export const COMMON_RULES: PronunciationRule[] = [
   { pattern: /\bTDD\b/g, replacement: "ти ди ди" },
 ];
 
+/**
+ * Edge-specific stress fixes for words Azure/edge-tts stresses incorrectly. Silero handles these
+ * words with its own "+" accentor, so this layer is not applied there.
+ */
+export const EDGE_STRESS_RULES: PronunciationRule[] = [
+  // «тАргет» → combining acute forces stress on the first syllable for all case forms.
+  { pattern: /(?<![А-Яа-яЁё])([тТ])аргет([а-яё]*)(?![А-Яа-яЁё])/g, replacement: "$1а\u0301ргет$2" },
+];
+
 /** Qwen-specific dictionary: stress marks (uppercase vowels) and phonetic respellings. */
 export const QWEN_ACCENT_RULES: PronunciationRule[] = [
   { pattern: /\bYouTube Video Factory\b/g, replacement: "Ютуб Видео ФЭктори" },
@@ -259,5 +268,6 @@ export const QWEN_ACCENT_RULES: PronunciationRule[] = [
 
 /** Rules applied to an engine's text before number normalization. */
 export function rulesForEngine(engine: TtsEngine): PronunciationRule[] {
-  return engine === "edge" || engine === "silero" ? COMMON_RULES : QWEN_ACCENT_RULES;
+  if (engine === "edge") return [...COMMON_RULES, ...EDGE_STRESS_RULES];
+  return engine === "silero" ? COMMON_RULES : QWEN_ACCENT_RULES;
 }
