@@ -1053,7 +1053,7 @@
     setText(subtitle, "tasks: " + jobs.length + (activeJobs ? " · running" : ""));
     setText(clock, new Date(now).toLocaleTimeString("ru-RU"));
     var jobsHtml = renderJobsCard(jobs, now);
-    var utilHtml = renderUtilization(visible, now);
+    var utilHtml = renderUtilization(all, now);
     // Never replace a block under an active text selection: polling used to wipe it every second.
     if (!selectionInside(root) && jobsHtml !== lastRootHtml) {
       lastRootHtml = jobsHtml;
