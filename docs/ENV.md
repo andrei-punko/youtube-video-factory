@@ -19,16 +19,25 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `VOICE_PYTHON` | `.venv` interpreter | Overrides the Python interpreter used by workers and checks. May be a real file path or a bare command name on `PATH` (for example `python3`); see [`VOICE.md#python-environment`](VOICE.md#python-environment) |
 | `VOICE_FINALIZE_CONCURRENCY` | `6` | Parallel pool for publishing WAV segments and `ffprobe` per segment |
 | `VOICE_WORKER_TIMEOUT_MS` | 90 minutes (`5400000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); on timeout the step fails instead of starting a parallel one-shot model on the same GPU |
-| `VOICE_WORKER_URL` | unset (internal) | Set by `batch` for a GPU worker; normally not set manually |
+| `VOICE_WORKER_URL` | unset (internal) | Set by `batch`/the broker scheduler for a GPU worker; normally not set manually |
 | `GPU_WORKER_KEEP_WHISPER` | `auto` | `auto` — keep Whisper only on GPUs ≥15 GB; `always` / `never` override the persistent worker behavior |
-| `GPU_WORKER_START_TIMEOUT_MS` | `90000` | How long `batch` waits for `WORKER_READY` from a GPU worker before falling back to one-shot scripts |
+| `GPU_WORKER_START_TIMEOUT_MS` | `90000` | How long `batch`/the broker waits for `WORKER_READY` from a GPU worker before falling back to one-shot scripts |
 | `TTS_DEVICE` | `cuda:0` | Default Qwen device when `qwen.device` is not set in the voice config |
 | `ALIGN_DEVICE` | Qwen device (`TTS_DEVICE` or `qwen.device`) | Default faster-whisper device when `align.device` is not set |
 | `CUDA_VISIBLE_DEVICES` | all visible GPUs | Standard CUDA visibility; `batch` assigns one GPU per slot. Inside a process `cuda:0` is the assigned GPU |
 | `WHISPER_MODEL` | `models/whisper-large-v3` | faster-whisper model directory used for alignment |
 | `ALIGN_MODE` | `auto` | `auto` — batched alignment with per-segment fallback; `batched` or `per-segment` force a mode |
 | `ALIGN_BATCH_SIZE` | `8` | Clips per batched decode call in `scripts/align_whisper.py` |
-| `PIPELINE_QUEUE_DIR` | `logs/queue` | Broker queue root (`pending`, `active`, `cancel`, `done`, `failed`, `cancelled`, `broker.lock`); also settable with `--queue-dir` |
+| `PIPELINE_QUEUE_DIR` | `logs/queue` | Broker queue root (`pending`, `active`, `paused`, `cancel`, `done`, `failed`, `cancelled`, `broker.lock`); also settable with `--queue-dir` |
+
+## Rendering and broker
+
+| Variable | Default | Where / effect |
+|---|---|---|
+| `RENDER_CONCURRENCY` | auto in broker: `min(8, max(1, floor((cpus - 1) / renderSlots)))`; `8` for direct `cli render` | Remotion frame workers per render. Broker precedence: `--render-concurrency` → env → auto; direct `cli render` precedence: `--concurrency` → env → 8. The broker passes the resolved value to render stages |
+| `PIPELINE_BROKER_PORT` | `8787` | Default HTTP port used by `cli submit`/`queue`/`pause`/`resume`/`cancel` when `--port` is not passed |
+
+Internal event-journal variables (`PIPELINE_BATCH_ID`, `PIPELINE_TASK_ID`, `PIPELINE_EVENTS_FILE`) are set by the orchestrator for stage subprocesses and normally should not be set manually.
 
 ## Timeline
 
