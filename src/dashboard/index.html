@@ -9,7 +9,7 @@
   :root {
     --bg: #0b1020; --panel: #131a2e; --panel2: #18213a; --line: #263252;
     --text: #e6ecff; --muted: #8fa0c4; --dim: #5c6d92;
-    --generate: #a78bfa; --validate: #fbbf24; --voice: #22d3ee; --timeline: #f472b6; --render: #4ade80;
+    --generate: #a78bfa; --validate: #fbbf24; --voice: #4ade80; --timeline: #f472b6; --render: #60a5fa;
     --ok: #4ade80; --fail: #f87171; --paused: #c4b5fd; --side-w: 220px;
   }
   * { box-sizing: border-box; }
@@ -33,22 +33,22 @@
   .card-head .flow-h { flex: 1; padding: 7px 14px; }
   .row { display: flex; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: none; }
-  .side { width: var(--side-w); flex: none; padding: 7px 10px; border-right: 1px solid var(--line); }
-  .slug-row { display: flex; align-items: center; justify-content: space-between; gap: 5px 6px; flex-wrap: wrap; }
-  .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; word-break: break-all; line-height: 1.25; }
+  .side { width: var(--side-w); flex: none; padding: 5px 10px; border-right: 1px solid var(--line); }
+  .slug-row { display: flex; align-items: center; justify-content: space-between; gap: 4px 6px; flex-wrap: wrap; }
+  .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; word-break: break-all; line-height: 1.2; }
   .side-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
   .slug-row .state { margin-top: 0; }
   .side-actions .cancel-btn, .side-actions .pause-btn, .side-actions .resume-btn { margin-top: 0; white-space: nowrap; }
-  a.slug-link { color: var(--voice); text-decoration: none; border-bottom: 1px dashed rgba(34,211,238,.55); cursor: pointer; }
+  a.slug-link { color: var(--voice); text-decoration: none; border-bottom: 1px dashed rgba(74,222,128,.55); cursor: pointer; }
   a.slug-link:hover { color: #fff; border-bottom-color: #fff; }
   a.slug-link::after { content: " ↗"; font-size: 10px; opacity: .8; }
-  .state { display: inline-block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 6px; border-radius: 999px; margin-top: 4px; border: 1px solid; }
+  .state { display: inline-block; font-size: 9px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 5px; border-radius: 999px; margin-top: 3px; border: 1px solid; }
   .st-queued, .st-skipped, .st-cancelled { color: var(--dim); border-color: var(--dim); }
   .st-running { color: var(--voice); border-color: var(--voice); }
   .st-paused { color: var(--paused); border-color: var(--paused); }
   .st-done { color: var(--ok); border-color: var(--ok); }
   .st-failed, .st-stale { color: var(--fail); border-color: var(--fail); }
-  .prog { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .prog { font-size: 9.5px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
   .prog b { color: var(--text); font-weight: 600; }
   .err { color: var(--fail); }
   .vline { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-size: 9.5px; }
@@ -56,26 +56,26 @@
   .chip.red { color: var(--fail); border-color: rgba(248,113,113,.55); background: rgba(248,113,113,.12); }
   .chip.green { color: var(--ok); border-color: rgba(74,222,128,.45); background: rgba(74,222,128,.10); }
   .chip.fail { color: var(--fail); border-color: var(--fail); background: rgba(248,113,113,.12); }
-  .flow { flex: 1; min-width: 0; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
-  .steps { display: grid; gap: 8px; }
-  .step { position: relative; overflow: hidden; min-height: 54px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(143,160,196,.25); background: rgba(255,255,255,.015); color: var(--dim); }
+  .flow { flex: 1; min-width: 0; padding: 5px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .steps { display: grid; gap: 6px; }
+  .step { position: relative; overflow: hidden; min-height: 36px; padding: 4px 8px; border-radius: 7px; border: 1px solid rgba(143,160,196,.25); background: rgba(255,255,255,.015); color: var(--dim); }
   .step .sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--c) 16%, transparent); transition: width .8s linear; z-index: 0; overflow: hidden; }
   .step.running .sfill::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 38%, rgba(255,255,255,.16) 50%, transparent 62%); animation: glint 10s ease-in-out infinite; animation-delay: var(--glint-delay, 0s); }
   .step .sfill::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); opacity: .8; }
-  .step .sname { position: relative; z-index: 1; font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step .sname { position: relative; z-index: 1; font-size: 11px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pico { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 5px; }
   .pico i { display: inline-block; width: 2px; height: 9px; border-radius: 1px; background: currentColor; }
-  .step.has-time .sname { padding-right: 54px; }
-  .step.compact.has-time .sname { padding-right: 30px; }
-  .step .stime { position: absolute; top: 7px; right: 8px; z-index: 1; font-size: 9.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .step.compact .stime { top: 7px; right: 6px; font-size: 9px; }
+  .step.has-time .sname { padding-right: 48px; }
+  .step.compact.has-time .sname { padding-right: 28px; }
+  .step .stime { position: absolute; top: 4px; right: 6px; z-index: 1; font-size: 9px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .step.compact .stime { top: 4px; right: 5px; font-size: 8.5px; }
   .step.done .stime { color: var(--c); opacity: .9; }
   .step.running .stime { color: var(--text); }
   .step.paused .stime { color: var(--paused); }
   .step.failed .stime { color: var(--fail); }
-  .step .sinfo { position: relative; z-index: 1; font-size: 10px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .step .schips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
-  .step .schips .chip { font-size: 9px; padding: 0 4px; line-height: 15px; }
+  .step .sinfo { position: relative; z-index: 1; font-size: 9.5px; line-height: 1.2; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .step .schips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+  .step .schips .chip { font-size: 8.5px; padding: 0 3px; line-height: 13px; }
   .step.done { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
   .step.running { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 16px color-mix(in srgb, var(--c) 22%, transparent); }
   .step.running .sinfo { color: var(--text); }
@@ -91,8 +91,12 @@
     .step.running .sfill::before { display: none; }
   }
   .empty { padding: 28px; color: var(--muted); text-align: center; }
-  .section-row { padding: 8px 14px; background: var(--panel2); color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+  .section-row { padding: 5px 14px; background: var(--panel2); color: var(--dim); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
   .lane-group { padding: 6px 14px; background: var(--panel2); color: var(--muted); font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+  .steps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; }
+  .steps-head h2 { margin: 0; }
+  .steps-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .steps-toggle input { accent-color: var(--voice); width: 13px; height: 13px; margin: 0; cursor: pointer; }
   .cancel-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(248,113,113,.55); background: rgba(248,113,113,.12); color: var(--fail); font-size: 10px; cursor: pointer; }
   .cancel-btn:hover { background: rgba(248,113,113,.25); color: #fff; }
   .pause-btn { margin-top: 4px; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(196,181,253,.55); background: rgba(196,181,253,.12); color: var(--paused); font-size: 10px; cursor: pointer; }
@@ -104,9 +108,16 @@
   #error { color: var(--fail); font-size: 12px; margin-top: 8px; }
   .lane-row { display: flex; border-bottom: 1px solid var(--line); min-height: 48px; }
   .lane-row:last-child { border-bottom: none; }
+  .lane-row.sub { min-height: 40px; }
+  .lane-row.sub .lane-name { padding: 4px 14px 4px 26px; font-size: 11px; }
+  .lane-row.sub .lane-track { height: 40px; }
+  .lane-row.sub .ub { top: 7px; }
+  .lane-row.sub .ub-tick { top: 9px; }
   .lane-name { width: 240px; flex: none; padding: 7px 14px; border-right: 1px solid var(--line); font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; }
   .lane-name b { color: var(--text); font-weight: 600; }
   .lane-name .pct { color: var(--dim); font-size: 10px; margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lane-name .pct.res-gpu { color: #4ade80; }
+  .lane-name .pct.res-cpu { color: #60a5fa; }
   .lane-name .now-occ { color: var(--voice); font-size: 10.5px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lane-name .now-occ.idle { color: var(--muted); }
   .lane-track { position: relative; flex: 1; height: 48px; margin-right: 16px; }
@@ -126,19 +137,27 @@
   <span><i class="dot" style="background:var(--generate)"></i>generate</span>
   <span><i class="dot" style="background:var(--validate)"></i>validate</span>
   <span><i class="dot" style="background:var(--voice)"></i>voice</span>
-  <span><i class="dot" style="background:var(--timeline)"></i>timeline</span>
   <span><i class="dot" style="background:var(--render)"></i>render</span>
   <span><i class="dot" style="background:var(--fail)"></i>error</span>
 </div>
 <div id="broker-bar" class="legend"></div>
 <div id="error"></div>
 <div id="root"></div>
+<div class="steps-head">
+  <h2>Steps · execution order</h2>
+  <label class="steps-toggle" title="Show sub-step lanes (tts, whisper, remotion, ...)">
+    <input id="substeps-toggle" type="checkbox" onchange="setSubsteps(this.checked)">sub-steps
+  </label>
+</div>
+<div id="util-root"></div>
 <script>
 (function () {
-  var COLORS = { fetch: "#94a3b8", generate: "#a78bfa", validate: "#fbbf24", voice: "#22d3ee", timeline: "#f472b6", render: "#4ade80" };
-  var STAGE_ORDER = ["fetch", "generate", "validate", "voice", "timeline", "render"];
+  var COLORS = { fetch: "#94a3b8", generate: "#a78bfa", validate: "#fbbf24", voice: "#4ade80", timeline: "#f472b6", render: "#60a5fa" };
+  var STAGE_ORDER = ["fetch", "generate", "validate", "voice", "render"];
   var EXPECTED_MS = { fetch: 5000, generate: 300000, validate: 15000, voice: 1600000, timeline: 1000, render: 450000 };
   var root = document.getElementById("root");
+  var utilRoot = document.getElementById("util-root");
+  var substepsToggle = document.getElementById("substeps-toggle");
   var subtitle = document.getElementById("subtitle");
   var clock = document.getElementById("clock");
   var errBox = document.getElementById("error");
@@ -146,6 +165,7 @@
   var brokerRunning = false;
   var gpuDevices = ["0"];
   var lastRootHtml = "";
+  var lastUtilHtml = "";
   var lastBrokerText = "";
   var latestQueue = null;
   var latestSnap = null;
@@ -447,7 +467,7 @@
       if (job.validation || hasValidate) seen["validate"] = true;
     });
     var steps = STAGE_ORDER.filter(function (s) { return seen[s]; });
-    Object.keys(seen).forEach(function (s) { if (steps.indexOf(s) === -1) steps.push(s); });
+    Object.keys(seen).forEach(function (s) { if (s !== "timeline" && steps.indexOf(s) === -1) steps.push(s); });
     if (!steps.length) steps = ["generate", "validate"];
     return steps;
   }
@@ -573,7 +593,7 @@
   }
 
   function stepWeight(name) {
-    return name === "validate" || name === "timeline" ? 0.3 : 1;
+    return name === "validate" ? 0.3 : 1;
   }
 
   function rowHtml(job, steps, now) {
@@ -582,7 +602,7 @@
     var cells = "";
     steps.forEach(function (name) {
       var info = stepInfo(job, name, now);
-      var cls = "step " + info.status + (info.time ? " has-time" : "") + (name === "validate" || name === "timeline" ? " compact" : "");
+      var cls = "step " + info.status + (info.time ? " has-time" : "") + (name === "validate" ? " compact" : "");
       var hasFill = info.status === "running" || info.status === "paused" || (info.status === "pending" && info.cached) || (info.status === "failed" && info.fill);
       var fillPct = info.status === "done" ? 100 : hasFill ? Math.round(info.frac * 100) : 0;
       var suffix = info.status === "done" ? " ✓" : info.status === "failed" ? " ✕" : "";
@@ -634,34 +654,89 @@
     return '<div class="row">' + side + flow + "</div>";
   }
 
-  var TYPE_LANE = { fetch: "content", generate: "content", validate: "timeline", voice: "gpu", timeline: "timeline", render: "render" };
-  function gpuKey(device) {
-    var d = device != null && String(device) !== "" ? String(device) : gpuDevices[0] || "0";
-    return "gpu" + d;
+  var STAGE_EXEC_ORDER = ["fetch", "generate", "validate", "voice", "timeline", "render"];
+  var showSubsteps = false;
+  try {
+    var substepsRaw = localStorage.getItem("yvf.showSubsteps");
+    if (substepsRaw !== null) showSubsteps = substepsRaw !== "0";
+  } catch (e) {
+    // localStorage is unavailable in some embedded/private contexts
   }
-  function laneKeyForStage(st) {
-    var lane = TYPE_LANE[st.stage] || st.stage || "";
-    return lane === "gpu" ? gpuKey(st.device) : lane;
+  function setSubsteps(on) {
+    showSubsteps = !!on;
+    if (substepsToggle) substepsToggle.checked = showSubsteps;
+    try { localStorage.setItem("yvf.showSubsteps", showSubsteps ? "1" : "0"); } catch (e) {}
+    if (latestSnap) render(latestSnap);
   }
-  function resGroups() {
-    var gpus = gpuDevices.length ? gpuDevices : ["0"];
-    return [
-      {
-        title: "GPU",
-        lanes: gpus.map(function (d) {
-          var label = "gpu" + d;
-          return { key: "gpu" + d, label: label, hint: "voice" };
-        }),
-      },
-      {
-        title: "CPU",
-        lanes: [
-          { key: "content", label: "content · generate/fetch", hint: "network/OpenCode" },
-          { key: "timeline", label: "timeline / validate", hint: "up to 2 slots" },
-          { key: "render", label: "render", hint: "Chromium + ffmpeg" },
-        ],
-      },
-    ];
+  window.setSubsteps = setSubsteps;
+  if (substepsToggle) substepsToggle.checked = showSubsteps;
+  var PHASE_EXEC_ORDER = {
+    generate: ["authoring", "check", "validate:red", "validate:green", "fix"],
+    validate: ["red", "green"],
+    voice: ["tts", "align", "guard", "finalize"],
+    timeline: ["build"],
+    render: ["remotion", "master", "thumbnail", "flicker", "srt"]
+  };
+  var PHASE_DISPLAY = { align: "whisper" };
+  var STAGE_RESOURCE = { fetch: "cpu", generate: "cpu", validate: "cpu", voice: "gpu", timeline: "cpu", render: "cpu" };
+  var PHASE_RESOURCE = { tts: "gpu", align: "gpu", guard: "cpu", finalize: "cpu" };
+  function laneResource(lane) {
+    return (lane.phase && PHASE_RESOURCE[lane.phase]) || STAGE_RESOURCE[lane.stage] || "cpu";
+  }
+  function isMarkerPhase(name) {
+    return /^(validate:)?(done|failed)$/.test(String(name || ""));
+  }
+  function phaseDisplay(phase) {
+    return PHASE_DISPLAY[phase] || phase;
+  }
+  function stageSpan(b, job, st, now) {
+    if (!st.startedAt) return null;
+    // A killed broker can leave an old batch's stage as "running" without finishedAt.
+    // Only an active batch is actually still running now; clamp stale runs to batch end.
+    var isRun = st.status === "running" && b.active === true && job.status === "running";
+    var end = st.finishedAt != null
+      ? st.finishedAt
+      : isRun
+        ? now
+        : b.finishedAt != null && !b.active
+          ? Math.max(st.startedAt, Math.min(b.finishedAt, now))
+          : st.startedAt;
+    if (end < st.startedAt) end = st.startedAt;
+    return { start: st.startedAt, end: end, running: isRun };
+  }
+  /** Rebuild sub-step intervals from phase progress events recorded inside one stage. */
+  function phaseSpans(st, span) {
+    var spans = [];
+    var active = {};
+    function closeActiveAt(ts) {
+      Object.keys(active).forEach(function (name) {
+        var start = active[name];
+        if (ts > start) spans.push({ phase: name, start: start, end: ts, running: false });
+        delete active[name];
+      });
+    }
+    (st.phases || []).forEach(function (p) {
+      if (!p || !p.phase || isMarkerPhase(p.phase)) return;
+      var s = p.startedAt, u = p.updatedAt;
+      if (typeof s !== "number" || !isFinite(s)) return;
+      if (s < span.start) s = span.start;
+      if (typeof u === "number" && isFinite(u) && u > s + 1) {
+        // Consecutive same-phase progress updates were folded into one completed span.
+        closeActiveAt(s);
+        spans.push({ phase: p.phase, start: s, end: u, running: false });
+      } else if (active[p.phase] != null) {
+        // Parallel phases (render post-processing) open and close by repeated single events.
+        if (s > active[p.phase]) spans.push({ phase: p.phase, start: active[p.phase], end: s, running: false });
+        delete active[p.phase];
+      } else {
+        active[p.phase] = s;
+      }
+    });
+    Object.keys(active).forEach(function (name) {
+      var start = active[name];
+      if (span.end > start) spans.push({ phase: name, start: start, end: span.end, running: span.running });
+    });
+    return spans;
   }
   function renderUtilization(batches, now) {
     var started = [], ended = [now];
@@ -674,36 +749,80 @@
     var tEnd = Math.max.apply(null, ended);
     if (tEnd - t0 < 30000) tEnd = t0 + 30000;
     var span = tEnd - t0;
-    // Exponential time axis: equal time steps are dense at the left and spread out to the right.
-    var RES_SCALE_K = 2;
-    var scaleDen = Math.exp(RES_SCALE_K) - 1;
+    // Linear time axis: all steps use the same ms-to-pixel scale.
     function timeToPct(ms) {
       var u = Math.max(0, Math.min(1, (ms - t0) / span));
-      return ((Math.exp(RES_SCALE_K * u) - 1) / scaleDen) * 100;
+      return u * 100;
     }
-    function laneRow(lane) {
+    var hasFetch = false;
+    var observedPhases = {};
+    batches.forEach(function (b) {
+      b.jobs.forEach(function (job) {
+        job.stages.forEach(function (st) {
+          var stage = stageSpan(b, job, st, now);
+          if (!stage) return;
+          if (st.stage === "fetch") hasFetch = true;
+          if (!st.phases || !st.phases.length) return;
+          phaseSpans(st, stage).forEach(function (sp) {
+            if (sp.end <= sp.start) return;
+            var list = observedPhases[st.stage] || (observedPhases[st.stage] = []);
+            if (list.indexOf(sp.phase) < 0) list.push(sp.phase);
+          });
+        });
+      });
+    });
+    // One lane per step, or one lane per sub-step when expanded, in execution order.
+    var lanes = [];
+    STAGE_EXEC_ORDER.forEach(function (stage) {
+      if (stage === "fetch" && !hasFetch) return;
+      if (!showSubsteps) {
+        lanes.push({ kind: "stage", stage: stage, phase: null, label: stage, sub: false });
+        return;
+      }
+      var seen = observedPhases[stage] || [];
+      var order = PHASE_EXEC_ORDER[stage] || [];
+      var ordered = order.filter(function (p) { return seen.indexOf(p) >= 0; });
+      seen.forEach(function (p) { if (ordered.indexOf(p) < 0) ordered.push(p); });
+      if (!ordered.length) {
+        lanes.push({ kind: "stage", stage: stage, phase: null, label: stage, sub: false });
+      } else {
+        lanes.push({ kind: "group", stage: stage, label: stage });
+        ordered.forEach(function (phase) {
+          lanes.push({ kind: "phase", stage: stage, phase: phase, label: phaseDisplay(phase), sub: true });
+        });
+      }
+    });
+    function laneData(lane) {
       var intervals = [];
       var runningNow = [];
       batches.forEach(function (b) {
         b.jobs.forEach(function (job) {
           job.stages.forEach(function (st) {
-            if (laneKeyForStage(st) !== lane.key || !st.startedAt) return;
-            // A killed broker can leave an old batch's stage as "running" without finishedAt.
-            // Only an active batch is actually still running now; clamp stale runs to batch end.
-            var isRun = st.status === "running" && b.active === true && job.status === "running";
-            var end = st.finishedAt != null
-              ? st.finishedAt
-              : isRun
-                ? now
-                : b.finishedAt != null && !b.active
-                  ? Math.max(st.startedAt, Math.min(b.finishedAt, now))
-                  : st.startedAt;
-            if (end <= t0) return;
-            intervals.push({ start: st.startedAt, end: end, job: job, stage: st, running: isRun });
-            if (isRun) runningNow.push(job.slug + " · " + st.stage);
+            if (st.stage !== lane.stage) return;
+            var stage = stageSpan(b, job, st, now);
+            if (!stage) return;
+            if (!lane.phase) {
+              if (stage.end <= t0) return;
+              intervals.push({ start: stage.start, end: stage.end, job: job, stage: lane.stage, phase: null, running: stage.running });
+              if (stage.running) runningNow.push(job.slug);
+              return;
+            }
+            phaseSpans(st, stage).forEach(function (sp) {
+              if (sp.phase !== lane.phase) return;
+              if (sp.end <= sp.start || sp.end <= t0) return;
+              intervals.push({ start: sp.start, end: sp.end, job: job, stage: lane.stage, phase: sp.phase, running: sp.running });
+              if (sp.running) runningNow.push(job.slug);
+            });
           });
         });
       });
+      runningNow = runningNow.filter(function (v, i, a) { return a.indexOf(v) === i; });
+      return { intervals: intervals, runningNow: runningNow };
+    }
+    function laneRow(lane) {
+      var data = laneData(lane);
+      var intervals = data.intervals;
+      var runningNow = data.runningNow;
       intervals.sort(function (a, b) { return a.start - b.start; });
       var busy = 0, curS = null, curE = null;
       intervals.forEach(function (it) {
@@ -715,15 +834,22 @@
       });
       if (curS !== null) busy += curE - curS;
       var pct = Math.max(0, Math.min(100, Math.round(busy / span * 100)));
-      // Overlapping intervals (parallel CPU slots) must not paint labels on top of each other.
+      var pctLabel = pct === 0 && busy > 0 ? "<1" : String(pct);
+      var resource = laneResource(lane);
+      var resourceLabel = resource === "gpu" ? "gpu" : "cpu";
+      // Sub-step bars follow the resource they run on: GPU green, CPU blue.
+      var color = lane.phase ? (resource === "gpu" ? "#4ade80" : "#60a5fa") : (COLORS[lane.stage] || "#94a3b8");
+      var stepLabel = lane.phase ? lane.stage + " · " + phaseDisplay(lane.phase) : lane.stage;
+      // Overlapping intervals (parallel slots) must not paint labels on top of each other.
       var lastLabelEnd = -Infinity;
       var blocks = intervals.map(function (it) {
         var segStart = Math.max(it.start, t0);
         var segEnd = Math.min(it.end, tEnd);
         var left = timeToPct(segStart);
         var actualWidth = timeToPct(segEnd) - left;
-        var color = COLORS[it.stage.stage] || "#94a3b8";
-        var title = it.job.slug + " · " + it.stage.stage + " · " + dur(it.end - it.start);
+        var title = it.job.slug + " · " + stepLabel + " · " + dur(it.end - it.start);
+        // Sub-second steps (timeline, guard, ...) are drawn as thin markers so they stay visible
+        // without implying a long duration on the exponential time axis.
         if (actualWidth < 0.35) {
           return '<div class="ub-tick" style="left:' + left.toFixed(3) + '%;background:' + color + '" title="' + esc(title) + '"></div>';
         }
@@ -739,17 +865,18 @@
         var tickTime = t0 + (span * gi) / 10;
         grid += '<div class="lane-tick" style="left:' + timeToPct(tickTime).toFixed(3) + '%" title="' + esc(new Date(tickTime).toLocaleTimeString("ru-RU")) + '"></div>';
       }
-      return '<div class="lane-row">' +
+      return '<div class="lane-row' + (lane.sub ? " sub" : "") + '">' +
         '<div class="lane-name"><b>' + esc(lane.label) + '</b>' +
         (runningNow.length ? '<div class="now-occ" title="' + esc(occ) + '">now: ' + esc(occ) + '</div>' : "") +
-        '<div class="pct">' + esc(lane.hint) + ' · over period ' + pct + '%</div></div>' +
+        '<div class="pct ' + (resource === "gpu" ? "res-gpu" : "res-cpu") + '">' + resourceLabel + ' · over period ' + pctLabel + '%</div></div>' +
         '<div class="lane-track">' + grid + blocks +
         '<div class="lane-now" style="left:' + nowPct.toFixed(3) + '%"></div></div></div>';
     }
-    var rows = resGroups().map(function (group) {
-      return '<div class="lane-group">' + esc(group.title) + "</div>" + group.lanes.map(laneRow).join("");
+    var rows = lanes.map(function (lane) {
+      if (lane.kind === "group") return '<div class="lane-group">' + esc(lane.label) + "</div>";
+      return laneRow(lane);
     }).join("");
-    return "<h2>Resource utilization · GPU / CPU</h2>" + '<div class="card">' + rows + "</div>";
+    return '<div class="card">' + rows + "</div>";
   }
 
   var JOB_STATUS_RANK = { running: 0, queued: 1, paused: 2, failed: 3, skipped: 4, cancelled: 5, stale: 6, done: 7 };
@@ -831,6 +958,10 @@
         lastRootHtml = emptyHtml;
         root.innerHTML = emptyHtml;
       }
+      if (!selectionInside(utilRoot) && lastUtilHtml !== "") {
+        lastUtilHtml = "";
+        utilRoot.innerHTML = "";
+      }
       return;
     }
     var active = all.filter(function (b) { return b.active; });
@@ -861,11 +992,16 @@
     var activeJobs = jobs.filter(function (j) { return j.status === "running" || j.status === "queued"; }).length;
     setText(subtitle, "tasks: " + jobs.length + (activeJobs ? " · running" : ""));
     setText(clock, new Date(now).toLocaleTimeString("ru-RU"));
-    var html = renderJobsCard(jobs, now) + renderUtilization(visible, now);
-    // Never replace the DOM under an active text selection: polling used to wipe it every second.
-    if (!selectionInside(root) && html !== lastRootHtml) {
-      lastRootHtml = html;
-      root.innerHTML = html;
+    var jobsHtml = renderJobsCard(jobs, now);
+    var utilHtml = renderUtilization(visible, now);
+    // Never replace a block under an active text selection: polling used to wipe it every second.
+    if (!selectionInside(root) && jobsHtml !== lastRootHtml) {
+      lastRootHtml = jobsHtml;
+      root.innerHTML = jobsHtml;
+    }
+    if (!selectionInside(utilRoot) && utilHtml !== lastUtilHtml) {
+      lastUtilHtml = utilHtml;
+      utilRoot.innerHTML = utilHtml;
     }
   }
 
