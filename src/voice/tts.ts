@@ -8,7 +8,7 @@ import { loadScript } from "../content/script.js";
 import { emitProgress } from "../events.js";
 import { applyPronunciationRules, rulesForEngine, type TtsEngine } from "./pronunciation.js";
 export type { TtsEngine } from "./pronunciation.js";
-import { copyFileAtomic, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
+import { sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
 import {
   AudioManifestSchema,
   VoiceConfigSchema,
@@ -20,8 +20,7 @@ import {
 export type VoiceConfig = {
   /** Label stored in the audio manifest (for debugging). */
   label: string;
-  engine: "edge" | "qwen-clone" | "qwen-custom" | "silero";
-  edge?: { voice: string; rate?: string };
+  engine: "qwen-clone" | "qwen-custom" | "silero";
   qwen?: {
     model: string;
     speaker?: string;
@@ -363,7 +362,7 @@ export function normalizeTextForTts(text: string, engine: TtsEngine = "qwen-clon
 
 /**
  * Accent/orthography layer for a concrete engine: Qwen gets uppercase stressed vowels and phonetic
- * respellings; edge gets normal orthography; Silero gets plain text (its worker adds "+" accents).
+ * respellings; Silero gets plain text (its worker adds "+" accents).
  */
 export function accentTextForEngine(text: string, engine: TtsEngine): string {
   return normalizeTextForTts(text, engine);
@@ -388,9 +387,7 @@ export function cacheHash(cfg: VoiceConfig, text: string): string {
   // dtype is kept only when it differs from the default bf16, so existing caches stay valid. Guard revisions are part
   // of the key: otherwise a fixed synthesis/cleanup algorithm would keep serving the old glitchy audio indefinitely.
   let material: Record<string, unknown>;
-  if (cfg.engine === "edge") {
-    material = { cacheRev: CACHE_SCHEMA_REV, engine: cfg.engine, edge: cfg.edge, text };
-  } else if (cfg.engine === "silero") {
+  if (cfg.engine === "silero") {
     material = {
       cacheRev: CACHE_SCHEMA_REV,
       engine: cfg.engine,
@@ -431,17 +428,23 @@ function parseVoiceConfig(raw: unknown, source: string): VoiceConfig {
 
 export async function loadVoiceConfig(file = "voice.json", overrides: Partial<VoiceConfig> = {}): Promise<VoiceConfig> {
   let base: VoiceConfig = {
-    label: "edge-ru-RU-DmitryNeural",
-    engine: "edge",
-    edge: { voice: "ru-RU-DmitryNeural", rate: "+0%" },
+    label: "qwen-1.7b-base-clone-stock-dmitry",
+    engine: "qwen-clone",
+    qwen: {
+      model: "models/Qwen3-TTS-12Hz-1.7B-Base",
+      language: "Russian",
+      refAudio: "voice/stock/dmitry-edge.mp3",
+      refTextFile: "voice/stock/dmitry-edge.txt",
+      batchSize: 1,
+      dtype: "fp16",
+    },
   };
   if (existsSync(file)) {
     const raw = JSON.parse(await readFile(file, "utf8"));
     base = parseVoiceConfig(raw, file);
   }
-  const edge = { ...(base.edge ?? { voice: "ru-RU-DmitryNeural", rate: "+0%" }), ...(overrides.edge ?? {}) };
   const qwen = base.qwen || overrides.qwen ? { ...(base.qwen ?? { model: "" }), ...(overrides.qwen ?? {}) } : undefined;
-  return parseVoiceConfig({ ...base, ...overrides, edge, ...(qwen ? { qwen } : {}) }, file);
+  return parseVoiceConfig({ ...base, ...overrides, ...(qwen ? { qwen } : {}) }, file);
 }
 
 export async function runVoice(opts: {
@@ -478,7 +481,7 @@ export async function runVoice(opts: {
     const ttsText = ttsPronounce(seg.text, cfg.engine);
     return { ...seg, ttsText, hash: cacheHash(cfg, ttsText) };
   });
-  const rawPath = (hash: string, ext: "wav" | "mp3") => path.join(rawDir, `${hash}.${ext}`);
+  const rawPath = (hash: string) => path.join(rawDir, `${hash}.wav`);
   const cleanRawPath = (hash: string) => path.join(rawDir, `${hash}.clean.wav`);
   const alignPath = (hash: string) => path.join(alignDir, `${hash}.json`);
   const guardedAlignPath = (hash: string) => path.join(alignDir, `${hash}.guarded.json`);
@@ -488,309 +491,253 @@ export async function runVoice(opts: {
   const wordsById = new Map<string, WordTiming[]>();
   const refreshMp3 = new Set<string>();
 
-  if (cfg.engine === "edge") {
-    const voice = cfg.edge?.voice ?? "ru-RU-DmitryNeural";
-    const rate = cfg.edge?.rate ?? "+0%";
-    const hasWords = (hash: string): boolean => {
-      const wf = path.join(alignDir, `${hash}.words.json`);
-      if (!existsSync(wf)) return false;
-      try {
-        const arr = JSON.parse(readFileSync(wf, "utf8")) as unknown;
-        return Array.isArray(arr) && arr.length > 0;
-      } catch {
-        return false;
+  const q = cfg.qwen ?? { model: "" };
+  const sil = cfg.silero;
+  const mode = cfg.engine === "qwen-clone" ? "clone" : "custom";
+  const ttsDevice = q.device ?? process.env.TTS_DEVICE ?? "cuda:0";
+  const alignDevice = cfg.align?.device ?? process.env.ALIGN_DEVICE ?? ttsDevice;
+  const missingRaw = items.filter((it) => !existsSync(rawPath(it.hash)));
+  for (const it of missingRaw) refreshMp3.add(it.hash);
+  if (q.batchSize !== undefined && (!Number.isInteger(q.batchSize) || q.batchSize < 1)) {
+    throw new Error(`qwen.batchSize must be a positive integer, got ${JSON.stringify(q.batchSize)}`);
+  }
+  const modelLabel = cfg.engine === "silero" ? `silero-v5 (${sil?.speaker ?? "?"})` : path.basename(q.model);
+  const deviceLabel =
+    cfg.engine === "silero" ? "" : `, device=${ttsDevice}, batch=${q.batchSize ?? 1}, dtype=${q.dtype ?? "bf16"}`;
+  console.log(`[voice:${cfg.engine}] (${tag}) ${segments.length} segments, ${missingRaw.length} to synthesize (model=${modelLabel}${deviceLabel})`);
+  emitProgress(opts.slug, "voice", {
+    phase: "tts",
+    done: items.length - missingRaw.length,
+    total: items.length,
+    unit: "segments",
+    detail: `batch=${q.batchSize ?? 1}`,
+  });
+  if (missingRaw.length) {
+    const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-tts-job.json`);
+    await writeFileAtomic(
+      jobPath,
+      JSON.stringify(
+        { segments: missingRaw.map((m) => ({ id: m.hash, text: m.ttsText, ...(useBoundaryGuard ? { boundaryGuard: true } : {}) })) },
+        null,
+        2,
+      ),
+    );
+    let args: string[];
+    if (cfg.engine === "silero") {
+      if (!sil?.speaker) throw new Error("silero.speaker is required for the silero engine");
+      args = ["scripts/tts_silero_batch.py", "--job", jobPath, "--out-dir", rawDir, "--speaker", sil.speaker, "--sample-rate", String(sil.sampleRate ?? 48000)];
+      if (sil.useManualAccents === false) args.push("--auto-accents");
+    } else {
+      args = ["scripts/tts_qwen.py", "--mode", mode, "--model", q.model, "--job", jobPath, "--out-dir", rawDir, "--device", ttsDevice];
+      if (q.language) args.push("--language", q.language);
+      if (q.batchSize !== undefined) args.push("--batch-size", String(q.batchSize));
+      if (q.dtype) args.push("--dtype", q.dtype);
+      if (opts.guardRetry) args.push("--temperature", "0.7", "--top-p", "0.85");
+      if (mode === "custom") {
+        if (!q.speaker) throw new Error("qwen.speaker is required for qwen-custom");
+        args.push("--speaker", q.speaker);
+        if (q.instruct !== undefined) args.push("--instruct", q.instruct);
+      } else {
+        if (!q.refAudio || !q.refTextFile) throw new Error("qwen.refAudio and qwen.refTextFile are required for qwen-clone");
+        args.push("--ref-audio", q.refAudio, "--ref-text-file", q.refTextFile);
       }
-    };
-    // Re-synthesize when word boundaries are missing too: a cached mp3 without words would otherwise
-    // stay stuck with an empty words file forever.
-    const missing = items.filter((it) => !existsSync(rawPath(it.hash, "mp3")) || !hasWords(it.hash));
-    console.log(`[voice:edge] ${segments.length} segments, ${missing.length} to synthesize (voice=${voice}, rate=${rate})`);
-    emitProgress(opts.slug, "voice", {
-      phase: "tts",
-      done: items.length - missing.length,
-      total: items.length,
-      unit: "segments",
-      detail: `edge-tts ${voice}`,
-    });
-    if (missing.length) {
-      const jobPath = path.join(paths.audioJobsDir, `${runId}-edge-job.json`);
-      const resultPath = path.join(paths.audioJobsDir, `${runId}-edge-result.json`);
-      await writeFileAtomic(jobPath, JSON.stringify({ segments: missing.map((m) => ({ id: m.hash, text: m.ttsText })) }, null, 2));
-      // run per unique hash; result keyed by hash id
-      const r = run(venvPython(), ["scripts/tts_edge.py", "--job", jobPath, "--out-dir", rawDir, "--out", resultPath, "--voice", voice, "--rate", rate]);
+    }
+    let handledByWorker = false;
+    const workerUrl = process.env.VOICE_WORKER_URL;
+    if (cfg.engine !== "silero" && workerUrl) {
+      // Live segment progress: the worker writes raw wavs as it goes, so poll the output files
+      // (no log parsing) while the long HTTP request is in flight.
+      const reportTts = () => {
+        const remaining = missingRaw.reduce((n, m) => n + (existsSync(rawPath(m.hash)) ? 0 : 1), 0);
+        emitProgress(opts.slug, "voice", {
+          phase: "tts",
+          done: items.length - remaining,
+          total: items.length,
+          unit: "segments",
+          detail: `batch=${q.batchSize ?? 1}`,
+        });
+      };
+      const timer = setInterval(reportTts, 1500);
+      timer.unref?.();
+      let wr: WorkerResponse | null;
+      try {
+        wr = await callVoiceWorker(workerUrl, "/tts", args.slice(1));
+      } finally {
+        clearInterval(timer);
+        reportTts();
+      }
+      if (wr?.timedOut) {
+        throw new Error(
+          `GPU worker request /tts timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
+            "restart the GPU worker and re-run — refusing to start a parallel one-shot synthesis on the same GPU",
+        );
+      }
+      if (wr) {
+        const filtered = `${(wr.logs ?? "").split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`;
+        if (wr.ok) {
+          process.stdout.write(filtered);
+          handledByWorker = true;
+        } else {
+          process.stderr.write(`${filtered + (wr.error ?? "")}\n`);
+          throw new Error(`${cfg.engine} worker failed: ${wr.error ?? "unknown error"}`);
+        }
+      } else {
+        console.warn("[voice] persistent GPU worker unavailable, falling back to one-shot Qwen");
+      }
+    }
+    if (!handledByWorker) {
+      const r = run(venvPython(), args);
       if (r.status !== 0) {
         process.stderr.write(r.stdout + r.stderr);
-        throw new Error("edge-tts worker failed");
+        throw new Error(`${cfg.engine} worker failed`);
       }
-      process.stdout.write(`${r.stdout.split("\n").filter((l) => l.startsWith("SEG") || l.startsWith("DONE")).join("\n")}\n`);
-      // persist words next to raw files: <hash>.words.json
-      const result = JSON.parse(await readFile(resultPath, "utf8")) as {
-        segments: Record<string, { words: { text: string; startMs: number; endMs: number }[] } | undefined>;
-      };
-      const noWords = missing.filter((m) => !(result.segments[m.hash]?.words?.length));
-      if (noWords.length) {
-        throw new Error(`edge-tts worker returned no word boundaries for segment(s): ${noWords.map((m) => m.id).join(", ")}`);
-      }
-      for (const m of missing) {
-        const info = result.segments[m.hash]!;
-        await writeFileAtomic(path.join(alignDir, `${m.hash}.words.json`), JSON.stringify(info.words, null, 2));
-      }
-      emitProgress(opts.slug, "voice", { phase: "tts", done: items.length, total: items.length, unit: "segments", detail: `edge-tts ${voice}` });
+      process.stdout.write(`${r.stdout.split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`);
     }
-    for (const it of items) {
-      const wf = path.join(alignDir, `${it.hash}.words.json`);
-      const stored = existsSync(wf) ? (JSON.parse(await readFile(wf, "utf8")) as WordTiming[]) : [];
-      wordsById.set(it.hash, stored);
-    }
-  } else {
-    const q = cfg.qwen ?? { model: "" };
-    const sil = cfg.silero;
-    const mode = cfg.engine === "qwen-clone" ? "clone" : "custom";
-    const ttsDevice = q.device ?? process.env.TTS_DEVICE ?? "cuda:0";
-    const alignDevice = cfg.align?.device ?? process.env.ALIGN_DEVICE ?? ttsDevice;
-    const missingRaw = items.filter((it) => !existsSync(rawPath(it.hash, "wav")));
-    for (const it of missingRaw) refreshMp3.add(it.hash);
-    if (q.batchSize !== undefined && (!Number.isInteger(q.batchSize) || q.batchSize < 1)) {
-      throw new Error(`qwen.batchSize must be a positive integer, got ${JSON.stringify(q.batchSize)}`);
-    }
-    const modelLabel = cfg.engine === "silero" ? `silero-v5 (${sil?.speaker ?? "?"})` : path.basename(q.model);
-    const deviceLabel =
-      cfg.engine === "silero" ? "" : `, device=${ttsDevice}, batch=${q.batchSize ?? 1}, dtype=${q.dtype ?? "bf16"}`;
-    console.log(`[voice:${cfg.engine}] (${tag}) ${segments.length} segments, ${missingRaw.length} to synthesize (model=${modelLabel}${deviceLabel})`);
-    emitProgress(opts.slug, "voice", {
-      phase: "tts",
-      done: items.length - missingRaw.length,
-      total: items.length,
-      unit: "segments",
-      detail: `batch=${q.batchSize ?? 1}`,
-    });
-    if (missingRaw.length) {
-      const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-tts-job.json`);
-      await writeFileAtomic(
-        jobPath,
-        JSON.stringify(
-          { segments: missingRaw.map((m) => ({ id: m.hash, text: m.ttsText, ...(useBoundaryGuard ? { boundaryGuard: true } : {}) })) },
-          null,
-          2,
-        ),
-      );
-      let args: string[];
-      if (cfg.engine === "silero") {
-        if (!sil?.speaker) throw new Error("silero.speaker is required for the silero engine");
-        args = ["scripts/tts_silero_batch.py", "--job", jobPath, "--out-dir", rawDir, "--speaker", sil.speaker, "--sample-rate", String(sil.sampleRate ?? 48000)];
-        if (sil.useManualAccents === false) args.push("--auto-accents");
-      } else {
-        args = ["scripts/tts_qwen.py", "--mode", mode, "--model", q.model, "--job", jobPath, "--out-dir", rawDir, "--device", ttsDevice];
-        if (q.language) args.push("--language", q.language);
-        if (q.batchSize !== undefined) args.push("--batch-size", String(q.batchSize));
-        if (q.dtype) args.push("--dtype", q.dtype);
-        if (opts.guardRetry) args.push("--temperature", "0.7", "--top-p", "0.85");
-        if (mode === "custom") {
-          if (!q.speaker) throw new Error("qwen.speaker is required for qwen-custom");
-          args.push("--speaker", q.speaker);
-          if (q.instruct !== undefined) args.push("--instruct", q.instruct);
-        } else {
-          if (!q.refAudio || !q.refTextFile) throw new Error("qwen.refAudio and qwen.refTextFile are required for qwen-clone");
-          args.push("--ref-audio", q.refAudio, "--ref-text-file", q.refTextFile);
-        }
-      }
-      let handledByWorker = false;
-      const workerUrl = process.env.VOICE_WORKER_URL;
-      if (cfg.engine !== "silero" && workerUrl) {
-        // Live segment progress: the worker writes raw wavs as it goes, so poll the output files
-        // (no log parsing) while the long HTTP request is in flight.
-        const reportTts = () => {
-          const remaining = missingRaw.reduce((n, m) => n + (existsSync(rawPath(m.hash, "wav")) ? 0 : 1), 0);
-          emitProgress(opts.slug, "voice", {
-            phase: "tts",
-            done: items.length - remaining,
-            total: items.length,
-            unit: "segments",
-            detail: `batch=${q.batchSize ?? 1}`,
-          });
-        };
-        const timer = setInterval(reportTts, 1500);
-        timer.unref?.();
-        let wr: WorkerResponse | null;
-        try {
-          wr = await callVoiceWorker(workerUrl, "/tts", args.slice(1));
-        } finally {
-          clearInterval(timer);
-          reportTts();
-        }
-        if (wr?.timedOut) {
-          throw new Error(
-            `GPU worker request /tts timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
-              "restart the GPU worker and re-run — refusing to start a parallel one-shot synthesis on the same GPU",
-          );
-        }
-        if (wr) {
-          const filtered = `${(wr.logs ?? "").split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`;
-          if (wr.ok) {
-            process.stdout.write(filtered);
-            handledByWorker = true;
-          } else {
-            process.stderr.write(`${filtered + (wr.error ?? "")}\n`);
-            throw new Error(`${cfg.engine} worker failed: ${wr.error ?? "unknown error"}`);
-          }
-        } else {
-          console.warn("[voice] persistent GPU worker unavailable, falling back to one-shot Qwen");
-        }
-      }
-      if (!handledByWorker) {
-        const r = run(venvPython(), args);
-        if (r.status !== 0) {
-          process.stderr.write(r.stdout + r.stderr);
-          throw new Error(`${cfg.engine} worker failed`);
-        }
-        process.stdout.write(`${r.stdout.split("\n").filter((l) => /^(LOADED|CLONE|BATCH|OOM|SEG|DONE)/.test(l)).join("\n")}\n`);
-      }
-    }
+  }
 
-    // alignment (word timestamps) for items that have raw wav but no usable aligned words yet
-    const needAlign = items.filter((it) => {
-      const ap = sourceAlignPath(it.hash);
-      if (!existsSync(ap)) return true;
+  // alignment (word timestamps) for items that have raw wav but no usable aligned words yet
+  const needAlign = items.filter((it) => {
+    const ap = sourceAlignPath(it.hash);
+    if (!existsSync(ap)) return true;
+    try {
+      const data = JSON.parse(readFileSync(ap, "utf8")) as { words?: unknown };
+      return !Array.isArray(data.words) || data.words.length === 0;
+    } catch {
+      return true;
+    }
+  });
+  if (needAlign.length) {
+    emitProgress(opts.slug, "voice", { phase: "align", done: 0, total: needAlign.length, unit: "segments", detail: "Whisper" });
+    const whisperModel = process.env.WHISPER_MODEL ?? "models/whisper-large-v3";
+    const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-align-job.json`);
+    await writeFileAtomic(
+      jobPath,
+      JSON.stringify({ segments: needAlign.map((m) => ({ id: m.hash, audio: rawPath(m.hash), text: m.text })) }, null, 2),
+    );
+    const outPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-align-result.json`);
+    console.log(`[voice:align] aligning ${needAlign.length} segments with ${whisperModel} (device=${alignDevice})…`);
+    const alignArgs = ["--model", whisperModel, "--job", jobPath, "--out", outPath, "--device", alignDevice];
+    let alignedByWorker = false;
+    const workerUrl = process.env.VOICE_WORKER_URL;
+    if (workerUrl) {
+      const wr = await callVoiceWorker(workerUrl, "/align", alignArgs);
+      if (wr?.timedOut) {
+        throw new Error(
+          `GPU worker request /align timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
+            "restart the GPU worker and re-run — refusing to start a parallel one-shot alignment on the same GPU",
+        );
+      }
+      if (wr) {
+        const filtered = `${(wr.logs ?? "").split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`;
+        if (wr.ok) {
+          process.stdout.write(filtered);
+          alignedByWorker = true;
+        } else {
+          process.stderr.write(`${(wr.logs ?? "") + (wr.error ?? "")}\n`);
+          throw new Error(`whisper alignment worker failed: ${wr.error ?? "unknown error"}`);
+        }
+      } else {
+        console.warn("[voice] persistent GPU worker unavailable, falling back to one-shot alignment");
+      }
+    }
+    if (!alignedByWorker) {
+      const r = run(venvPython(), ["scripts/align_whisper.py", ...alignArgs]);
+      if (r.status !== 0) {
+        process.stderr.write(r.stdout + r.stderr);
+        throw new Error("whisper alignment worker failed");
+      }
+      process.stdout.write(`${r.stdout.split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`);
+    }
+    const res = JSON.parse(await readFile(outPath, "utf8")) as {
+      segments: Record<string, { durationMs: number; words: WordTiming[]; recognized: string; wer: number } | undefined>;
+    };
+    const missingResult = needAlign.filter((m) => !res.segments[m.hash]);
+    if (missingResult.length) {
+      throw new Error(
+        `whisper alignment returned no result for segment(s): ${missingResult.map((m) => m.id).join(", ")} ` +
+          `(job ${jobPath})`,
+      );
+    }
+    const emptyWords = needAlign.filter((m) => m.text.trim() && !(res.segments[m.hash]?.words?.length));
+    if (emptyWords.length) {
+      throw new Error(
+        `whisper alignment returned no words for segment(s): ${emptyWords.map((m) => m.id).join(", ")} ` +
+          `(job ${jobPath})`,
+      );
+    }
+    emitProgress(opts.slug, "voice", { phase: "align", done: 1, total: 1, detail: `${needAlign.length} segments` });
+    for (const m of needAlign) {
+      await writeFileAtomic(sourceAlignPath(m.hash), JSON.stringify(res.segments[m.hash], null, 2));
+    }
+  }
+
+  if (useBoundaryGuard) {
+    const toClean = items.filter((it) => {
+      if (!existsSync(cleanRawPath(it.hash)) || !existsSync(alignPath(it.hash))) return true;
       try {
-        const data = JSON.parse(readFileSync(ap, "utf8")) as { words?: unknown };
-        return !Array.isArray(data.words) || data.words.length === 0;
+        const current = JSON.parse(readFileSync(alignPath(it.hash), "utf8")) as { boundaryGuard?: { cleanRev?: number } };
+        return current.boundaryGuard?.cleanRev !== QWEN_CLEAN_REV;
       } catch {
         return true;
       }
     });
-    if (needAlign.length) {
-      emitProgress(opts.slug, "voice", { phase: "align", done: 0, total: needAlign.length, unit: "segments", detail: "Whisper" });
-      const whisperModel = process.env.WHISPER_MODEL ?? "models/whisper-large-v3";
-      const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-align-job.json`);
+    if (toClean.length) {
+      const cleanJobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-clean-job.json`);
+      const cleanResultPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-clean-result.json`);
       await writeFileAtomic(
-        jobPath,
-        JSON.stringify({ segments: needAlign.map((m) => ({ id: m.hash, audio: rawPath(m.hash, "wav"), text: m.text })) }, null, 2),
+        cleanJobPath,
+        JSON.stringify(
+          {
+            cleanRev: QWEN_CLEAN_REV,
+            segments: toClean.map((m) => ({
+              id: m.hash,
+              audio: rawPath(m.hash),
+              alignment: sourceAlignPath(m.hash),
+              output: cleanRawPath(m.hash),
+              outAlignment: alignPath(m.hash),
+              text: m.text,
+            })),
+          },
+          null,
+          2,
+        ),
       );
-      const outPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-align-result.json`);
-      console.log(`[voice:align] aligning ${needAlign.length} segments with ${whisperModel} (device=${alignDevice})…`);
-      const alignArgs = ["--model", whisperModel, "--job", jobPath, "--out", outPath, "--device", alignDevice];
-      let alignedByWorker = false;
-      const workerUrl = process.env.VOICE_WORKER_URL;
-      if (workerUrl) {
-        const wr = await callVoiceWorker(workerUrl, "/align", alignArgs);
-        if (wr?.timedOut) {
-          throw new Error(
-            `GPU worker request /align timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
-              "restart the GPU worker and re-run — refusing to start a parallel one-shot alignment on the same GPU",
-          );
-        }
-        if (wr) {
-          const filtered = `${(wr.logs ?? "").split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`;
-          if (wr.ok) {
-            process.stdout.write(filtered);
-            alignedByWorker = true;
-          } else {
-            process.stderr.write(`${(wr.logs ?? "") + (wr.error ?? "")}\n`);
-            throw new Error(`whisper alignment worker failed: ${wr.error ?? "unknown error"}`);
-          }
-        } else {
-          console.warn("[voice] persistent GPU worker unavailable, falling back to one-shot alignment");
-        }
+      console.log(`[voice:guard] trimming ${toClean.length} clone segments${opts.guardRetry ? " (retry)" : ""}…`);
+      emitProgress(opts.slug, "voice", { phase: "guard", done: 0, total: toClean.length, unit: "segments" });
+      const r = run(venvPython(), ["scripts/clean_qwen.py", "--job", cleanJobPath, "--out", cleanResultPath]);
+      process.stdout.write(r.stdout);
+      if (r.status !== 0) {
+        process.stderr.write(r.stderr);
+        throw new Error("Qwen boundary-guard cleanup failed");
       }
-      if (!alignedByWorker) {
-        const r = run(venvPython(), ["scripts/align_whisper.py", ...alignArgs]);
-        if (r.status !== 0) {
-          process.stderr.write(r.stdout + r.stderr);
-          throw new Error("whisper alignment worker failed");
-        }
-        process.stdout.write(`${r.stdout.split("\n").filter((l) => l.startsWith("ALIGN") || l.startsWith("LOADED")).join("\n")}\n`);
-      }
-      const res = JSON.parse(await readFile(outPath, "utf8")) as {
-        segments: Record<string, { durationMs: number; words: WordTiming[]; recognized: string; wer: number } | undefined>;
+      const cleanResult = JSON.parse(await readFile(cleanResultPath, "utf8")) as {
+        segments: Record<string, { ok: boolean; error?: string }>;
       };
-      const missingResult = needAlign.filter((m) => !res.segments[m.hash]);
-      if (missingResult.length) {
-        throw new Error(
-          `whisper alignment returned no result for segment(s): ${missingResult.map((m) => m.id).join(", ")} ` +
-            `(job ${jobPath})`,
-        );
-      }
-      const emptyWords = needAlign.filter((m) => m.text.trim() && !(res.segments[m.hash]?.words?.length));
-      if (emptyWords.length) {
-        throw new Error(
-          `whisper alignment returned no words for segment(s): ${emptyWords.map((m) => m.id).join(", ")} ` +
-            `(job ${jobPath})`,
-        );
-      }
-      emitProgress(opts.slug, "voice", { phase: "align", done: 1, total: 1, detail: `${needAlign.length} segments` });
-      for (const m of needAlign) {
-        await writeFileAtomic(sourceAlignPath(m.hash), JSON.stringify(res.segments[m.hash], null, 2));
-      }
-    }
-
-    if (useBoundaryGuard) {
-      const toClean = items.filter((it) => {
-        if (!existsSync(cleanRawPath(it.hash)) || !existsSync(alignPath(it.hash))) return true;
-        try {
-          const current = JSON.parse(readFileSync(alignPath(it.hash), "utf8")) as { boundaryGuard?: { cleanRev?: number } };
-          return current.boundaryGuard?.cleanRev !== QWEN_CLEAN_REV;
-        } catch {
-          return true;
-        }
-      });
-      if (toClean.length) {
-        const cleanJobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-clean-job.json`);
-        const cleanResultPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-clean-result.json`);
-        await writeFileAtomic(
-          cleanJobPath,
-          JSON.stringify(
-            {
-              cleanRev: QWEN_CLEAN_REV,
-              segments: toClean.map((m) => ({
-                id: m.hash,
-                audio: rawPath(m.hash, "wav"),
-                alignment: sourceAlignPath(m.hash),
-                output: cleanRawPath(m.hash),
-                outAlignment: alignPath(m.hash),
-                text: m.text,
-              })),
-            },
-            null,
-            2,
-          ),
-        );
-        console.log(`[voice:guard] trimming ${toClean.length} clone segments${opts.guardRetry ? " (retry)" : ""}…`);
-        emitProgress(opts.slug, "voice", { phase: "guard", done: 0, total: toClean.length, unit: "segments" });
-        const r = run(venvPython(), ["scripts/clean_qwen.py", "--job", cleanJobPath, "--out", cleanResultPath]);
-        process.stdout.write(r.stdout);
-        if (r.status !== 0) {
-          process.stderr.write(r.stderr);
-          throw new Error("Qwen boundary-guard cleanup failed");
-        }
-        const cleanResult = JSON.parse(await readFile(cleanResultPath, "utf8")) as {
-          segments: Record<string, { ok: boolean; error?: string }>;
-        };
-        const failed = toClean.filter((m) => !cleanResult.segments[m.hash]?.ok);
-        if (failed.length) {
-          const details = failed.map((m) => `${m.id}: ${cleanResult.segments[m.hash]?.error ?? "missing cleanup result"}`).join("; ");
-          if (!opts.guardRetry) {
-            console.warn(`[voice:guard] regenerating ${failed.length} segment(s) with conservative sampling: ${details}`);
-            for (const m of failed) {
-              await Promise.all(
-                [rawPath(m.hash, "wav"), cleanRawPath(m.hash), sourceAlignPath(m.hash), alignPath(m.hash), publicMp3(m.hash)].map((file) =>
-                  rm(file, { force: true }),
-                ),
-              );
-            }
-            return runVoice({ ...opts, guardRetry: true });
+      const failed = toClean.filter((m) => !cleanResult.segments[m.hash]?.ok);
+      if (failed.length) {
+        const details = failed.map((m) => `${m.id}: ${cleanResult.segments[m.hash]?.error ?? "missing cleanup result"}`).join("; ");
+        if (!opts.guardRetry) {
+          console.warn(`[voice:guard] regenerating ${failed.length} segment(s) with conservative sampling: ${details}`);
+          for (const m of failed) {
+            await Promise.all(
+              [rawPath(m.hash), cleanRawPath(m.hash), sourceAlignPath(m.hash), alignPath(m.hash), publicMp3(m.hash)].map((file) =>
+                rm(file, { force: true }),
+              ),
+            );
           }
-          throw new Error(`Qwen boundary guards failed after retry: ${details}`);
+          return runVoice({ ...opts, guardRetry: true });
         }
-        emitProgress(opts.slug, "voice", { phase: "guard", done: toClean.length, total: toClean.length, unit: "segments" });
-        for (const m of toClean) refreshMp3.add(m.hash);
+        throw new Error(`Qwen boundary guards failed after retry: ${details}`);
       }
+      emitProgress(opts.slug, "voice", { phase: "guard", done: toClean.length, total: toClean.length, unit: "segments" });
+      for (const m of toClean) refreshMp3.add(m.hash);
     }
+  }
 
-    for (const it of items) {
-      const ap = alignPath(it.hash);
-      const data = existsSync(ap) ? (JSON.parse(await readFile(ap, "utf8")) as { words?: WordTiming[] }) : {};
-      wordsById.set(it.hash, data.words ?? []);
-    }
+  for (const it of items) {
+    const ap = alignPath(it.hash);
+    const data = existsSync(ap) ? (JSON.parse(await readFile(ap, "utf8")) as { words?: WordTiming[] }) : {};
+    wordsById.set(it.hash, data.words ?? []);
   }
 
   // Convert to public mp3 and probe durations in parallel, then build the manifest in script order.
@@ -799,11 +746,9 @@ export async function runVoice(opts: {
   let finalizedCount = 0;
   const finalized = await mapPool(items, finalizeConcurrency, async (it) => {
     const mp3 = publicMp3(it.hash);
-    const edgeRaw = rawPath(it.hash, "mp3");
-    const qwenRaw = useBoundaryGuard ? cleanRawPath(it.hash) : rawPath(it.hash, "wav");
+    const qwenRaw = useBoundaryGuard ? cleanRawPath(it.hash) : rawPath(it.hash);
     if (!existsSync(mp3) || refreshMp3.has(it.hash)) {
-      if (cfg.engine === "edge" && existsSync(edgeRaw)) await copyFileAtomic(edgeRaw, mp3);
-      else if (existsSync(qwenRaw)) await toMp3(qwenRaw, mp3);
+      if (existsSync(qwenRaw)) await toMp3(qwenRaw, mp3);
       else throw new Error(`missing raw audio for segment ${it.id}`);
     }
     const durationMs = await probeDurationMs(mp3);

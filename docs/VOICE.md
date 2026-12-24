@@ -38,7 +38,8 @@ Voice finalization (mp3 conversion and `ffprobe` per segment) runs in a parallel
 | `qwen-clone` | Qwen3-TTS 1.7B Base, reference-based voice cloning | Requires 3+ seconds of audio and an exact transcript. For your own voice, put a 15–30 s recording in `voice/ref/` (wav/mp3, quiet, no music), put the exact text in a `.txt` file, change the paths in `voice.json`, and run `voice <slug>`. Old voice cache does not interfere: the key includes the voice config |
 | `qwen-custom` | Qwen3-TTS 1.7B CustomVoice, built-in timbres | `speaker`: `Ryan`, `Aiden`, `Serena`, `Vivian`, …; Russian is spoken with an accent |
 | `silero` | Silero TTS v5 | `speaker`: `xenia`, `baya`, `kseniya`, `aidar`, `eugene`. Native Russian, very fast (RTF ~0.03–0.12), with controllable accents. By default, `scripts/tts_silero_batch.py` places accents via Silero Stress (plus an override for «уже» → «уж+е») and calls Silero with `put_accent=False`; `useManualAccents: false` delegates accents to Silero's built-in accentuator. Numbers and Latin words are normalized to Russian words and transliteration (`6` → «шесть», `Two Sum` → «Ту Сам», `HashMap` → «хэш-мапу»), because Silero v5 skips digits and distorts Latin words |
-| `edge` | edge-tts (`ru-RU-DmitryNeural`) | Free and CPU-only, but the service is unstable (often closes the connection) — fallback only; word boundaries come from edge-tts itself |
+
+Edge-tts was evaluated in the [voice bakeoff](VOICE_BAKEOFF.md) and rejected: the unofficial cloud service dropped connections, sometimes omitted word boundaries, and mis-stressed words. Its support, worker script, and configs were removed.
 
 After Qwen/Silero synthesis, segments are aligned with `faster-whisper large-v3` (word timestamps + WER check). Text mismatches and skipped words are visible in `content/<slug>/audio/align/*.json`.
 
@@ -63,20 +64,17 @@ Configs in `voices/`:
 |---|---|
 | `qwen-1.7b-base-clone-stock-dmitry.json` | **Default voice** (`voice.json`), clone from the bundled stock Dmitry reference |
 | `qwen-1.7b-custom-ryan.json` | Built-in Ryan timbre (`qwen-custom`) |
-| `edge-dmitry.json` | edge-tts Dmitry |
-| `edge-svetlana.json` | edge-tts Svetlana |
 
-The Silero engine remains in the code, but the `silero-xenia` and `silero-aidar` voices were removed from the library. During batch generation, edge-tts often hits service limits: the worker retries, but a full run may need a restart; finished segments are cached.
+The Silero engine remains in the code as an alternative to Qwen; the bakeoff-approved voices are listed in [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
 
 ## Pronunciation (TTS dictionary)
 
 `ttsPronounce(text, engine)` in `src/voice/tts.ts` applies the dictionary **only to text sent to the synthesizer**: `script.json` and on-screen text keep normal spelling. It has two layers in `src/voice/pronunciation.ts`:
 
-- **Common layer** (`edge`, `silero`): semantic expansions, technical terms, plain transliterations, numbers — no stress marks and no hard-consonant respellings. `edge-tts` gets normal orthography; the Silero worker adds its own accents and does `тест*` → `тэст*`, `индекс` → `индэкс`, `стек*` → `стэк*` in Python.
-- **Edge stress layer** (`edge` only): combining-acute fixes for words Azure/edge-tts stresses incorrectly (for example `таргет` → `та́ргет`); Silero handles these with its `+` accentor, and Qwen handles them itself.
+- **Common layer** (`silero`): semantic expansions, technical terms, plain transliterations, numbers — no stress marks and no hard-consonant respellings. The Silero worker adds its own accents and does `тест*` → `тэст*`, `индекс` → `индэкс`, `стек*` → `стэк*` in Python.
 - **Qwen accent layer** (`qwen-clone`, `qwen-custom`): everything in the common layer plus Qwen-tuned stress marks (uppercase stressed vowels) and phonetic respellings.
 
-Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common layer; Qwen then fuses and stresses it as `хэшмАпа`); Cyrillic «хэш-мапа/мапе/мапу/…» stays in the same form for `edge` and is stressed by Qwen.
+Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common layer; Qwen then fuses and stresses it as `хэшмАпа`); Cyrillic «хэш-мапа/мапе/мапу/…» stays in the same form for Silero and is stressed by Qwen.
 
 **Terms and stress**
 
@@ -84,8 +82,8 @@ Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common laye
 |---|---|---|
 | `тест*` | `тэст*` | hard consonant |
 | `хэш-таблица` | `хэштаблица` | fused, no hyphen pause; for Silero — `хэштабл+ица` |
-| `HashMap` | `хэш-мапа` (edge/Silero) / `хэшмАпа` (Qwen) | Latin input is normalized to Russian |
-| `хэш-мапа/мапе/мапу/…` | `хэш-мапа/мапе/мапу/…` (edge) / `хэшмАпа/хэшмАпе/хэшмАпу/…` (Qwen) | Qwen fuses with stress on А; edge keeps normal spelling |
+| `HashMap` | `хэш-мапа` (Silero) / `хэшмАпа` (Qwen) | Latin input is normalized to Russian |
+| `хэш-мапа/мапе/мапу/…` | `хэш-мапа/мапе/мапу/…` (Silero) / `хэшмАпа/хэшмАпе/хэшмАпу/…` (Qwen) | Qwen fuses with stress on А; Silero keeps normal spelling |
 | `стек*` | `стэк*` | hard consonant and stress on э: стэк, на вершину стэка, воспользоваться стэком, в стэке, стэки… |
 | `совпасть/совпал/совпала/совпали` | `совпАсть/совпАл/совпАла/совпАли` | stress on А; `совпадает/совпадать` → `совпадАет/совпадАть`, `совпадение` → `совпадЕние` |
 | `сортируем/отсортируем` | `сортирУем/отсортирУем` | uppercase У = stress on У (chosen option v3) |
@@ -141,12 +139,12 @@ For project videos (for example, `content/project-overview`), the dictionary als
 
 **Numbers** are written as words with the correct gender and case: «запоминаем 2» → «запоминаем два» (not «две»), «равен 9» → «равен девяти», «равен 13» → «равен тринадцати», «равно 3» → «равно трём», «из 10000 элементов» → «из десяти тысяч элементов», «около 3» → «около трёх», «около 50» → «около пятидесяти», «массив 3, 2, 4» → «массив три, два, четыре».
 
-The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text and only the active engine's settings: `edge` (`voice`, `rate`), `qwen` (model/ref fields/language, `batchSize` with omitted = 1, dtype when not default, boundary guard revision for clone; never `device`), or `silero` (speaker/sampleRate/accents + worker revision). Unrelated engine blocks do not affect the key, so changing the dictionary resynthesizes only affected segments. For Silero, the worker additionally transliterates remaining Latin words (`Two Sum` → «Ту Сам», `i` → «ай») and places accents: `т+эсты`, `+индэкс`, `уж+е`.
+The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text and only the active engine's settings: `qwen` (model/ref fields/language, `batchSize` with omitted = 1, dtype when not default, boundary guard revision for clone; never `device`) or `silero` (speaker/sampleRate/accents + worker revision). Unrelated engine blocks do not affect the key, so changing the dictionary resynthesizes only affected segments. For Silero, the worker additionally transliterates remaining Latin words (`Two Sum` → «Ту Сам», `i` → «ай») and places accents: `т+эсты`, `+индэкс`, `уж+е`.
 
 <!-- VOICE_DICT_TABLE_START -->
 <!-- Generated by `npm run docs:voice-dict` from `src/voice/pronunciation.ts`; do not edit by hand. -->
 
-**Common layer** (`edge`, `silero`; normal orthography, no stress marks):
+**Common layer** (`silero`; normal orthography, no stress marks):
 
 | Pattern | Replacement |
 |---|---|
@@ -230,12 +228,6 @@ The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text
 | `/(исключение)\s+IllegalArgumentException/g` | `$1 о недопустимом аргументе` |
 | `/\bIllegalArgumentException\b/g` | `исключение о недопустимом аргументе` |
 | `/\bTDD\b/g` | `ти ди ди` |
-
-**Edge stress layer** (`edge`; combining acute for words edge-tts stresses incorrectly; Silero handles them with `+` accents):
-
-| Pattern | Replacement |
-|---|---|
-| `/(?<![А-Яа-яЁё])([тТ])аргет([а-яё]*)(?![А-Яа-яЁё])/g` | `$1а́ргет$2` |
 
 **Qwen accent layer** (`qwen-clone`, `qwen-custom`; stress marks and phonetic respellings):
 
@@ -387,7 +379,7 @@ The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text
 - Whisper WER checks words, not stress: «чи́сла» and «числа́» look identical to it, and it may “correct” «две» to «два». Stress errors therefore do not show up in WER.
 - `npx tsx src/cli.ts stress two-sum` — a text linter based on Silero Stress: places accents (`+` before the stressed vowel) in all segments → `content/<slug>/stress/accented.md` and flags homographs (`числа`, `уже`, `стоит`, `потом`, …) and “number + numeral” constructions → `report.json`. It is a checklist for manual review: the accentuator also makes mistakes (for example, it may stress «стоит» incorrectly). Known traps are therefore rephrased in the script: «отрицательные значения» instead of «отрицательные числа», «для каждого элемента» instead of «для каждого числа», «элемент 2» instead of «число 2».
 - Audio verification of stress is a separate heavy task (requires an accent classifier such as TeraAnaly / meter2: 2+ GB of models, non-commercial license, possible errors). It is not included in the pipeline yet.
-- Native Russian engines handle stress most reliably: edge-tts Dmitry/Svetlana and Silero TTS v5 (supports explicit stress marks and SSML). For Qwen clones and custom voices, the rule is: avoid homographs in the script and review `accented.md`.
+- Native Russian Silero TTS v5 handles stress most reliably (supports explicit stress marks and SSML). For Qwen clones and custom voices, the rule is: avoid homographs in the script and review `accented.md`.
 
 ## Models and environment
 
@@ -395,7 +387,7 @@ The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text
 |---|---|---|
 | Qwen3-TTS 1.7B Base/CustomVoice + Tokenizer-12Hz (0.6B models removed) | `models/Qwen3-TTS-*` | ~9.3 GB |
 | faster-whisper large-v3 (CTranslate2) | `models/whisper-large-v3` | ~2.9 GB |
-| Python environment for Qwen/Whisper/Silero/edge | `.venv` (Python 3.12; Linux `.venv/bin/python`, Windows `.venv\Scripts\python.exe`; torch 2.11.0+cu128, `silero==0.5.5`, `silero-stress==1.5`) | — |
+| Python environment for Qwen/Whisper/Silero | `.venv` (Python 3.12; Linux `.venv/bin/python`, Windows `.venv\Scripts\python.exe`; torch 2.11.0+cu128, `silero==0.5.5`, `silero-stress==1.5`) | — |
 
 The Silero TTS v5 model (`v5_ru`, ~139 MB) is downloaded automatically by the `silero` package on the first run of `scripts/tts_silero_batch.py`. Models take about 12 GB on disk. Download and verify them with `npm run models:download` and `npm run models:check` after creating `.venv` (see [`SETUP_LINUX.md#6-models`](SETUP_LINUX.md#6-models) and [`SETUP_WINDOWS.md#6-models`](SETUP_WINDOWS.md#6-models)).
 
@@ -406,7 +398,7 @@ The Silero TTS v5 model (`v5_ru`, ~139 MB) is downloaded automatically by the `s
 - **`VOICE_PYTHON`:** overrides interpreter detection; use an existing executable path if the venv is not at `.venv` (for example `VOICE_PYTHON=/opt/yvf-venv/bin/python` or `VOICE_PYTHON=.venv/bin/python`), or a bare command name on `PATH` like `python3`. Paths are checked for existence; bare command names are resolved by the OS (`spawn` reports `ENOENT` if the command is missing).
 - **Render-only / check dependencies:** `check_flicker.py` (run by every full render) needs `numpy` in the interpreter returned by `venvPython()`, so a Python environment is needed even for render-only runs. `stress` needs `silero-stress`; `voice` needs the full package set from the setup guide.
 
-**GPU.** Local TTS and GPU alignment require an NVIDIA CUDA GPU: **8 GB VRAM or more is recommended** (tested on an RTX 3060 12 GB; Qwen3-TTS 1.7B peaks at ~4.6 GB, plus faster-whisper large-v3). Full GPU mode will not run on 3–4 GB VRAM. Without CUDA, Remotion rendering, ffmpeg, Maven, and the timeline still work, and Silero/edge-tts remain available for narration; Whisper alignment can run on CPU (`align.device: "cpu"`, where the worker chooses `compute_type=int8`), but it is noticeably slower. The `cu128` torch wheel bundles CUDA/cuDNN libraries; only the NVIDIA driver is required from the system; on Linux with NVIDIA, `align_whisper.py` loads CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically.
+**GPU.** Local TTS and GPU alignment require an NVIDIA CUDA GPU: **8 GB VRAM or more is recommended** (tested on an RTX 3060 12 GB; Qwen3-TTS 1.7B peaks at ~4.6 GB, plus faster-whisper large-v3). Full GPU mode will not run on 3–4 GB VRAM. Without CUDA, Remotion rendering, ffmpeg, Maven, and the timeline still work, and Silero remains available for narration; Whisper alignment can run on CPU (`align.device: "cpu"`, where the worker chooses `compute_type=int8`), but it is noticeably slower. The `cu128` torch wheel bundles CUDA/cuDNN libraries; only the NVIDIA driver is required from the system; on Linux with NVIDIA, `align_whisper.py` loads CUDA/cuDNN libraries from `torch/lib` and `site-packages/nvidia/*/lib` automatically.
 
 **Multiple NVIDIA GPUs.** `scripts/tts_qwen.py` and `scripts/align_whisper.py` accept `--device` (default `cuda:0`), and `voice.json` sets the device via `qwen.device` and `align.device` (or environment variables `TTS_DEVICE` / `ALIGN_DEVICE`; `align.device` defaults to the Qwen device). The GPU index is not part of the audio cache hash — moving a voice to another GPU does not resynthesize audio. Alignment can be pinned to a separate GPU:
 

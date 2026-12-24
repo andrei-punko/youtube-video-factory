@@ -19,7 +19,7 @@ test("ttsPronounce applies pronunciation dictionary", () => {
   assert.match(out, /Литкод/);
 });
 
-test("TTS layers differ by engine: Qwen keeps stress marks, edge gets normal orthography", () => {
+test("TTS layers differ by engine: Qwen keeps stress marks, Silero gets normal orthography", () => {
   // Qwen: stress marks, phonetic respellings and Latin dictionary (including HashMap)
   assert.equal(ttsPronounce("HashMap", "qwen-clone"), "хэшмАпа");
   assert.equal(ttsPronounce("хэш-мапу", "qwen-clone"), "хэшмАпу");
@@ -27,19 +27,18 @@ test("TTS layers differ by engine: Qwen keeps stress marks, edge gets normal ort
   assert.equal(ttsPronounce("протестировать", "qwen-clone"), "протестировать");
   assert.equal(ttsPronounce("стек", "qwen-clone"), "стэк");
   assert.equal(ttsPronounce("подстрока", "qwen-clone"), "подстрокА");
-  // edge: common layer only — normal orthography, no uppercase stress marks
-  assert.equal(ttsPronounce("HashMap", "edge"), "хэш-мапа");
-  assert.equal(ttsPronounce("хэш-мапу", "edge"), "хэш-мапу");
-  assert.equal(ttsPronounce("тесты", "edge"), "тесты");
-  assert.equal(ttsPronounce("протестировать", "edge"), "протестировать");
-  assert.equal(ttsPronounce("стек", "edge"), "стек");
-  assert.equal(ttsPronounce("подстрока", "edge"), "подстрока");
-  assert.equal(ttsPronounce("TypeScript", "edge"), "Тайпскрипт");
-  assert.equal(ttsPronounce("UnsupportedOperationException", "edge"), "о неподдерживаемой операции");
+  // Silero: common layer only — normal orthography, no uppercase stress marks
+  assert.equal(ttsPronounce("HashMap", "silero"), "хэш-мапа");
+  assert.equal(ttsPronounce("хэш-мапу", "silero"), "хэш-мапу");
+  assert.equal(ttsPronounce("тесты", "silero"), "тесты");
+  assert.equal(ttsPronounce("протестировать", "silero"), "протестировать");
+  assert.equal(ttsPronounce("стек", "silero"), "стек");
+  assert.equal(ttsPronounce("подстрока", "silero"), "подстрока");
+  assert.equal(ttsPronounce("TypeScript", "silero"), "Тайпскрипт");
+  assert.equal(ttsPronounce("UnsupportedOperationException", "silero"), "о неподдерживаемой операции");
   // numbers are normalized for every engine
-  assert.equal(ttsPronounce("около 3", "edge"), "около трёх");
-  // edge stress override: «таргет» → «та́ргет» with combining acute; Silero/Qwen keep plain spelling for their own accentors
-  assert.equal(ttsPronounce("таргет и таргета", "edge"), "та\u0301ргет и та\u0301ргета");
+  assert.equal(ttsPronounce("около 3", "silero"), "около трёх");
+  // Silero and Qwen keep «таргет» spelling for their own stress handling
   assert.equal(ttsPronounce("таргет и таргета", "silero"), "таргет и таргета");
   assert.equal(ttsPronounce("таргет и таргета", "qwen-clone"), "таргет и таргета");
 });
@@ -98,10 +97,10 @@ test("cacheHash uses only engine-relevant fields", () => {
       batchSize: 4,
     },
   };
-  // Irrelevant fields (edge block, device) do not change the Qwen hash; omitted batchSize equals 1.
+  // Irrelevant fields (align block, device) do not change the Qwen hash; omitted batchSize equals 1.
   assert.equal(
     cacheHash(qwenBase, "привет"),
-    cacheHash({ ...qwenBase, edge: { voice: "some-voice", rate: "+5%" }, qwen: { ...qwenBase.qwen, device: "cuda:1" } }, "привет"),
+    cacheHash({ ...qwenBase, align: { device: "cpu" }, qwen: { ...qwenBase.qwen, device: "cuda:1" } }, "привет"),
   );
   assert.equal(
     cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: undefined } }, "привет"),
@@ -126,15 +125,12 @@ test("cacheHash uses only engine-relevant fields", () => {
   const sileroBase = { label: "s", engine: "silero" as const, silero: { speaker: "xenia" } };
   assert.equal(
     cacheHash(sileroBase, "привет"),
-    cacheHash({ ...sileroBase, edge: { voice: "some-voice" } }, "привет"),
+    cacheHash({ ...sileroBase, align: { device: "cpu" } }, "привет"),
   );
   assert.notEqual(cacheHash(sileroBase, "привет"), cacheHash({ ...sileroBase, silero: { speaker: "baya" } }, "привет"));
 
-  const edgeBase = { label: "e", engine: "edge" as const, edge: { voice: "ru-RU-DmitryNeural", rate: "+0%" } };
-  assert.notEqual(cacheHash(edgeBase, "привет"), cacheHash({ ...edgeBase, edge: { ...edgeBase.edge, rate: "+10%" } }, "привет"));
   // Different engines never share a key.
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash(sileroBase, "привет"));
-  assert.notEqual(cacheHash(sileroBase, "привет"), cacheHash(edgeBase, "привет"));
 });
 
 test("collectSegments flattens scenes in order", () => {

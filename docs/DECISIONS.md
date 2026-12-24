@@ -22,7 +22,7 @@ The detailed rules are in [`RULES.md#visuals-timing-and-tracing`](RULES.md#visua
 
 - **Local Qwen3-TTS is the production engine.** The public default (`voice.json`) uses `qwen-clone` with the bundled stock Dmitry reference (`voice/stock/dmitry-edge.mp3` + `.txt`), so the repository works without a personal voice sample.
 - **Personal voices are local overrides.** Put a reference under `voice/ref/`, create a gitignored `voice.local.json`, and pass `--config voice.local.json` or set `VOICE_CONFIG`. Do not commit personal voice recordings.
-- **Edge-tts is fallback only.** It is free and CPU-only, but the service is unofficial and unstable, so it is not the default for production.
+- **Edge-tts was removed after the bakeoff.** The unofficial cloud service is unstable (dropped connections, missing `WordBoundary`) and mis-stressed Russian words; its worker, schema support, and configs were removed. Historical record: [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
 - **Silero remains as an optional engine.** Native Russian and fast, but its voice configs are not part of the default library; Qwen is used for the main pipeline.
 - **Voice bakeoff results.** Listening tests approved both Qwen clones (`stock-dmitry`, `andrei`), Silero `manual` voices `xenia` and `kseniya`, and Qwen CustomVoice `Dylan` with the `ru-native` instruction (slower pace, suitable for some videos only). Edge was rejected for service unreliability; Silero `auto` and other CustomVoice speakers/instructions were rejected. Reasons, fixes, and the audio-chain TODO are in [`VOICE_BAKEOFF.md`](VOICE_BAKEOFF.md).
 - **Audio master as a post-render step.** Every full render applies the master and flicker check documented in [`PIPELINE.md#post-render-checks`](PIPELINE.md#post-render-checks).

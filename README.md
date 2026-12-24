@@ -61,7 +61,7 @@ A LeetCode breakdown has 11 scenes in TDD style:
 |---|---|---|
 | OS | Windows, Linux | CI runs unit tests on Ubuntu and Windows; full render/validate/voice run manually. **macOS is not tested** and has no setup guide. Setup: [`docs/SETUP_LINUX.md`](docs/SETUP_LINUX.md), [`docs/SETUP_WINDOWS.md`](docs/SETUP_WINDOWS.md) |
 | Node.js | 24+ | CLI, Remotion, TypeScript tooling; run `npm ci` separately per OS and do not copy `node_modules/` |
-| Python | 3.12 in `.venv` | Qwen/Whisper/Silero/edge TTS workers and the render flicker check; create `.venv` on the same OS (see setup guides) |
+| Python | 3.12 in `.venv` | Qwen/Whisper/Silero TTS workers and the render flicker check; create `.venv` on the same OS (see setup guides) |
 | Java | JDK 21 with `javac` | Maven/JUnit validation; a JRE-only install fails `validate` (see setup guides) |
 | Maven | 3.x | `validate` step (`mvn` on `PATH`) |
 | ffmpeg / ffprobe | recent, on `PATH` | System builds are required: audio conversion, loudness mastering, post-processing, flicker check (Remotion’s bundled ffmpeg is stripped down) |
@@ -69,7 +69,7 @@ A LeetCode breakdown has 11 scenes in TDD style:
 | NVIDIA GPU | optional; **8+ GB VRAM recommended** for local Qwen TTS and GPU alignment | see [`docs/VOICE.md`](docs/VOICE.md#models-and-environment) |
 | Disk | ~12 GB for models + space for renders and audio cache | models live in `models/` |
 | RAM | 16 GB+ recommended for parallel renders | benchmarks were run on 64 GB |
-| Network | needed for `npm ci`, model download, `fetch`, `generate`, `edge-tts`, and the first render | the first render downloads Chrome Headless Shell (~102 MB) |
+| Network | needed for `npm ci`, model download, `fetch`, `generate`, and the first render | the first render downloads Chrome Headless Shell (~102 MB) |
 
 Model sizes, VRAM details, and CPU-mode limitations: [`docs/VOICE.md`](docs/VOICE.md#models-and-environment). Environment variables: [`docs/ENV.md`](docs/ENV.md). Common problems: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 
@@ -138,5 +138,5 @@ MIT — see [`LICENSE`](LICENSE). Attribution information is in [`NOTICE`](NOTIC
 ## Notes and limitations
 
 - **OpenCode and the generation model (important for billing).** See [`docs/PIPELINE.md`](docs/PIPELINE.md#opencode-cli-in-generate) for the pinned CLI/model, billing constraints, and the SDK probe.
-- **edge-tts.** Unofficial and unstable; not used for production narration — see [`docs/VOICE.md`](docs/VOICE.md#engines).
+- **edge-tts (removed).** Evaluated and rejected after the voice bakeoff for service unreliability and removed from the pipeline — see [`docs/VOICE_BAKEOFF.md`](docs/VOICE_BAKEOFF.md).
 - **Rights.** Only clone your own voice or a voice with explicit consent; model licenses are listed in [`docs/VOICE.md`](docs/VOICE.md#models-and-environment).

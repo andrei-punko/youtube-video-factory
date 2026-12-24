@@ -43,7 +43,8 @@ Silero `manual` was chosen over `auto`. On the full `two-sum` script the two acc
 
 - **Silero «индЕксы» → «Индексы»:** the built-in accentor put stress on `э` in `auto` mode. `fix_overrides()` is now applied in both modes before synthesis; Silero's accentor preserves explicit `+` marks and accents the rest. `SILERO_WORKER_REV` was bumped to 12 so cached audio is regenerated.
 - **Qwen CustomVoice without instruction:** `qwen.instruct: ""` now explicitly disables the style prompt instead of falling back to `DEFAULT_INSTRUCT` (`--instruct` is passed when the field is defined; `tts_qwen.py` distinguishes omitted `None` from an explicit empty string). The audio cache hash distinguishes omitted, empty, and non-empty `instruct`.
-- **Edge «таргЕт» → «тАргет»:** added the edge-only `EDGE_STRESS_RULES` layer using a combining acute for all case forms of `таргет`; Silero and Qwen keep their own stress handling. Generated dictionary tables in [`VOICE.md`](VOICE.md) were updated.
+- **Edge «таргЕт» → «тАргет»:** during the bakeoff an edge-only `EDGE_STRESS_RULES` layer was added using a combining acute for all case forms of `таргет`; Silero and Qwen kept their own stress handling. After the bakeoff edge support and this rule were removed together with the engine.
+- **Edge support removed:** after the bakeoff the edge worker script, edge configs, schema support, dependency, and tests were deleted. Only this historical record and the decision notes in [`DECISIONS.md`](DECISIONS.md) and [`VOICE.md`](VOICE.md) remain.
 
 ## Audio chain and follow-up TODO
 

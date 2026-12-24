@@ -1,4 +1,4 @@
-# Python 3.12 packages for Qwen/Whisper/Silero/edge workers (shared by Linux and Windows).
+# Python 3.12 packages for Qwen/Whisper/Silero workers (shared by Linux and Windows).
 #
 # Create the virtualenv on the same OS as the pipeline, then install PyTorch first
 # (CUDA cu128 build; use the CPU index on CPU-only machines) and the remaining packages:
@@ -25,7 +25,6 @@ transformers==4.57.3
 accelerate==1.12.0
 silero==0.5.5
 silero-stress==1.5
-edge-tts==7.4.2
 soundfile==0.14.0
 sox==1.5.0
 soxr==1.2.0

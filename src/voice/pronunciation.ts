@@ -3,7 +3,7 @@
  *
  * Two layers:
  * - COMMON_RULES — engine-agnostic lexical/semantic normalization and plain transliterations; no
- *   stress marks. Used by `edge` and `silero` (the Silero worker adds its own "+" accents).
+ *   stress marks. Used by `silero` (the Silero worker adds its own "+" accents).
  * - QWEN_ACCENT_RULES — the Qwen dictionary with explicit stress marks (uppercase stressed vowels)
  *   and phonetic respellings tuned for Qwen3-TTS. Keeps the historical Qwen output unchanged.
  *
@@ -11,7 +11,7 @@
  * check (`scripts/gen-voice-dict.mjs`).
  */
 
-export type TtsEngine = "edge" | "qwen-clone" | "qwen-custom" | "silero";
+export type TtsEngine = "qwen-clone" | "qwen-custom" | "silero";
 
 export type PronunciationRule = {
   pattern: RegExp;
@@ -29,7 +29,7 @@ export function applyPronunciationRules(text: string, rules: PronunciationRule[]
 /**
  * Engine-agnostic layer: semantic expansions, technical terms, and normal-spelling transliterations.
  * Deliberately contains no uppercase stress marks and no hard-consonant respellings (`тест*`/`стек*`)
- * so edge-tts keeps natural orthography and Silero's accentor works on normal words.
+ * so Silero's accentor works on normal words.
  */
 export const COMMON_RULES: PronunciationRule[] = [
   { pattern: /\bYouTube Video Factory\b/g, replacement: "Ютуб Видео Фэктори" },
@@ -112,15 +112,6 @@ export const COMMON_RULES: PronunciationRule[] = [
   { pattern: /(исключение)\s+IllegalArgumentException/g, replacement: "$1 о недопустимом аргументе" },
   { pattern: /\bIllegalArgumentException\b/g, replacement: "исключение о недопустимом аргументе" },
   { pattern: /\bTDD\b/g, replacement: "ти ди ди" },
-];
-
-/**
- * Edge-specific stress fixes for words Azure/edge-tts stresses incorrectly. Silero handles these
- * words with its own "+" accentor, so this layer is not applied there.
- */
-export const EDGE_STRESS_RULES: PronunciationRule[] = [
-  // «тАргет» → combining acute forces stress on the first syllable for all case forms.
-  { pattern: /(?<![А-Яа-яЁё])([тТ])аргет([а-яё]*)(?![А-Яа-яЁё])/g, replacement: "$1а\u0301ргет$2" },
 ];
 
 /** Qwen-specific dictionary: stress marks (uppercase vowels) and phonetic respellings. */
@@ -268,6 +259,5 @@ export const QWEN_ACCENT_RULES: PronunciationRule[] = [
 
 /** Rules applied to an engine's text before number normalization. */
 export function rulesForEngine(engine: TtsEngine): PronunciationRule[] {
-  if (engine === "edge") return [...COMMON_RULES, ...EDGE_STRESS_RULES];
   return engine === "silero" ? COMMON_RULES : QWEN_ACCENT_RULES;
 }

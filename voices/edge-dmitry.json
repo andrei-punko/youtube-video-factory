@@ -1,8 +1,0 @@
-{
-  "label": "edge-dmitry",
-  "engine": "edge",
-  "edge": {
-    "voice": "ru-RU-DmitryNeural",
-    "rate": "+0%"
-  }
-}

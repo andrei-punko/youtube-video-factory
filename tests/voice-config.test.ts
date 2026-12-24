@@ -17,6 +17,10 @@ test("VoiceConfigSchema reports clear engine-specific errors", () => {
   assert.equal(badEngine.success, false);
   assert.ok(badEngine.error?.issues.some((i) => i.path.includes("engine")));
 
+  const removedEdge = VoiceConfigSchema.safeParse({ label: "x", engine: "edge", edge: { voice: "ru-RU-DmitryNeural" } });
+  assert.equal(removedEdge.success, false);
+  assert.ok(removedEdge.error?.issues.some((i) => i.path.includes("engine")));
+
   const clone = VoiceConfigSchema.safeParse({ label: "x", engine: "qwen-clone", qwen: { model: "m" } });
   assert.equal(clone.success, false);
   assert.match(clone.error?.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n") ?? "", /qwen\.refAudio/);

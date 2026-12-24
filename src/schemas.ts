@@ -347,8 +347,7 @@ export type ProblemJson = {
 export const VoiceConfigSchema = z
   .object({
     label: z.string().min(1),
-    engine: z.enum(["edge", "qwen-clone", "qwen-custom", "silero"]),
-    edge: z.object({ voice: z.string().min(1), rate: z.string().optional() }).optional(),
+    engine: z.enum(["qwen-clone", "qwen-custom", "silero"]),
     qwen: z
       .object({
         model: z.string(),
