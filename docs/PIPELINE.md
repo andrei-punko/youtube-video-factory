@@ -94,9 +94,10 @@ Rules: if `out/<slug>/video.mp4` already exists, the slug is skipped (use `--for
 
 ## Broker run
 
-`broker` is a persistent process that owns the queue, scheduler, GPU workers, and dashboard/API. New tasks arrive through the queue and are picked up without restarting the process:
+`broker` is a persistent process that owns the queue, scheduler, GPU workers, and dashboard/API. New tasks arrive through the queue and are picked up without restarting the process. For everyday startup use the root launcher `npm start` (`node start.mjs`): it runs the broker on port `8787` with `--render 3` and auto render concurrency (env `RENDER_CONCURRENCY` or `--render-concurrency` overrides it; any extra arguments are forwarded).
 
 ```bash
+npm start                                  # root launcher: broker --port 8787 --render 3 (auto concurrency)
 npx tsx src/cli.ts broker --port 8787 --render 1
 npx tsx src/cli.ts submit two-sum
 npx tsx src/cli.ts submit new-task --generate --force

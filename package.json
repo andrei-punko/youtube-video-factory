@@ -5,6 +5,7 @@
   "type": "module",
   "description": "YouTube video factory: LeetCode TDD breakdowns and project overviews with tests, TTS voiceover and Remotion rendering",
   "scripts": {
+    "start": "node start.mjs",
     "cli": "tsx src/cli.ts",
     "test": "node scripts/run-tests.mjs",
     "check-docs": "node scripts/check-docs.mjs",
