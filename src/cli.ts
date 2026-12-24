@@ -4,10 +4,13 @@ import { existsSync, renameSync } from "node:fs";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "./content/script.js";
+import { currentSnapshot, startDashboard } from "./dashboard/server.js";
+import { emitProgress } from "./events.js";
 import { saveProblem } from "./fetch/leetcode.js";
 import { writePackageExtras } from "./package.js";
 import { parseVideoProps } from "./props-schema.js";
 import { acquireSlugLock, assertSlug, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "./paths.js";
+import { statusText } from "./status.js";
 import { buildTimeline, toSrt, writeTimelineArtifacts } from "./timeline/build.js";
 import { validateJava } from "./validate/java.js";
 import { isValidationFresh } from "./validate/freshness.js";
@@ -30,6 +33,8 @@ Commands:
                      voice → timeline → render → out/<slug>/variants/<label>/video.mp4
   check <slug>       schema + reference consistency check for script.json
   stress <slug>      accentize narration (Silero Stress) + flag stress homographs → content/<slug>/stress/
+  status             print current pipeline state from logs/events.jsonl
+  dashboard          local swimlane dashboard (--port 8787) over logs/events.jsonl
   batch <slug...>    process multiple slugs in resource lanes (voice/render/generate), see batch --help`);
 }
 
@@ -44,6 +49,7 @@ const CLI_OPTIONS = {
   concurrency: { type: "string" },
   label: { type: "string" },
   video: { type: "string" },
+  port: { type: "string" },
   "skip-voice": { type: "boolean" },
   "no-render": { type: "boolean" },
   "no-fix": { type: "boolean" },
@@ -185,6 +191,7 @@ async function checkFlicker(videoPath: string, propsPath: string): Promise<void>
 
 /** Run audio mastering, thumbnail, srt and flicker concurrently, then atomically swap in the mastered video. */
 async function runPostRender(opts: {
+  slug: string;
   output: string;
   outDir: string;
   propsPath: string;
@@ -204,10 +211,12 @@ async function runPostRender(opts: {
   tasks.push(
     (async () => {
       const t = Date.now();
+      emitProgress(opts.slug, "render", { phase: "master", detail: "loudnorm −16 LUFS" });
       try {
         master = await masterForYouTube(opts.output);
       } finally {
         masterMs = Date.now() - t;
+        emitProgress(opts.slug, "render", { phase: "master", done: 1, total: 1 });
       }
     })(),
   );
@@ -215,10 +224,12 @@ async function runPostRender(opts: {
     tasks.push(
       (async () => {
         const t = Date.now();
+        emitProgress(opts.slug, "render", { phase: "thumbnail" });
         try {
           await renderThumbnail(opts.propsPath, opts.outDir, opts.publicDir);
         } finally {
           thumbnailMs = Date.now() - t;
+          emitProgress(opts.slug, "render", { phase: "thumbnail", done: 1, total: 1 });
         }
       })(),
     );
@@ -227,10 +238,12 @@ async function runPostRender(opts: {
     tasks.push(
       (async () => {
         const t = Date.now();
+        emitProgress(opts.slug, "render", { phase: "flicker" });
         try {
           await checkFlicker(opts.output, opts.propsPath);
         } finally {
           flickerMs = Date.now() - t;
+          emitProgress(opts.slug, "render", { phase: "flicker", done: 1, total: 1 });
         }
       })(),
     );
@@ -249,8 +262,10 @@ async function runPostRender(opts: {
   }
   if (opts.srt !== undefined) {
     const t = Date.now();
+    emitProgress(opts.slug, "render", { phase: "srt" });
     await writeFileAtomic(path.join(opts.outDir, "subtitles.srt"), opts.srt);
     srtMs = Date.now() - t;
+    emitProgress(opts.slug, "render", { phase: "srt", done: 1, total: 1 });
   }
   return { masterMs, thumbnailMs, srtMs, flickerMs, postMs: Date.now() - started };
 }
@@ -269,13 +284,21 @@ async function renderFullVideo(opts: {
   return await withRenderPublic(opts.slug, opts.outDir, async (publicDir) => {
     let committed = false;
     try {
+      emitProgress(opts.slug, "render", { phase: "remotion", detail: "Remotion render" });
       const renderTiming = renderVideoFile({
         propsPath: opts.propsPath,
         output: partial,
         concurrency: opts.concurrency,
         publicDir,
       });
+      emitProgress(opts.slug, "render", {
+        phase: "remotion",
+        done: 1,
+        total: 1,
+        detail: `${(renderTiming.remotionMs / 1000).toFixed(1)}s`,
+      });
       const post = await runPostRender({
+        slug: opts.slug,
         output: partial,
         outDir: opts.outDir,
         propsPath: opts.propsPath,
@@ -307,6 +330,8 @@ async function main() {
     "variant",
     "check",
     "stress",
+    "status",
+    "dashboard",
     "batch",
   ]);
   const MUTATING_COMMANDS = new Set(["fetch", "generate", "validate", "voice", "timeline", "render", "stress", "build", "variant"]);
@@ -342,6 +367,17 @@ async function main() {
   const hasFlag = (name: string) => values[name.slice(2)] === true;
   if (hasFlag("--help")) {
     usage();
+    return;
+  }
+  if (cmd === "status") {
+    console.log(statusText(currentSnapshot()));
+    return;
+  }
+  if (cmd === "dashboard") {
+    const port = Number(opt("--port") ?? 8787);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`invalid --port ${JSON.stringify(opt("--port"))}`);
+    const { url } = await startDashboard({ port });
+    console.log(`[dashboard] ${url} (Ctrl+C to stop)`);
     return;
   }
   const slugArg = parsedArgs.positionals[0];
@@ -401,6 +437,7 @@ async function main() {
 
     if (cmd === "generate") {
       const { generateWithOpenCode } = await import("./generate/opencode.js");
+      emitProgress(slug, "generate", { phase: "start", detail: "OpenCode" });
       const res = await generateWithOpenCode({ slug, contentDir: "content", projectRoot: process.cwd(), fix: !hasFlag("--no-fix") });
       console.log(JSON.stringify(res, null, 2));
       if (!res.ok) process.exitCode = 2;
@@ -415,11 +452,13 @@ async function main() {
     }
 
     if (cmd === "timeline") {
+      emitProgress(slug, "timeline", { phase: "build" });
       const result = await buildTimeline({ slug, manifestPath: opt("--manifest") });
       const outDir = opt("--out-dir");
       const propsOut = opt("--props");
       const artifacts = await writeTimelineArtifacts(result, { slug, outDir, propsOut, writeSrt: true });
       const pkg = await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
+      emitProgress(slug, "timeline", { phase: "done", done: 1, total: 1 });
       console.log("package:", pkg.descriptionPath);
       console.log(`timeline: ${result.props.scenes.length} scenes, ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
       for (const s of result.props.scenes) {
@@ -501,11 +540,13 @@ async function main() {
         console.log(`[voice] engine=${cfg.engine} label=${cfg.label}`);
         await runVoice({ slug, config: cfg, manifestPath });
       }
+      emitProgress(slug, "timeline", { phase: "build" });
       const result = await buildTimeline({ slug, manifestPath });
       const noRender = hasFlag("--no-render");
       const artifacts = await writeTimelineArtifacts(result, { slug, writeSrt: noRender });
       const outDir = paths.outDir;
       await writePackageExtras({ slug, propsPath: artifacts.propsPath, outDir });
+      emitProgress(slug, "timeline", { phase: "done", done: 1, total: 1 });
       console.log(`timeline: ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
       if (noRender) return;
       await mkdir(outDir, { recursive: true });
@@ -541,6 +582,7 @@ async function main() {
       await mkdir(outDir, { recursive: true });
       console.log(`[variant] ${label}: engine=${cfg.engine} config=${configPath}`);
       await runVoice({ slug, config: cfg, manifestPath });
+      emitProgress(slug, "timeline", { phase: "build" });
       const result = await buildTimeline({ slug, manifestPath });
       const noRender = hasFlag("--no-render");
       await writeTimelineArtifacts(result, {
@@ -551,6 +593,7 @@ async function main() {
         writeSrt: noRender,
       });
       await writePackageExtras({ slug, propsPath, outDir });
+      emitProgress(slug, "timeline", { phase: "done", done: 1, total: 1 });
       console.log(`[variant] ${label}: timeline ${result.props.totalFrames} frames = ${(result.props.totalFrames / result.props.fps).toFixed(1)}s`);
       if (noRender) return;
       const output = path.join(outDir, "video.mp4");

@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { mkdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { emitEvent } from "./events.js";
 import { assertSlug, slugPaths, venvPython } from "./paths.js";
 import { isValidationFresh } from "./validate/freshness.js";
 
@@ -245,6 +246,24 @@ export async function runBatch(argv: string[]): Promise<number> {
     return 0;
   }
 
+  const batchId = `b-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  process.env.PIPELINE_BATCH_ID = batchId;
+  process.env.PIPELINE_EVENTS_FILE = path.resolve(process.env.PIPELINE_EVENTS_FILE ?? path.join("logs", "events.jsonl"));
+  emitEvent({
+    type: "batch_started",
+    batchId,
+    pid: process.pid,
+    options: { generate: opts.generate, force: opts.force, render: opts.render, gpus: opts.gpus },
+    slugs: jobs.map((j) => j.slug),
+  });
+  for (const job of jobs) {
+    if (job.status === "skipped") {
+      emitEvent({ type: "job_planned", batchId, slug: job.slug, stages: [], skipped: true, reason: job.reason });
+    } else {
+      emitEvent({ type: "job_planned", batchId, slug: job.slug, stages: job.stages });
+    }
+  }
+
   const gpuDevices = detectGpuDevices(opts.gpus);
   const freeDevices = [...gpuDevices];
   const laneCapacity: Record<Lane, number> = {
@@ -362,6 +381,7 @@ export async function runBatch(argv: string[]): Promise<number> {
     const p = (async () => {
       await mkdir(logDir, { recursive: true });
       const fd = openSync(logPath, "a");
+      const stageStartedMs = Date.now();
       try {
         const env: NodeJS.ProcessEnv = { ...process.env };
         if (stage === "voice" && device !== undefined) {
@@ -383,6 +403,7 @@ export async function runBatch(argv: string[]): Promise<number> {
           windowsHide: true,
           detached: process.platform !== "win32",
         });
+        emitEvent({ type: "stage_started", batchId, slug: job.slug, stage, pid: child.pid });
         activeChildren.add(child);
         const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; spawnError?: Error }>((resolve) => {
           child.on("error", (err) => resolve({ code: null, signal: null, spawnError: err }));
@@ -393,10 +414,20 @@ export async function runBatch(argv: string[]): Promise<number> {
         job.timings[stage] = Number(sec.toFixed(1));
         const ok = result.code === 0 && !result.spawnError;
         const now = new Date().toISOString().slice(11, 19);
+        const failDetail = result.spawnError ? result.spawnError.message : result.signal ? `signal ${result.signal}` : `exit ${result.code}`;
+        emitEvent({
+          type: "stage_finished",
+          batchId,
+          slug: job.slug,
+          stage,
+          ok,
+          ms: Date.now() - stageStartedMs,
+          ...(ok ? {} : { error: failDetail }),
+        });
         if (ok) {
           console.log(`[batch ${now}] ${job.slug}: ${stage} done in ${sec.toFixed(1)}s`);
         } else {
-          const detail = result.spawnError ? result.spawnError.message : result.signal ? `signal ${result.signal}` : `exit ${result.code}`;
+          const detail = failDetail;
           console.log(`[batch ${now}] ${job.slug}: ${stage} FAILED (${detail}) in ${sec.toFixed(1)}s — ${logPath}`);
           const tail = tailLines(logPath, 12);
           if (tail) console.log(tail.replace(/^/gm, "    "));
@@ -414,6 +445,7 @@ export async function runBatch(argv: string[]): Promise<number> {
         job.index++;
         if (job.index >= job.stages.length) {
           job.status = "done";
+          emitEvent({ type: "job_done", batchId, slug: job.slug, status: "done" });
           console.log(`[batch] ${job.slug}: done (${job.stages.map((s) => `${s}=${(job.timings[s] ?? 0).toFixed(1)}s`).join(", ")})`);
         } else {
           job.status = "pending";
@@ -421,6 +453,7 @@ export async function runBatch(argv: string[]): Promise<number> {
       } else {
         job.status = "failed";
         job.error = `${stage} failed`;
+        emitEvent({ type: "job_done", batchId, slug: job.slug, status: "failed", error: job.error });
         if (opts.failFast) {
           stopScheduling = true;
           console.log("[batch] --fail-fast: not starting new stages");
@@ -487,6 +520,17 @@ export async function runBatch(argv: string[]): Promise<number> {
       if (job.status === "pending") job.status = "cancelled";
     }
   }
+  for (const job of jobs) {
+    if (job.status === "cancelled") {
+      emitEvent({ type: "job_done", batchId, slug: job.slug, status: "cancelled" });
+    }
+  }
+  emitEvent({
+    type: "batch_finished",
+    batchId,
+    interrupted,
+    jobs: jobs.map((j) => ({ slug: j.slug, status: j.status })),
+  });
 
   const usedStages: BatchStage[] = ["fetch", "generate", "validate", "voice", "timeline", "render"];
   console.log("\n[batch] summary:");

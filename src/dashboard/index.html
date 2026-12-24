@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Видео-конвейер · swimlane</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #131a2e; --panel2: #18213a; --line: #263252;
+    --text: #e6ecff; --muted: #8fa0c4; --dim: #5c6d92;
+    --generate: #a78bfa; --validate: #fbbf24; --voice: #22d3ee; --timeline: #f472b6; --render: #4ade80;
+    --ok: #4ade80; --fail: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+  body { padding: 20px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 10px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 13px; margin: 22px 0 8px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  h2.batch-head { margin-top: 26px; color: var(--text); font-size: 14px; }
+  #subtitle { color: var(--muted); font-size: 13px; }
+  #clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; text-align: right; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card-head { display: flex; border-bottom: 1px solid var(--line); background: var(--panel2); font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .card-head .side-h { width: 300px; flex: none; padding: 8px 14px; border-right: 1px solid var(--line); }
+  .card-head .flow-h { flex: 1; padding: 8px 16px; }
+  .row { display: flex; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .side { width: 300px; flex: none; padding: 10px 14px; border-right: 1px solid var(--line); }
+  .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 12.5px; font-weight: 600; word-break: break-all; }
+  a.slug-link { color: var(--voice); text-decoration: none; border-bottom: 1px dashed rgba(34,211,238,.55); cursor: pointer; }
+  a.slug-link:hover { color: #fff; border-bottom-color: #fff; }
+  a.slug-link::after { content: " ↗"; font-size: 10px; opacity: .8; }
+  .state { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; margin-top: 6px; border: 1px solid; }
+  .st-queued, .st-skipped, .st-cancelled { color: var(--dim); border-color: var(--dim); }
+  .st-running { color: var(--voice); border-color: var(--voice); }
+  .st-done { color: var(--ok); border-color: var(--ok); }
+  .st-failed, .st-stale { color: var(--fail); border-color: var(--fail); }
+  .prog { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .prog b { color: var(--text); font-weight: 600; }
+  .err { color: var(--fail); }
+  .vline { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10px; }
+  .chip { display: inline-block; border: 1px solid; border-radius: 4px; padding: 1px 5px; font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .chip.red { color: var(--fail); border-color: rgba(248,113,113,.55); background: rgba(248,113,113,.12); }
+  .chip.green { color: var(--ok); border-color: rgba(74,222,128,.45); background: rgba(74,222,128,.10); }
+  .chip.fail { color: var(--fail); border-color: var(--fail); background: rgba(248,113,113,.12); }
+  .flow { flex: 1; min-width: 0; padding: 12px 16px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .steps { display: grid; gap: 8px; }
+  .step { position: relative; overflow: hidden; min-height: 54px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(143,160,196,.25); background: rgba(255,255,255,.015); color: var(--dim); }
+  .step .sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c); opacity: .17; transition: width .8s linear; z-index: 0; }
+  .step .sname { position: relative; z-index: 1; font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step .sinfo { position: relative; z-index: 1; font-size: 10px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .step .schips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .step .schips .chip { font-size: 9px; padding: 0 4px; line-height: 15px; }
+  .step.done { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+  .step.done .sfill { width: 100% !important; opacity: .13; }
+  .step.running { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 16px color-mix(in srgb, var(--c) 22%, transparent); }
+  .step.running .sinfo { color: var(--text); }
+  .step.failed { border-color: var(--fail); color: var(--fail); background: rgba(248,113,113,.08); }
+  .step.pending { border-style: dashed; opacity: .6; }
+  .rail { position: relative; height: 12px; margin: 0 1px; }
+  .rail-line { position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 2px; background: var(--line); }
+  .marker { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; border: 2px solid var(--c, var(--voice)); box-shadow: 0 0 10px var(--c, var(--voice)); transition: left .9s linear, border-color .3s; z-index: 2; }
+  .empty { padding: 28px; color: var(--muted); text-align: center; }
+  #error { color: var(--fail); font-size: 12px; margin-top: 8px; }
+  .lane-row { display: flex; border-bottom: 1px solid var(--line); min-height: 48px; }
+  .lane-row:last-child { border-bottom: none; }
+  .lane-name { width: 170px; flex: none; padding: 7px 14px; border-right: 1px solid var(--line); font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px; }
+  .lane-name b { color: var(--text); font-weight: 600; }
+  .lane-name .pct { color: var(--muted); font-size: 10.5px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .lane-name .now-occ { color: var(--voice); font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lane-track { position: relative; flex: 1; height: 48px; margin-right: 16px; }
+  .ub { position: absolute; top: 10px; height: 26px; border-radius: 5px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); font-size: 10px; line-height: 24px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ub.running { background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); }
+  .ub-tick { position: absolute; top: 12px; height: 22px; width: 3px; border-radius: 2px; opacity: .9; }
+  .lane-now { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(34, 211, 238, .55); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Видео-конвейер <span style="color:var(--muted);font-weight:400">· swimlane</span></h1>
+    <div id="subtitle">загрузка…</div>
+  </div>
+  <div id="clock"></div>
+</header>
+<div class="legend">
+  <span><i class="dot" style="background:var(--generate)"></i>generate</span>
+  <span><i class="dot" style="background:var(--validate)"></i>validate</span>
+  <span><i class="dot" style="background:var(--voice)"></i>voice</span>
+  <span><i class="dot" style="background:var(--timeline)"></i>timeline</span>
+  <span><i class="dot" style="background:var(--render)"></i>render</span>
+  <span><i class="dot" style="background:var(--fail)"></i>ошибка</span>
+</div>
+<div id="root"></div>
+<div id="error"></div>
+<script>
+(function () {
+  var COLORS = { fetch: "#94a3b8", generate: "#a78bfa", validate: "#fbbf24", voice: "#22d3ee", timeline: "#f472b6", render: "#4ade80" };
+  var STAGE_ORDER = ["fetch", "generate", "validate", "voice", "timeline", "render"];
+  var EXPECTED_MS = { fetch: 5000, generate: 300000, validate: 15000, voice: 1600000, timeline: 1000, render: 450000 };
+  var root = document.getElementById("root");
+  var subtitle = document.getElementById("subtitle");
+  var clock = document.getElementById("clock");
+  var errBox = document.getElementById("error");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function dur(ms) {
+    if (!isFinite(ms) || ms < 0) return "—";
+    var s = Math.round(ms / 1000);
+    if (s < 60) return s + "s";
+    var m = Math.floor(s / 60), rs = s % 60;
+    if (m < 60) return m + "m" + (rs ? " " + rs + "s" : "");
+    return Math.floor(m / 60) + "h " + (m % 60) + "m";
+  }
+  function pendingStageName(job) {
+    for (var i = 0; i < job.stages.length; i++) if (job.stages[i].status === "pending") return job.stages[i].stage;
+    return null;
+  }
+  function progressText(job) {
+    var st = null;
+    for (var i = 0; i < job.stages.length; i++) if (job.stages[i].stage === job.currentStage) st = job.stages[i];
+    var p = st && st.progress;
+    if (!p) {
+      if (job.status === "running" || job.status === "queued") {
+        var next = pendingStageName(job);
+        if (next) return (job.status === "queued" ? "в очереди · " : "ожидание слота · ") + next;
+      }
+      return "";
+    }
+    var parts = [p.phase];
+    if (p.iteration != null) parts.push("pass " + p.iteration);
+    if (p.done != null && p.total != null) parts.push(p.done + "/" + p.total + (p.unit ? " " + p.unit : ""));
+    else if (p.done != null) parts.push(String(p.done));
+    if (p.detail) parts.push(p.detail);
+    return parts.join(" · ");
+  }
+  function validationPhases(job) {
+    var red = null, green = null, done = null;
+    job.stages.forEach(function (st) {
+      (st.phases || []).forEach(function (p) {
+        var n = p.phase || "";
+        if (n === "validate:red" || (st.stage === "validate" && n === "red")) red = p;
+        else if (n === "validate:green" || (st.stage === "validate" && n === "green")) green = p;
+        else if (n === "validate:done" || (st.stage === "validate" && n === "done")) done = p;
+        else if (n === "validate:failed" || (st.stage === "validate" && n === "failed")) done = { phase: n, detail: p.detail, failed: true };
+      });
+    });
+    if (!red && !green && !done) return null;
+    return { red: red, green: green, done: done };
+  }
+  function testChip(label, p, expectAllFail) {
+    if (!p) return "";
+    var m = /(\d+)\s+test\(s\),\s+(\d+)\s+failed/.exec(p.detail || "");
+    var total = m ? m[1] : "", failed = m ? m[2] : "";
+    var good = m ? (expectAllFail ? failed === total : failed === "0") : true;
+    var text = m ? label + " " + total + "/" + total : label;
+    return '<span class="chip ' + (good ? (expectAllFail ? "red" : "green") : "fail") + '">' + esc(text) + (good ? " ✓" : " ✕") + "</span>";
+  }
+  function countChip(label, total, failed, expectAllFail) {
+    if (total == null) return "";
+    var good = failed == null ? true : expectAllFail ? failed === total : failed === 0;
+    var text = label + " " + total + "/" + total;
+    return '<span class="chip ' + (good ? (expectAllFail ? "red" : "green") : "fail") + '">' + esc(text) + (good ? " ✓" : " ✕") + "</span>";
+  }
+  function validationHtml(job) {
+    var v = validationPhases(job);
+    if (v) {
+      var html = '<div class="vline"><span style="color:var(--dim)">validate</span>';
+      html += testChip("RED", v.red, true);
+      html += testChip("GREEN", v.green, false);
+      if (v.done) {
+        if (v.done.failed || /fail/i.test(v.done.detail || "") || /problem/i.test(v.done.detail || "")) {
+          html += '<span class="chip fail">' + esc(v.done.detail || "failed") + "</span>";
+        } else if (v.green && /(\d+)\s+test\(s\),\s+0\s+failed/.test(v.green.detail || "")) {
+          html += '<span class="chip green">OK</span>';
+        }
+      } else if (v.green && /(\d+)\s+test\(s\),\s+0\s+failed/.test(v.green.detail || "")) {
+        html += '<span class="chip green">OK</span>';
+      }
+      return html + "</div>";
+    }
+    var val = job.validation;
+    if (!val) return "";
+    var fallback = '<div class="vline"><span style="color:var(--dim)">validate</span>';
+    fallback += countChip("RED", val.tests, val.redFailed, true);
+    fallback += countChip("GREEN", val.tests, val.greenFailed, false);
+    fallback += val.ok ? '<span class="chip green">OK</span>' : '<span class="chip fail">FAILED</span>';
+    return fallback + "</div>";
+  }
+  function validationSummary(job) {
+    var v = job.validation;
+    if (!v) {
+      var ph = validationPhases(job);
+      if (ph && ph.green) {
+        var m = /(\d+)\s+test\(s\),\s+(\d+)\s+failed/.exec(ph.green.detail || "");
+        if (m && m[2] === "0") return "validate " + m[1] + "/" + m[1] + " ✓";
+      }
+      return "";
+    }
+    if (!v.ok) return "validate failed";
+    if (v.tests != null) return "validate " + v.tests + "/" + v.tests + " ✓";
+    return "validate OK";
+  }
+
+  function validationChips(job) {
+    var v = validationPhases(job);
+    if (v) {
+      var out = [];
+      if (v.red) out.push(testChip("RED", v.red, true));
+      if (v.green) out.push(testChip("GREEN", v.green, false));
+      if (v.done) {
+        if (v.done.failed || /fail/i.test(v.done.detail || "") || /problem/i.test(v.done.detail || "")) {
+          out.push('<span class="chip fail">FAILED</span>');
+        } else {
+          out.push('<span class="chip green">OK</span>');
+        }
+      } else if (v.green && /(\d+)\s+test\(s\),\s+0\s+failed/.test(v.green.detail || "")) {
+        out.push('<span class="chip green">OK</span>');
+      }
+      return out.filter(Boolean);
+    }
+    var val = job.validation;
+    if (!val) return [];
+    var fb = [];
+    fb.push(countChip("RED", val.tests, val.redFailed, true));
+    fb.push(countChip("GREEN", val.tests, val.greenFailed, false));
+    fb.push(val.ok ? '<span class="chip green">OK</span>' : '<span class="chip fail">FAILED</span>');
+    return fb.filter(Boolean);
+  }
+  function validateStepState(job) {
+    var red = null, green = null, done = null, failed = null;
+    job.stages.forEach(function (st) {
+      (st.phases || []).forEach(function (p) {
+        var n = p.phase || "";
+        if (n === "validate:red" || (st.stage === "validate" && n === "red")) red = p;
+        else if (n === "validate:green" || (st.stage === "validate" && n === "green")) green = p;
+        else if (n === "validate:done" || (st.stage === "validate" && n === "done")) done = p;
+        else if (n === "validate:failed" || (st.stage === "validate" && n === "failed")) failed = p;
+      });
+    });
+    if (failed || (done && /fail|problem/i.test(done.detail || ""))) {
+      return { status: "failed", frac: 0.5, info: (done && done.detail) || "failed", chips: validationChips(job), color: "#f87171" };
+    }
+    if (done || (green && /(\d+)\s+test\(s\),\s+0\s+failed/.test(green.detail || ""))) {
+      var m = green ? /(\d+)\s+test\(s\),\s+(\d+)\s+failed/.exec(green.detail || "") : null;
+      var info = m ? "validate " + m[1] + "/" + m[1] + " ✓" : "validate ✓";
+      return { status: "done", frac: 1, info: "", chips: validationChips(job), color: COLORS.validate, title: job.slug + " · validate · " + info };
+    }
+    if (green) {
+      var gm = /(\d+)\s+test\(s\),\s*(\d+)\s+failed/.exec(green.detail || "");
+      return { status: "running", frac: 0.75, info: "green" + (gm ? " " + gm[1] + "/" + gm[1] + " ✓" : ""), color: COLORS.validate };
+    }
+    if (red) {
+      var rm = /(\d+)\s+test\(s\),\s*(\d+)\s+failed/.exec(red.detail || "");
+      return { status: "running", frac: 0.4, info: "red" + (rm ? " " + rm[2] + "/" + rm[1] + " падают" : " …"), color: COLORS.validate };
+    }
+    var gen = null;
+    for (var i = 0; i < job.stages.length; i++) if (job.stages[i].stage === "generate") gen = job.stages[i];
+    if (gen) return { status: "pending", frac: 0, info: "", color: COLORS.validate };
+    var v = job.validation;
+    if (v) {
+      if (v.ok) return { status: "done", frac: 1, info: "", chips: validationChips(job), color: COLORS.validate, title: job.slug + " · validate · OK" };
+      return { status: "failed", frac: 0.5, info: "validate failed", color: "#f87171" };
+    }
+    return { status: "pending", frac: 0, info: "", color: COLORS.validate };
+  }
+
+  function batchSteps(batch) {
+    var seen = {};
+    batch.jobs.forEach(function (job) {
+      job.stages.forEach(function (st) { seen[st.stage] = true; });
+      if (job.validation || (job.stages || []).some(function (st) {
+        return (st.phases || []).some(function (p) { return /^validate:/.test(p.phase || ""); });
+      })) seen["validate"] = true;
+    });
+    var steps = STAGE_ORDER.filter(function (s) { return seen[s]; });
+    Object.keys(seen).forEach(function (s) { if (steps.indexOf(s) === -1) steps.push(s); });
+    if (!steps.length) steps = ["generate", "validate"];
+    return steps;
+  }
+
+  function stepInfo(job, name, now) {
+    var st = null;
+    for (var i = 0; i < job.stages.length; i++) if (job.stages[i].stage === name) st = job.stages[i];
+    var color = COLORS[name] || "#94a3b8";
+    if (name === "validate" && (!st || st.stage !== "validate")) {
+      var vs = validateStepState(job);
+      vs.title = job.slug + " · validate · " + vs.status + (vs.info ? " · " + vs.info : "");
+      return vs;
+    }
+    if (!st) {
+      if (name === "generate" && job.validation && job.validation.ok) {
+        return { status: "done", frac: 1, info: validationSummary(job), color: color, title: job.slug + " · generate (выполнено ранее)" };
+      }
+      return { status: "pending", frac: 0, info: "", color: color, title: job.slug + " · " + name + " · ожидает" };
+    }
+    var p = st.progress || null;
+    if (st.status === "done") {
+      var info = st.ms != null ? dur(st.ms) : "";
+      if (name === "generate" && validationSummary(job)) info = validationSummary(job) + (st.ms != null ? " · " + dur(st.ms) : "");
+      return { status: "done", frac: 1, info: info, color: color, title: job.slug + " · " + name + " · готово" + (st.ms != null ? " за " + dur(st.ms) : "") };
+    }
+    if (st.status === "running") {
+      // Validation runs inside generate as a sub-phase: once it starts, the yellow validate
+      // step becomes the active one while generate is shown as done.
+      if (name === "generate" && p && /^validate:/.test(String(p.phase || ""))) {
+        return { status: "done", frac: 1, info: "authoring ✓", color: color, title: job.slug + " · generate · автор готов, идёт validate" };
+      }
+      var elapsed = now - (st.startedAt || now);
+      var frac = 0.08;
+      if (p && p.done != null && p.total) frac = Math.max(0, Math.min(1, p.done / p.total));
+      else frac = Math.max(0.08, Math.min(0.92, elapsed / (EXPECTED_MS[name] || 300000)));
+      var parts = [];
+      if (p) {
+        var t = p.phase || "";
+        if (p.iteration != null) t += " · pass " + p.iteration;
+        if (p.done != null && p.total != null) t += " · " + p.done + "/" + p.total;
+        parts.push(t);
+      } else {
+        parts.push("running");
+      }
+      return { status: "running", frac: frac, info: parts.join(" "), color: color, title: job.slug + " · " + name + " · " + parts.join(" ") };
+    }
+    if (st.status === "failed") {
+      return { status: "failed", frac: 0.5, info: st.error ? String(st.error).slice(0, 40) : "ошибка", color: COLORS.render ? "#f87171" : "#f87171", title: job.slug + " · " + name + " · " + (st.error || "failed") };
+    }
+    return { status: "pending", frac: 0, info: st.status === "skipped" ? "skipped" : "", color: color, title: job.slug + " · " + name + " · ожидает" };
+  }
+
+  function rowHtml(job, steps, now) {
+    var n = steps.length;
+    var cells = "";
+    var units = 0;
+    var markerColor = "#94a3b8";
+    var reachedCurrent = false;
+    steps.forEach(function (name, i) {
+      var info = stepInfo(job, name, now);
+      var cls = "step " + info.status;
+      var fillPct = info.status === "done" ? 100 : info.status === "running" ? Math.round(info.frac * 100) : 0;
+      cells += '<div class="' + cls + '" style="--c:' + info.color + '" title="' + esc(info.title || info.info || "") + '">' +
+        (info.status === "running" ? '<div class="sfill" style="width:' + fillPct + '%"></div>' : "") +
+        '<div class="sname">' + esc(name) + (info.status === "done" ? " ✓" : info.status === "failed" ? " ✕" : "") + "</div>" +
+        (info.chips && info.chips.length
+          ? '<div class="schips">' + info.chips.join("") + "</div>"
+          : '<div class="sinfo">' + esc(info.info) + "</div>") +
+        "</div>";
+      if (!reachedCurrent) {
+        if (info.status === "done") { units += 1; markerColor = info.color; }
+        else if (info.status === "running") { units += info.frac; markerColor = info.color; reachedCurrent = true; }
+        else if (info.status === "failed") { units += 0.5; markerColor = "#f87171"; reachedCurrent = true; }
+        else { reachedCurrent = true; }
+      }
+    });
+    var markerPct = 0;
+    if (job.status === "done") markerPct = 100;
+    else if (job.status === "skipped" || job.status === "cancelled" || job.status === "queued" || units <= 0) markerPct = 0;
+    else markerPct = Math.max(0, Math.min(100, units / n * 100));
+
+    var prog = progressText(job);
+    var elapsed = job.startedAt ? dur((job.finishedAt || now) - job.startedAt) : "";
+    var slugHtml = job.videoReady
+      ? '<a class="slug-link" href="/video/' + encodeURIComponent(job.slug) + '" target="_blank" rel="noopener" title="Открыть видео в новой вкладке">' + esc(job.slug) + "</a>"
+      : esc(job.slug);
+    var side = '<div class="side">' +
+      '<div class="slug">' + slugHtml + "</div>" +
+      '<span class="state st-' + esc(job.status) + '">' + esc(job.status) + "</span>" +
+      (prog ? '<div class="prog">' + esc(prog) + "</div>" : "") +
+      (job.error ? '<div class="prog err">' + esc(job.error) + "</div>" : "") +
+      (job.reason ? '<div class="prog">' + esc(job.reason) + "</div>" : "") +
+      (elapsed ? '<div class="prog">⏱ ' + elapsed + "</div>" : "") +
+      "</div>";
+
+    var flow = '<div class="flow">' +
+      '<div class="steps" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' + cells + "</div>" +
+      '<div class="rail"><div class="rail-line"></div>' +
+      '<div class="marker" style="left:' + markerPct.toFixed(2) + '%;--c:' + markerColor + '"></div></div>' +
+      "</div>";
+    return '<div class="row">' + side + flow + "</div>";
+  }
+
+  var TYPE_LANE = { fetch: "content", generate: "content", validate: "timeline", voice: "gpu", timeline: "timeline", render: "render" };
+  var RES_LANES = ["content", "gpu", "timeline", "render"];
+  function renderUtilization(batches, now) {
+    var started = [], ended = [now];
+    batches.forEach(function (b) {
+      started.push(b.startedAt);
+      if (b.finishedAt && b.finishedAt > now) ended.push(b.finishedAt);
+    });
+    if (!started.length) return "";
+    var t0 = Math.min.apply(null, started);
+    var tEnd = Math.max.apply(null, ended);
+    if (tEnd - t0 < 30000) tEnd = t0 + 30000;
+    var span = tEnd - t0;
+    var rows = RES_LANES.map(function (lane) {
+      var intervals = [];
+      var runningNow = [];
+      batches.forEach(function (b) {
+        b.jobs.forEach(function (job) {
+          job.stages.forEach(function (st) {
+            if ((TYPE_LANE[st.stage] || "") !== lane || !st.startedAt) return;
+            var isRun = st.status === "running";
+            var end = st.finishedAt != null ? st.finishedAt : isRun ? now : st.startedAt;
+            if (end <= t0) return;
+            intervals.push({ start: st.startedAt, end: end, job: job, stage: st, running: isRun });
+            if (isRun) runningNow.push(job.slug + " · " + st.stage);
+          });
+        });
+      });
+      intervals.sort(function (a, b) { return a.start - b.start; });
+      // union length for utilisation %
+      var busy = 0, curS = null, curE = null;
+      intervals.forEach(function (it) {
+        var s = Math.max(it.start, t0), e = Math.min(it.end, tEnd);
+        if (s >= e) return;
+        if (curS === null) { curS = s; curE = e; }
+        else if (s <= curE) { curE = Math.max(curE, e); }
+        else { busy += curE - curS; curS = s; curE = e; }
+      });
+      if (curS !== null) busy += curE - curS;
+      var pct = Math.max(0, Math.min(100, Math.round(busy / span * 100)));
+      var blocks = intervals.map(function (it) {
+        var left = Math.max(0, (Math.min(it.start, tEnd) - t0) / span * 100);
+        var actualWidth = (Math.min(it.end, tEnd) - Math.max(it.start, t0)) / span * 100;
+        var color = COLORS[it.stage.stage] || "#94a3b8";
+        var title = it.job.slug + " · " + it.stage.stage + " · " + dur(it.end - it.start);
+        // Same rule as the earlier swimlane: tiny intervals stay a thin vertical tick at their
+        // real start instead of growing into a rounded pill that overlaps neighbours.
+        if (actualWidth < 0.35) {
+          return '<div class="ub-tick" style="left:' + left.toFixed(3) + '%;background:' + color + '" title="' + esc(title) + '"></div>';
+        }
+        var label = actualWidth > 4 ? it.job.slug : "";
+        return '<div class="ub' + (it.running ? " running" : "") + '" style="left:' + left.toFixed(3) + '%;width:' + actualWidth.toFixed(3) + '%;--c:' + color + '" title="' + esc(title) + '">' + esc(label) + "</div>";
+      }).join("");
+      var nowPct = Math.min(100, (Math.min(now, tEnd) - t0) / span * 100);
+      var occ = runningNow.length ? runningNow.join("; ") : "свободно";
+      return '<div class="lane-row">' +
+        '<div class="lane-name"><b>' + lane + '</b><div class="pct">занято ' + pct + '%</div>' +
+        '<div class="now-occ" title="' + esc(occ) + '">' + esc(occ) + "</div></div>" +
+        '<div class="lane-track">' + blocks +
+        '<div class="lane-now" style="left:' + nowPct.toFixed(3) + '%"></div></div></div>';
+    }).join("");
+    return "<h2>Утилизация ресурсов · content / gpu / timeline / render</h2>" + '<div class="card">' + rows + "</div>";
+  }
+
+  function renderBatch(batch, now) {
+    var steps = batchSteps(batch);
+    var statusLabel = batch.active ? "выполняется" : batch.interrupted ? "прерван" : "завершён";
+    var head = '<h2 class="batch-head">' + esc(batch.batchId) + " · " + statusLabel + " · " + batch.jobs.length + " задач · " + dur((batch.finishedAt || now) - batch.startedAt) + "</h2>";
+    var rows = batch.jobs.map(function (job) { return rowHtml(job, steps, now); }).join("");
+    var card = '<div class="card">' +
+      '<div class="card-head"><div class="side-h">задача / статус</div><div class="flow-h">шаги: ' + steps.map(esc).join(" → ") + "</div></div>" +
+      (rows || '<div class="empty">нет задач</div>') + "</div>";
+    return head + card;
+  }
+
+  function render(snap) {
+    var all = snap.batches && snap.batches.length ? snap.batches : (snap.batch ? [snap.batch] : []);
+    if (!all.length) {
+      subtitle.textContent = "событий пока нет — запустите batch";
+      root.innerHTML = '<div class="card"><div class="empty">Нет данных в logs/events.jsonl</div></div>';
+      clock.textContent = "";
+      return;
+    }
+    var active = all.filter(function (b) { return b.active; });
+    var visible = active.length
+      ? active.slice().sort(function (a, b) { return a.startedAt - b.startedAt; })
+      : [snap.batch || all[all.length - 1]];
+    var now = snap.generatedAt;
+    var jobsTotal = 0;
+    visible.forEach(function (b) { jobsTotal += b.jobs.length; });
+    subtitle.textContent = "батчей: " + visible.length + " · задач: " + jobsTotal + (active.length ? " · выполняется" : "");
+    clock.textContent = new Date(now).toLocaleTimeString("ru-RU");
+    root.innerHTML = visible.map(function (b) { return renderBatch(b, now); }).join("") + renderUtilization(visible, now);
+  }
+
+  async function poll() {
+    try {
+      var res = await fetch("/api/status", { cache: "no-store" });
+      var snap = await res.json();
+      errBox.textContent = "";
+      render(snap);
+    } catch (e) {
+      errBox.textContent = "нет связи с сервером дашборда: " + e;
+    }
+    setTimeout(poll, 1000);
+  }
+  poll();
+})();
+</script>
+</body>
+</html>

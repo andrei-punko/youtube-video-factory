@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { ProblemJson } from "../schemas.js";
+import { emitProgress } from "../events.js";
 import { javaStubFromSnippet } from "../fetch/leetcode.js";
 import { slugPaths, writeFileAtomic } from "../paths.js";
 import { computeValidationInputsHash } from "./freshness.js";
@@ -269,8 +270,13 @@ export async function validateJava(opts: {
   contentDir: string;
   runnerDir: string;
   testClass?: string;
+  /** Progress-event stage/phase names (generate runs validation inside its own stage). */
+  progressStage?: string;
+  progressPrefix?: string;
 }): Promise<ValidationResult> {
   const { slug, contentDir, runnerDir } = opts;
+  const progressStage = opts.progressStage ?? "validate";
+  const progressPrefix = opts.progressPrefix ?? "";
   const testClass = opts.testClass ?? "SolutionTest";
   const paths = slugPaths(slug, { contentBase: contentDir, runnerBase: runnerDir });
   const dir = paths.contentRoot;
@@ -291,8 +297,22 @@ export async function validateJava(opts: {
 
   // RED: tests against the LeetCode stub; GREEN: against the real solution. Separate directories per phase.
   const stub = javaStubFromSnippet(problem.javaCode);
+  emitProgress(slug, progressStage, { phase: `${progressPrefix}red`, detail: "Maven RED (stub)" });
   const red = await runPhase(paths.runnerRedDir, stub);
+  emitProgress(slug, progressStage, {
+    phase: `${progressPrefix}red`,
+    done: 1,
+    total: 1,
+    detail: red.summary ? `${red.summary.run} test(s), ${red.summary.failures + red.summary.errors} failed` : "no summary",
+  });
+  emitProgress(slug, progressStage, { phase: `${progressPrefix}green`, detail: "Maven GREEN (solution)" });
   const green = await runPhase(paths.runnerGreenDir, solutionCode);
+  emitProgress(slug, progressStage, {
+    phase: `${progressPrefix}green`,
+    done: 1,
+    total: 1,
+    detail: green.summary ? `${green.summary.run} test(s), ${green.summary.failures + green.summary.errors} failed` : "no summary",
+  });
 
   const problems: string[] = [...redPhaseProblems(red)];
   if (green.exitCode !== 0) problems.push(`GREEN phase failed: mvn exit code ${green.exitCode}`);
@@ -317,5 +337,11 @@ export async function validateJava(opts: {
     inputsHash: computeValidationInputsHash(solutionCode, testCode, problem.javaCode ?? ""),
   };
   await writeFileAtomic(paths.validationPath, `${JSON.stringify(result, null, 2)}\n`);
+  emitProgress(slug, progressStage, {
+    phase: `${progressPrefix}${problems.length ? "failed" : "done"}`,
+    done: 1,
+    total: 1,
+    detail: problems.length ? problems[0] : "validation OK",
+  });
   return result;
 }

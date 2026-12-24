@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { loadScript } from "../content/script.js";
+import { emitProgress } from "../events.js";
 import { applyPronunciationRules, rulesForEngine, type TtsEngine } from "./pronunciation.js";
 export type { TtsEngine } from "./pronunciation.js";
 import { copyFileAtomic, sanitizeLabel, slugPaths, venvPython, writeFileAtomic } from "../paths.js";
@@ -77,7 +78,9 @@ type WorkerResponse = { ok: boolean; logs?: string; error?: string; elapsedSec?:
 
 const WORKER_REQUEST_TIMEOUT_MS = (() => {
   const configured = Number(process.env.VOICE_WORKER_TIMEOUT_MS);
-  return Number.isFinite(configured) && configured >= 60_000 ? configured : 15 * 60 * 1000;
+  // One /tts request can contain ~50 segments at batchSize 1 (RTF ~2.8–3.6 → 30–40 min),
+  // so the default must exceed a full narration run.
+  return Number.isFinite(configured) && configured >= 60_000 ? configured : 90 * 60 * 1000;
 })();
 
 function callVoiceWorker(baseUrl: string, endpoint: "/tts" | "/align", args: string[]): Promise<WorkerResponse | null> {
@@ -502,6 +505,13 @@ export async function runVoice(opts: {
     // stay stuck with an empty words file forever.
     const missing = items.filter((it) => !existsSync(rawPath(it.hash, "mp3")) || !hasWords(it.hash));
     console.log(`[voice:edge] ${segments.length} segments, ${missing.length} to synthesize (voice=${voice}, rate=${rate})`);
+    emitProgress(opts.slug, "voice", {
+      phase: "tts",
+      done: items.length - missing.length,
+      total: items.length,
+      unit: "segments",
+      detail: `edge-tts ${voice}`,
+    });
     if (missing.length) {
       const jobPath = path.join(paths.audioJobsDir, `${runId}-edge-job.json`);
       const resultPath = path.join(paths.audioJobsDir, `${runId}-edge-result.json`);
@@ -525,6 +535,7 @@ export async function runVoice(opts: {
         const info = result.segments[m.hash]!;
         await writeFileAtomic(path.join(alignDir, `${m.hash}.words.json`), JSON.stringify(info.words, null, 2));
       }
+      emitProgress(opts.slug, "voice", { phase: "tts", done: items.length, total: items.length, unit: "segments", detail: `edge-tts ${voice}` });
     }
     for (const it of items) {
       const wf = path.join(alignDir, `${it.hash}.words.json`);
@@ -546,6 +557,13 @@ export async function runVoice(opts: {
     const deviceLabel =
       cfg.engine === "silero" ? "" : `, device=${ttsDevice}, batch=${q.batchSize ?? 1}, dtype=${q.dtype ?? "bf16"}`;
     console.log(`[voice:${cfg.engine}] (${tag}) ${segments.length} segments, ${missingRaw.length} to synthesize (model=${modelLabel}${deviceLabel})`);
+    emitProgress(opts.slug, "voice", {
+      phase: "tts",
+      done: items.length - missingRaw.length,
+      total: items.length,
+      unit: "segments",
+      detail: `batch=${q.batchSize ?? 1}`,
+    });
     if (missingRaw.length) {
       const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-tts-job.json`);
       await writeFileAtomic(
@@ -579,7 +597,27 @@ export async function runVoice(opts: {
       let handledByWorker = false;
       const workerUrl = process.env.VOICE_WORKER_URL;
       if (cfg.engine !== "silero" && workerUrl) {
-        const wr = await callVoiceWorker(workerUrl, "/tts", args.slice(1));
+        // Live segment progress: the worker writes raw wavs as it goes, so poll the output files
+        // (no log parsing) while the long HTTP request is in flight.
+        const reportTts = () => {
+          const remaining = missingRaw.reduce((n, m) => n + (existsSync(rawPath(m.hash, "wav")) ? 0 : 1), 0);
+          emitProgress(opts.slug, "voice", {
+            phase: "tts",
+            done: items.length - remaining,
+            total: items.length,
+            unit: "segments",
+            detail: `batch=${q.batchSize ?? 1}`,
+          });
+        };
+        const timer = setInterval(reportTts, 1500);
+        timer.unref?.();
+        let wr: WorkerResponse | null;
+        try {
+          wr = await callVoiceWorker(workerUrl, "/tts", args.slice(1));
+        } finally {
+          clearInterval(timer);
+          reportTts();
+        }
         if (wr?.timedOut) {
           throw new Error(
             `GPU worker request /tts timed out after ${Math.round(WORKER_REQUEST_TIMEOUT_MS / 60000)} min; ` +
@@ -621,6 +659,7 @@ export async function runVoice(opts: {
       }
     });
     if (needAlign.length) {
+      emitProgress(opts.slug, "voice", { phase: "align", done: 0, total: needAlign.length, unit: "segments", detail: "Whisper" });
       const whisperModel = process.env.WHISPER_MODEL ?? "models/whisper-large-v3";
       const jobPath = path.join(paths.audioJobsDir, `${runId}-voice-${tag}-align-job.json`);
       await writeFileAtomic(
@@ -678,6 +717,7 @@ export async function runVoice(opts: {
             `(job ${jobPath})`,
         );
       }
+      emitProgress(opts.slug, "voice", { phase: "align", done: 1, total: 1, detail: `${needAlign.length} segments` });
       for (const m of needAlign) {
         await writeFileAtomic(sourceAlignPath(m.hash), JSON.stringify(res.segments[m.hash], null, 2));
       }
@@ -715,6 +755,7 @@ export async function runVoice(opts: {
           ),
         );
         console.log(`[voice:guard] trimming ${toClean.length} clone segments${opts.guardRetry ? " (retry)" : ""}…`);
+        emitProgress(opts.slug, "voice", { phase: "guard", done: 0, total: toClean.length, unit: "segments" });
         const r = run(venvPython(), ["scripts/clean_qwen.py", "--job", cleanJobPath, "--out", cleanResultPath]);
         process.stdout.write(r.stdout);
         if (r.status !== 0) {
@@ -740,6 +781,7 @@ export async function runVoice(opts: {
           }
           throw new Error(`Qwen boundary guards failed after retry: ${details}`);
         }
+        emitProgress(opts.slug, "voice", { phase: "guard", done: toClean.length, total: toClean.length, unit: "segments" });
         for (const m of toClean) refreshMp3.add(m.hash);
       }
     }
@@ -753,6 +795,8 @@ export async function runVoice(opts: {
 
   // Convert to public mp3 and probe durations in parallel, then build the manifest in script order.
   const finalizeConcurrency = Math.max(1, Number(process.env.VOICE_FINALIZE_CONCURRENCY ?? 6) || 6);
+  emitProgress(opts.slug, "voice", { phase: "finalize", done: 0, total: items.length, unit: "segments" });
+  let finalizedCount = 0;
   const finalized = await mapPool(items, finalizeConcurrency, async (it) => {
     const mp3 = publicMp3(it.hash);
     const edgeRaw = rawPath(it.hash, "mp3");
@@ -762,8 +806,14 @@ export async function runVoice(opts: {
       else if (existsSync(qwenRaw)) await toMp3(qwenRaw, mp3);
       else throw new Error(`missing raw audio for segment ${it.id}`);
     }
-    return { it, durationMs: await probeDurationMs(mp3) };
+    const durationMs = await probeDurationMs(mp3);
+    finalizedCount++;
+    if (finalizedCount === items.length || finalizedCount % 5 === 0) {
+      emitProgress(opts.slug, "voice", { phase: "finalize", done: finalizedCount, total: items.length, unit: "segments" });
+    }
+    return { it, durationMs };
   });
+  emitProgress(opts.slug, "voice", { phase: "finalize", done: items.length, total: items.length, unit: "segments" });
   const manifestSegments: Record<string, SegmentAudio> = {};
   for (const { it, durationMs } of finalized) {
     let words = wordsById.get(it.hash) ?? [];

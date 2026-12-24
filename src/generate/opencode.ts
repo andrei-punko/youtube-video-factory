@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { emitProgress } from "../events.js";
 import { loadScript } from "../content/script.js";
 import { slugPaths } from "../paths.js";
 import { validateJava } from "../validate/java.js";
@@ -149,6 +150,11 @@ export function runOpenCode(opts: {
   args.push(opts.prompt);
 
   const timeoutMs = opencodeTimeoutMs();
+  // OpenCode may run CLI commands itself (e.g. `cli validate`); strip the batch event context
+  // from its environment so nested helper runs cannot append phantom stage events to the journal.
+  const childEnv: NodeJS.ProcessEnv = { ...process.env, PWD: opts.projectRoot };
+  delete childEnv.PIPELINE_BATCH_ID;
+  delete childEnv.PIPELINE_EVENTS_FILE;
   const res = spawnSync(opencodeBin(opts.projectRoot), args, {
     cwd: opts.projectRoot,
     encoding: "utf8",
@@ -157,7 +163,7 @@ export function runOpenCode(opts: {
     killSignal: "SIGKILL",
     // OpenCode v2 resolves the workspace from PWD (not only the process cwd);
     // keep cwd and PWD aligned so it opens the right directory.
-    env: { ...process.env, PWD: opts.projectRoot },
+    env: childEnv,
   });
   if (res.error) {
     const code = (res.error as NodeJS.ErrnoException).code;
@@ -220,7 +226,13 @@ async function checkOutputs(slug: string, projectRoot: string, contentDir: strin
     problems.push(String((e as Error).message));
   }
   try {
-    const validation = await validateJava({ slug, contentDir: contentBase, runnerDir: path.join(projectRoot, "runner") });
+    const validation = await validateJava({
+      slug,
+      contentDir: contentBase,
+      runnerDir: path.join(projectRoot, "runner"),
+      progressStage: "generate",
+      progressPrefix: "validate:",
+    });
     if (!validation.ok) {
       for (const p of validation.problems) problems.push(`validation: ${p}`);
       if (validation.red.exitCode === 0) problems.push("RED: tests pass on the stub — tests do not check the solution");
@@ -265,6 +277,7 @@ export async function generateWithOpenCode(opts: {
   let totalCost = 0;
 
   console.log(`[generate] running OpenCode author for "${opts.slug}" (model=${generationModel()})…`);
+  emitProgress(opts.slug, "generate", { phase: "authoring", iteration: 1, detail: `model=${generationModel()}` });
   let run = runOpenCode({ slug: opts.slug, projectRoot: opts.projectRoot, prompt: authorPrompt(opts.slug, opts.projectRoot), title: `youtube-video-factory: ${opts.slug}`, tag: opts.slug });
   rawLogs.push(run.rawLogPath);
   totalTokens += run.tokens;
@@ -274,11 +287,21 @@ export async function generateWithOpenCode(opts: {
 
   const contentDir = opts.contentDir ?? "content";
   let iterations = 1;
+  emitProgress(opts.slug, "generate", { phase: "check", iteration: iterations, detail: "checking outputs" });
   let { problems } = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
+  emitProgress(opts.slug, "generate", {
+    phase: problems.length ? "check" : "done",
+    iteration: iterations,
+    done: problems.length ? 0 : 1,
+    total: 1,
+    problems: problems.length,
+    detail: problems.length ? `${problems.length} problem(s)` : "OK",
+  });
   console.log(`[generate] pass ${iterations}: ${problems.length ? `${problems.length} problem(s)` : "OK"} (session ${sessionID ?? "?"})`);
 
   while (problems.length && iterations <= maxFix && sessionID) {
     iterations++;
+    emitProgress(opts.slug, "generate", { phase: "fix", iteration: iterations, detail: `fix pass ${iterations - 1}/${maxFix}` });
     const fixPrompt = [
       `Проверка сгенерированных файлов не прошла. Исправь ошибки и перезапиши нужные файлы (только content/${opts.slug}/script.json, Solution.java, SolutionTest.java).`,
       "",
@@ -296,6 +319,14 @@ export async function generateWithOpenCode(opts: {
     if (run.exitCode !== 0) console.warn(`[generate] opencode fix exited with ${run.exitCode}: ${run.stderr.slice(0, 400)}`);
     const checked = await checkOutputs(opts.slug, opts.projectRoot, contentDir);
     problems = checked.problems;
+    emitProgress(opts.slug, "generate", {
+      phase: problems.length ? "check" : "done",
+      iteration: iterations,
+      done: problems.length ? 0 : 1,
+      total: 1,
+      problems: problems.length,
+      detail: problems.length ? `${problems.length} problem(s)` : "OK",
+    });
     console.log(`[generate] pass ${iterations}: ${problems.length ? `${problems.length} problem(s)` : "OK"}`);
     if (problems.length) for (const p of problems) console.log(`  - ${p.split("\n")[0]}`);
   }
