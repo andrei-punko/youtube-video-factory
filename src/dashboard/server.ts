@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { getTaskStatus, queueDir, queueSnapshot } from "../broker/queue.js";
 import { readEvents } from "../events.js";
@@ -10,28 +10,161 @@ export type DashboardBrokerApi = {
   enqueue(input: unknown): Promise<{ status: number; body: unknown }>;
   taskStatus(id: string): Promise<{ status: number; body: unknown }>;
   cancelTask(id: string): Promise<{ status: number; body: unknown }>;
+  retryTask(id: string): Promise<{ status: number; body: unknown }>;
   queueInfo(): Promise<unknown>;
 };
 
 export type DashboardOptions = { port?: number; host?: string; broker?: DashboardBrokerApi };
 
-function readValidation(slug: string): { ok: boolean; tests?: number; redFailed?: number; greenFailed?: number } | undefined {
+type ValidationRead = {
+  validation: { ok: boolean; tests?: number; redFailed?: number; greenFailed?: number };
+  /** Sum of Maven "Total time" from the RED and GREEN test runs, when available. */
+  durationMs?: number;
+};
+
+function mavenTotalMs(output: unknown): number | undefined {
+  if (typeof output !== "string") return undefined;
+  let total = 0;
+  let found = false;
+  for (const m of output.matchAll(/Total time:\s*([\d.]+)\s*s/g)) {
+    const n = Number(m[1]);
+    if (Number.isFinite(n)) {
+      total += n;
+      found = true;
+    }
+  }
+  return found ? Math.round(total * 1000) : undefined;
+}
+
+function readValidation(slug: string): ValidationRead | undefined {
   try {
     const file = slugPaths(slug).validationPath;
     if (!existsSync(file)) return undefined;
     const v = JSON.parse(readFileSync(file, "utf8")) as {
       ok?: boolean;
-      red?: { summary?: { run?: number; failures?: number; errors?: number } };
-      green?: { summary?: { run?: number; failures?: number; errors?: number } };
+      red?: { summary?: { run?: number; failures?: number; errors?: number }; output?: unknown };
+      green?: { summary?: { run?: number; failures?: number; errors?: number }; output?: unknown };
     };
     const rs = v.red?.summary;
     const gs = v.green?.summary;
+    const redMs = mavenTotalMs(v.red?.output);
+    const greenMs = mavenTotalMs(v.green?.output);
+    const durationMs = redMs != null || greenMs != null ? (redMs ?? 0) + (greenMs ?? 0) : undefined;
     return {
-      ok: v.ok === true,
-      ...(gs?.run !== undefined ? { tests: gs.run } : {}),
-      ...(rs ? { redFailed: (rs.failures ?? 0) + (rs.errors ?? 0) } : {}),
-      ...(gs ? { greenFailed: (gs.failures ?? 0) + (gs.errors ?? 0) } : {}),
+      validation: {
+        ok: v.ok === true,
+        ...(gs?.run !== undefined ? { tests: gs.run } : {}),
+        ...(rs ? { redFailed: (rs.failures ?? 0) + (rs.errors ?? 0) } : {}),
+        ...(gs ? { greenFailed: (gs.failures ?? 0) + (gs.errors ?? 0) } : {}),
+      },
+      ...(durationMs !== undefined ? { durationMs } : {}),
     };
+  } catch {
+    return undefined;
+  }
+}
+
+function logStampMs(m: RegExpExecArray): number {
+  const frac = m[8]!.padEnd(3, "0").slice(0, 3);
+  return Date.UTC(Number(m[2]), Number(m[3]) - 1, Number(m[4]), Number(m[5]), Number(m[6]), Number(m[7]), Number(frac));
+}
+
+/** Duration of the newest `batch-generate-*.log` / `batch-validate-*.log` in logs/<slug>. */
+function batchLogTiming(dir: string, stage: "generate" | "validate"): { start: number; ms: number } | undefined {
+  if (!existsSync(dir)) return undefined;
+  const re = /^batch-(generate|validate)-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d+)Z\.log$/;
+  let best: { start: number; ms: number } | undefined;
+  for (const name of readdirSync(dir)) {
+    const m = re.exec(name);
+    if (!m || m[1] !== stage) continue;
+    const start = logStampMs(m);
+    const ms = Math.round(statSync(path.join(dir, name)).mtimeMs - start);
+    if (ms <= 0) continue;
+    if (!best || start > best.start) best = { start, ms };
+  }
+  return best;
+}
+
+/** Old one-shot generate logs live in logs/generate-<slug>-<stamp>.log. */
+function rawGenerateLogMs(slug: string): number | undefined {
+  const root = "logs";
+  if (!existsSync(root)) return undefined;
+  const prefix = `generate-${slug}-`;
+  const re = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d+)Z\.log$/;
+  let best: { start: number; ms: number } | undefined;
+  for (const name of readdirSync(root)) {
+    if (!name.startsWith(prefix) || !name.endsWith(".log")) continue;
+    const m = re.exec(name.slice(prefix.length, -4));
+    if (!m) continue;
+    const start = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), Number(m[7]!.padEnd(3, "0").slice(0, 3)));
+    const ms = Math.round(statSync(path.join(root, name)).mtimeMs - start);
+    if (ms <= 0) continue;
+    if (!best || start > best.start) best = { start, ms };
+  }
+  return best?.ms;
+}
+
+/** Recover durations for lifecycle steps completed before the current batch (synthetic generate/validate columns). */
+function priorStageMsFor(
+  slug: string,
+  validationMavenMs: number | undefined,
+  history: Record<string, number> | undefined,
+): Record<string, number> | undefined {
+  const out: Record<string, number> = {};
+  const paths = slugPaths(slug);
+  const validateLog = batchLogTiming(paths.logsDir, "validate");
+  const validateMs = history?.validate ?? validateLog?.ms ?? validationMavenMs;
+  if (validateMs != null && validateMs > 0) out.validate = validateMs;
+
+  let generateMs: number | undefined;
+  if (history?.generate != null) {
+    // generate runs validation internally, so keep the authoring part separate from validate.
+    generateMs = Math.max(0, history.generate - (validateMs ?? 0));
+  } else {
+    const genLog = batchLogTiming(paths.logsDir, "generate");
+    if (genLog) {
+      if (validateMs != null && genLog.ms > validateMs + 1000) {
+        generateMs = Math.max(0, genLog.ms - validateMs);
+      } else if (genLog.ms > 30_000) {
+        generateMs = genLog.ms;
+      } else if (validateMs != null) {
+        // Interrupted/legacy batch log: approximate authoring time until script.json was written.
+        try {
+          const authored = Math.round(statSync(paths.scriptPath).mtimeMs - genLog.start);
+          if (authored > 0) generateMs = authored;
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (generateMs === undefined) {
+      const rawMs = rawGenerateLogMs(slug);
+      if (rawMs !== undefined) generateMs = rawMs;
+    }
+  }
+  if (generateMs != null && generateMs > 0) out.generate = generateMs;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Count cached raw voice WAVs against the script's total segment count. */
+function readVoiceCache(slug: string): { done: number; total: number } | undefined {
+  try {
+    const paths = slugPaths(slug);
+    if (!existsSync(paths.scriptPath) || !existsSync(paths.rawDir)) return undefined;
+    const script = JSON.parse(readFileSync(paths.scriptPath, "utf8")) as {
+      scenes?: { segments?: unknown[] }[];
+    };
+    let total = 0;
+    for (const scene of script.scenes ?? []) {
+      if (Array.isArray(scene.segments)) total += scene.segments.length;
+    }
+    if (!total) return undefined;
+    let done = 0;
+    for (const name of readdirSync(paths.rawDir)) {
+      if (/^[0-9a-f]{16}\.wav$/.test(name)) done++;
+    }
+    if (!done) return undefined;
+    return { done: Math.min(done, total), total };
   } catch {
     return undefined;
   }
@@ -39,10 +172,35 @@ function readValidation(slug: string): { ok: boolean; tests?: number; redFailed?
 
 export function currentSnapshot(): StatusSnapshot {
   const snapshot = annotateLiveness(reduceEvents(readEvents()), isProcessAlive);
+  const history = new Map<string, Record<string, number>>();
   for (const batch of snapshot.batches) {
     for (const job of batch.jobs) {
-      const validation = readValidation(job.slug);
-      if (validation) job.validation = validation;
+      const rec = history.get(job.slug) ?? {};
+      for (const stage of job.stages) {
+        if (stage.stage !== "generate" && stage.stage !== "validate") continue;
+        const ms =
+          stage.ms ?? (stage.startedAt != null && stage.finishedAt != null ? stage.finishedAt - stage.startedAt : undefined);
+        if (ms != null && stage.status === "done") rec[stage.stage] = Math.max(rec[stage.stage] ?? 0, ms);
+      }
+      history.set(job.slug, rec);
+    }
+  }
+  const validationCache = new Map<string, ValidationRead | undefined>();
+  const priorCache = new Map<string, Record<string, number> | undefined>();
+  const voiceCache = new Map<string, { done: number; total: number } | undefined>();
+  for (const batch of snapshot.batches) {
+    for (const job of batch.jobs) {
+      if (!validationCache.has(job.slug)) validationCache.set(job.slug, readValidation(job.slug));
+      const read = validationCache.get(job.slug);
+      if (read) job.validation = read.validation;
+      if (!priorCache.has(job.slug)) {
+        priorCache.set(job.slug, priorStageMsFor(job.slug, read?.durationMs, history.get(job.slug)));
+      }
+      const prior = priorCache.get(job.slug);
+      if (prior) job.priorStageMs = prior;
+      if (!voiceCache.has(job.slug)) voiceCache.set(job.slug, readVoiceCache(job.slug));
+      const vc = voiceCache.get(job.slug);
+      if (vc) job.voiceCache = vc;
       job.videoReady = existsSync(path.join(slugPaths(job.slug).outDir, "video.mp4"));
     }
     batch.jobs = sortJobsForDisplay(batch.jobs);
@@ -212,6 +370,21 @@ export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: stri
         return;
       }
       const result = await broker.cancelTask(id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/retry")) {
+      const raw = urlPath.slice("/api/tasks/".length, -"/retry".length);
+      const id = pathId(raw);
+      if (!id) {
+        sendJson(res, 404, { error: "task not found" });
+        return;
+      }
+      if (!broker) {
+        sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
+        return;
+      }
+      const result = await broker.retryTask(id);
       sendJson(res, result.status, result.body);
       return;
     }

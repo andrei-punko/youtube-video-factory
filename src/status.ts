@@ -18,6 +18,8 @@ export type PhaseProgress = {
 export type StageState = {
   stage: string;
   status: StageStatus;
+  /** GPU device index/label assigned to this stage run (voice lane). */
+  device?: string;
   startedAt?: number;
   finishedAt?: number;
   ms?: number;
@@ -46,6 +48,10 @@ export type JobState = {
   reason?: string;
   /** Enriched by the dashboard server from content/<slug>/validation.json. */
   validation?: JobValidation;
+  /** Enriched by the dashboard server: earlier lifecycle step durations (ms) recovered from logs/events. */
+  priorStageMs?: Record<string, number>;
+  /** Enriched by the dashboard server: raw voice segments already cached in content/<slug>/audio/raw. */
+  voiceCache?: { done: number; total: number };
   /** Enriched by the dashboard server: out/<slug>/video.mp4 exists. */
   videoReady?: boolean;
 };
@@ -161,6 +167,7 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
       stage.startedAt = ev.ts;
       stage.finishedAt = undefined;
       stage.error = undefined;
+      if (typeof ev.device === "string" && ev.device) stage.device = ev.device;
       if (isNum(ev.pid)) stage.pid = ev.pid;
       job.currentStage = stage.stage;
       if (job.status === "queued" || job.status === "skipped") job.status = "running";
@@ -208,7 +215,8 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
       if (!job) continue;
       const status = String(ev.status ?? "done");
       if (["done", "failed", "skipped", "cancelled"].includes(status)) job.status = status as JobStatus;
-      if (typeof ev.error === "string" && ev.error) job.error = ev.error;
+      if (status === "cancelled") job.error = undefined;
+      else if (typeof ev.error === "string" && ev.error) job.error = ev.error;
       if (typeof ev.reason === "string" && ev.reason) job.reason = ev.reason;
       job.finishedAt = ev.ts;
       job.currentStage = undefined;

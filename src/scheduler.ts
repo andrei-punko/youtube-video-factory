@@ -452,6 +452,7 @@ export class PipelineScheduler {
             batchId: this.batchId,
             ...this.jobFields(job),
             stage,
+            ...(device !== undefined ? { device } : {}),
             ...(pid !== undefined ? { pid } : {}),
           });
           try {
@@ -480,6 +481,7 @@ export class PipelineScheduler {
           batchId: this.batchId,
           ...this.jobFields(job),
           stage,
+          ...(device !== undefined ? { device } : {}),
           ok,
           ms: Date.now() - stageStartedMs,
           ...(ok ? {} : { error: outcome.error ?? "failed" }),
@@ -503,6 +505,7 @@ export class PipelineScheduler {
           batchId: this.batchId,
           ...this.jobFields(job),
           stage,
+          ...(device !== undefined ? { device } : {}),
           ok: false,
           ms: Date.now() - stageStartedMs,
           error: msg,

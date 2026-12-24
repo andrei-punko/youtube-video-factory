@@ -475,6 +475,29 @@ export class TaskBroker {
     return { status: 200, body: { id, state: "cancelled" } };
   }
 
+  async retryTask(id: string): Promise<BrokerApiResponse> {
+    if (!safeTaskId(id)) return { status: 404, body: { error: "task not found" } };
+    const status = await getTaskStatus(this.root, id);
+    if (status.state === "unknown") return { status: 404, body: { error: "task not found", id } };
+    if (status.state === "pending" || status.state === "active") {
+      return { status: 409, body: { error: "task is still pending or active", id, state: status.state } };
+    }
+    const task = status.task;
+    if (!task) return { status: 404, body: { error: "task record not found", id } };
+    const res = await enqueueTask(
+      { slug: task.slug, options: { force: true, generate: task.options.generate } },
+      { root: this.root },
+    );
+    if (res.ok) {
+      return {
+        status: 202,
+        body: { taskId: res.task.id, status: "pending", retryOf: id, task: res.task },
+      };
+    }
+    if (res.code === "invalid") return { status: 400, body: { error: res.error } };
+    return { status: 409, body: { error: res.error, ...(res.existingTaskId ? { existingTaskId: res.existingTaskId } : {}) } };
+  }
+
   async queueInfo(): Promise<unknown> {
     const snap = await queueSnapshot(this.root);
     return {
