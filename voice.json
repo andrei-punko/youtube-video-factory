@@ -1,12 +1,8 @@
 {
-  "label": "qwen-1.7b-base-clone-stock-dmitry",
-  "engine": "qwen-clone",
-  "qwen": {
-    "model": "models/Qwen3-TTS-12Hz-1.7B-Base",
-    "language": "Russian",
-    "refAudio": "voice/stock/dmitry-edge.mp3",
-    "refTextFile": "voice/stock/dmitry-edge.txt",
-    "batchSize": 1,
-    "dtype": "fp16"
+  "label": "silero-xenia__manual",
+  "engine": "silero",
+  "silero": {
+    "speaker": "xenia",
+    "sampleRate": 48000
   }
 }
