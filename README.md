@@ -23,8 +23,6 @@ The repository code and documentation are in English. The sample content under `
 
 ## What is ready
 
-A dated manual snapshot of the author's channel is in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) (not a live source of truth).
-
 Generated content for LeetCode tasks lives in `content/<slug>/` (`script.json`, `Solution.java`, `SolutionTest.java`, `validation.json`, `stress/`). The project video draft for `project-overview` is assembled into `out/project-overview/` by `npx tsx src/cli.ts build project-overview`.
 
 Parameters of a finished video:
@@ -134,7 +132,6 @@ Voice variants, debugging commands, and details of each step are in [`docs/PIPEL
 | [`docs/RULES.md`](docs/RULES.md) | normative rules for tests, visuals and timing, text, audio, and descriptions |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | script authoring guide: `script.json`, scene types, Java code and tests |
 | [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | YouTube upload guide: OAuth, commands, quotas, pitfalls |
-| [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) | dated manual snapshot of the channel: published and scheduled videos (not live) |
 | [`docs/ENV.md`](docs/ENV.md) | environment variables reference |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | common platform, build, voice, and upload problems |
 | [`docs/example-script.json`](docs/example-script.json) | complete example script (Russian narration) |
@@ -142,7 +139,7 @@ Voice variants, debugging commands, and details of each step are in [`docs/PIPEL
 
 ## YouTube upload
 
-Full guide (connection settings, OAuth, commands, quotas, pitfalls) — [`docs/YOUTUBE.md`](docs/YOUTUBE.md). Scripts live in `scripts/youtube/`; a dated channel snapshot is in [`docs/YOUTUBE_CHANNEL_STATE.md`](docs/YOUTUBE_CHANNEL_STATE.md) (not a live source of truth).
+Full guide (connection settings, OAuth, commands, quotas, pitfalls) — [`docs/YOUTUBE.md`](docs/YOUTUBE.md). Scripts live in `scripts/youtube/`.
 
 ## License
 
