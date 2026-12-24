@@ -26,6 +26,15 @@ public/props-*.json
 content/*/timeline.json
 __pycache__/
 scripts/__pycache__/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+*.swp
+Thumbs.db
 *.pyc
 latest_silero_models.yml
 runner/**/target/
