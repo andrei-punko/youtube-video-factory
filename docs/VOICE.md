@@ -413,4 +413,4 @@ The Silero TTS v5 model (`v5_ru`, ~139 MB) is downloaded automatically by the `s
 
 Different tasks can be narrated in parallel, one per GPU: `CUDA_VISIBLE_DEVICES=0 npx tsx src/cli.ts voice <slug-a>` and `CUDA_VISIBLE_DEVICES=1 npx tsx src/cli.ts voice <slug-b>`. Inside the process, `cuda:0` means the GPU assigned through `CUDA_VISIBLE_DEVICES`, so explicitly specifying `cuda:1` is only needed when both GPUs are visible. The same slug cannot run twice at once (`content/<slug>/.lock`), while different slugs are isolated by directory.
 
-**Rights and licenses.** Only clone your own voice or a voice with explicit consent; Qwen3-TTS weights are Apache 2.0, Silero TTS is covered by the `silero` package license, and XTTS-v2 has a non-commercial license. Do not commit personal voice recordings.
+**Rights and licenses.** Only clone your own voice or a voice with explicit consent; Qwen3-TTS weights are Apache 2.0 and Silero TTS is covered by the `silero` package license. Do not commit personal voice recordings.
