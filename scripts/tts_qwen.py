@@ -19,7 +19,9 @@ DEFAULT_INSTRUCT = (
 )
 
 
-from tts_utils import boundary_guard_text, group_batches, safe_id
+from collections.abc import Callable
+
+from tts_utils import RequestCancelled, boundary_guard_text, group_batches, safe_id
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -72,7 +74,13 @@ def run_job(
     device_name: str,
     use_cuda: bool,
     load_s: float,
+    cancel: Callable[[], bool] | None = None,
 ) -> dict:
+    def check_cancel() -> None:
+        if cancel is not None and cancel():
+            raise RequestCancelled()
+
+    check_cancel()
     job = json.loads(Path(args.job).read_text(encoding="utf-8"))
     segments = job["segments"]
     out_dir = Path(args.out_dir)
@@ -134,6 +142,7 @@ def run_job(
 
     def synth(batch: list[dict]):
         """Generate a batch; on CUDA OOM split it in half and retry recursively."""
+        check_cancel()
         texts = [boundary_guard_text(seg["text"]) if seg.get("boundaryGuard") else seg["text"].strip() for seg in batch]
         if use_cuda:
             torch.cuda.reset_peak_memory_stats(device_obj)
@@ -172,7 +181,9 @@ def run_job(
     total_gen_s = 0.0
     total_audio_s = 0.0
     for group in group_batches(segments, batch_size):
+        check_cancel()
         for batch, wavs, sr, gen_s, peak in synth(group):
+            check_cancel()
             n = len(batch)
             batch_audio_s = sum(len(wav) / sr for wav in wavs)
             batch_rtf = gen_s / max(batch_audio_s, 0.01)

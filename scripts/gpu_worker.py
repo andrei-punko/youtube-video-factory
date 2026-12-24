@@ -14,8 +14,12 @@ import gc
 import io
 import json
 import os
+import select
+import socket
 import sys
+import threading
 import time
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -25,6 +29,7 @@ import torch
 
 import align_whisper as aw
 import tts_qwen as tq
+from tts_utils import RequestCancelled
 
 
 class GpuWorker:
@@ -73,7 +78,7 @@ class GpuWorker:
         self.qwen_ctx = None
         self._empty_cuda_cache()
 
-    def handle_tts(self, argv: list[str]) -> None:
+    def handle_tts(self, argv: list[str], cancel: Callable[[], bool] | None = None) -> None:
         args = tq.parse_args(argv)
         use_cuda, device_obj, device_name = tq.prepare_device(args)
         # Speaker/instruct/reference only change the per-request prompt, not the loaded weights, so
@@ -92,15 +97,17 @@ class GpuWorker:
             load_s = 0.0
             use_cuda, device_obj, device_name = self.qwen_ctx
         try:
-            tq.run_job(args, self.qwen, device_obj, device_name, use_cuda, load_s)
-        except RuntimeError as e:
-            if "out of memory" not in str(e).lower() or self.whisper is None:
-                raise
-            # If Whisper is resident on a 16 GB card and Qwen needs the memory, drop Whisper and retry once.
-            print("GPU-WORKER unload Whisper after Qwen OOM", flush=True)
-            self.unload_whisper()
-            tq.run_job(args, self.qwen, device_obj, device_name, use_cuda, load_s)
-        self._empty_cuda_cache()
+            try:
+                tq.run_job(args, self.qwen, device_obj, device_name, use_cuda, load_s, cancel)
+            except RuntimeError as e:
+                if "out of memory" not in str(e).lower() or self.whisper is None:
+                    raise
+                # If Whisper is resident on a 16 GB card and Qwen needs the memory, drop Whisper and retry once.
+                print("GPU-WORKER unload Whisper after Qwen OOM", flush=True)
+                self.unload_whisper()
+                tq.run_job(args, self.qwen, device_obj, device_name, use_cuda, load_s, cancel)
+        finally:
+            self._empty_cuda_cache()
 
     def _load_whisper(self, args):
         device_spec = args.device
@@ -130,23 +137,25 @@ class GpuWorker:
         self.whisper_ctx = (device_spec, compute_type)
         return model, sig, (device_spec, compute_type)
 
-    def handle_align(self, argv: list[str]) -> None:
+    def handle_align(self, argv: list[str], cancel: Callable[[], bool] | None = None) -> None:
         args = aw.build_parser().parse_args(argv)
         model, _sig, (device_spec, compute_type) = self._load_whisper(args)
         job = json.loads(Path(args.job).read_text(encoding="utf-8"))
         segments = job["segments"]
         try:
-            result = aw.execute_alignment(args, model, segments, device_spec, compute_type)
-        except RuntimeError as e:
-            if "out of memory" not in str(e).lower() or self.qwen is None:
-                raise
-            print("GPU-WORKER unload Qwen after alignment OOM and retry", flush=True)
-            self.unload_qwen()
-            result = aw.execute_alignment(args, model, segments, device_spec, compute_type)
-        aw.write_result(result, args.out)
-        print("DONE", flush=True)
-        if not self.keep_whisper and self.qwen is not None:
-            self.unload_whisper()
+            try:
+                result = aw.execute_alignment(args, model, segments, device_spec, compute_type, cancel)
+            except RuntimeError as e:
+                if "out of memory" not in str(e).lower() or self.qwen is None:
+                    raise
+                print("GPU-WORKER unload Qwen after alignment OOM and retry", flush=True)
+                self.unload_qwen()
+                result = aw.execute_alignment(args, model, segments, device_spec, compute_type, cancel)
+            aw.write_result(result, args.out)
+            print("DONE", flush=True)
+        finally:
+            if not self.keep_whisper and self.qwen is not None:
+                self.unload_whisper()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,11 +164,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, payload: dict) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except OSError:
+            # The orchestrator was killed/cancelled and closed the socket.
+            pass
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
@@ -170,6 +183,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         worker: GpuWorker = self.server.worker  # type: ignore[attr-defined]
         log = io.StringIO()
+        cancel = threading.Event()
+        done = threading.Event()
+        sock = self.connection
+
+        def watch_client() -> None:
+            # The TTS/align call blocks this handler thread; a helper thread notices when the
+            # orchestrator process is killed/cancelled and lets long GPU loops stop early.
+            while not done.is_set():
+                try:
+                    readable, _, _ = select.select([sock], [], [], 0.25)
+                    if readable and not sock.recv(1, socket.MSG_PEEK):
+                        cancel.set()
+                        return
+                except OSError:
+                    cancel.set()
+                    return
+
+        watcher = threading.Thread(target=watch_client, daemon=True)
+        watcher.start()
         try:
             length = int(self.headers.get("Content-Length", "0"))
             req = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -179,14 +211,19 @@ class Handler(BaseHTTPRequestHandler):
             started = time.time()
             with contextlib.redirect_stdout(log):
                 if self.path == "/tts":
-                    worker.handle_tts([str(a) for a in argv])
+                    worker.handle_tts([str(a) for a in argv], cancel=cancel.is_set)
                 elif self.path == "/align":
-                    worker.handle_align([str(a) for a in argv])
+                    worker.handle_align([str(a) for a in argv], cancel=cancel.is_set)
                 else:
                     raise ValueError(f"unknown endpoint {self.path}")
             self._send({"ok": True, "logs": log.getvalue(), "elapsedSec": round(time.time() - started, 2)})
+        except RequestCancelled:
+            self._send({"ok": False, "logs": log.getvalue(), "error": "cancelled"})
         except Exception as e:  # noqa: BLE001 - report failure to the orchestrator
             self._send({"ok": False, "logs": log.getvalue(), "error": f"{type(e).__name__}: {e}"})
+        finally:
+            done.set()
+            watcher.join(timeout=1)
 
 
 def main() -> None:

@@ -3,6 +3,11 @@ import re
 
 from align_utils import norm_tokens
 
+
+class RequestCancelled(Exception):
+    """Raised when the client disconnects and its GPU worker request should be abandoned."""
+
+
 GUARD_HEAD_WORDS = ("проверка", "звука")
 GUARD_TAIL_WORDS = ("запись", "окончена")
 GUARD_HEAD_PADDING_MS = 120

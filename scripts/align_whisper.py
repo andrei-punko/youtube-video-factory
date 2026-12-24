@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -92,6 +93,7 @@ def load_audio(path: str, sr: int = SAMPLE_RATE) -> np.ndarray:
 
 
 from align_utils import monotonic, resolve_device, wer
+from tts_utils import RequestCancelled
 
 
 def make_result(args, device_spec: str, compute_type: str) -> dict:
@@ -112,7 +114,19 @@ def write_result(result: dict, out: str) -> None:
     os.replace(tmp_path, out_path)
 
 
-def run_batched(args, model, segments: list[dict], device_spec: str, compute_type: str) -> dict:
+def run_batched(
+    args,
+    model,
+    segments: list[dict],
+    device_spec: str,
+    compute_type: str,
+    cancel: Callable[[], bool] | None = None,
+) -> dict:
+    def check_cancel() -> None:
+        if cancel is not None and cancel():
+            raise RequestCancelled()
+
+    check_cancel()
     t_decode = time.time()
     with ThreadPoolExecutor(max_workers=min(4, max(1, len(segments)))) as pool:
         waves = list(pool.map(lambda seg: load_audio(seg["audio"]), segments))
@@ -155,6 +169,7 @@ def run_batched(args, model, segments: list[dict], device_spec: str, compute_typ
             }
         )
     transcribe_s = time.time() - t_transcribe
+    check_cancel()
     print(
         f"ALIGN-BATCH clips={len(segments)} track={track_s:.1f}s decode={decode_s:.1f}s "
         f"transcribe={transcribe_s:.1f}s batchSize={args.batch_size}",
@@ -219,10 +234,22 @@ def run_batched(args, model, segments: list[dict], device_spec: str, compute_typ
     return result
 
 
-def run_per_segment(args, model, segments: list[dict], device_spec: str, compute_type: str) -> dict:
+def run_per_segment(
+    args,
+    model,
+    segments: list[dict],
+    device_spec: str,
+    compute_type: str,
+    cancel: Callable[[], bool] | None = None,
+) -> dict:
+    def check_cancel() -> None:
+        if cancel is not None and cancel():
+            raise RequestCancelled()
+
     result = make_result(args, device_spec, compute_type)
     result["mode"] = "per-segment"
     for seg in segments:
+        check_cancel()
         t1 = time.time()
         wave = load_audio(seg["audio"])
         segs, info = model.transcribe(
@@ -286,15 +313,24 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def execute_alignment(args, model, segments: list[dict], device_spec: str, compute_type: str) -> dict:
+def execute_alignment(
+    args,
+    model,
+    segments: list[dict],
+    device_spec: str,
+    compute_type: str,
+    cancel: Callable[[], bool] | None = None,
+) -> dict:
     if args.mode != "per-segment":
         try:
-            return run_batched(args, model, segments, device_spec, compute_type)
+            return run_batched(args, model, segments, device_spec, compute_type, cancel)
+        except RequestCancelled:
+            raise
         except Exception as e:  # noqa: BLE001 - optional optimization, fall back to proven path
             if args.mode == "batched":
                 raise
             print(f"ALIGN-FALLBACK batched failed: {type(e).__name__}: {e}; using per-segment", flush=True)
-    return run_per_segment(args, model, segments, device_spec, compute_type)
+    return run_per_segment(args, model, segments, device_spec, compute_type, cancel)
 
 
 def main() -> None:
