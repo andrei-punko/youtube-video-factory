@@ -4,7 +4,9 @@ Engines, voices, pronunciation dictionary, accent checks, models, and environmen
 
 ## Active voice
 
-Configured by `voice.json`. The repository default uses the bundled stock Dmitry reference (`voice/stock/dmitry-edge.mp3`), so it works without a personal voice sample:
+Configured by `voice.json`. Two ready configs:
+
+**Qwen clone, stock Dmitry — current repository default in `voice.json` (also `voices/qwen-1.7b-base-clone-stock-dmitry.json`):**
 
 ```json
 {
@@ -17,6 +19,19 @@ Configured by `voice.json`. The repository default uses the bundled stock Dmitry
     "refTextFile": "voice/stock/dmitry-edge.txt",
     "batchSize": 1,
     "dtype": "fp16"
+  }
+}
+```
+
+**Silero Xenia (manual accents) — optional fast Russian voice:**
+
+```json
+{
+  "label": "silero-xenia__manual",
+  "engine": "silero",
+  "silero": {
+    "speaker": "xenia",
+    "sampleRate": 48000
   }
 }
 ```
