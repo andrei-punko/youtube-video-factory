@@ -21,6 +21,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `VOICE_WORKER_TIMEOUT_MS` | 90 minutes (`5400000`); minimum 1 minute | Timeout for requests to the persistent GPU worker (`scripts/gpu_worker.py`); on timeout the step fails instead of starting a parallel one-shot model on the same GPU |
 | `VOICE_WORKER_URL` | unset (internal) | Set by `batch`/the broker scheduler for a GPU worker; normally not set manually |
 | `GPU_WORKER_KEEP_WHISPER` | `auto` | `auto` — keep Whisper only on GPUs ≥15 GB; `always` / `never` override the persistent worker behavior |
+| `GPU_WORKER_IDLE_TIMEOUT_SEC` | `60` | Unload Qwen and Whisper from VRAM after this many seconds without `/tts` or `/align` requests; `0` disables. The worker stays ready and reloads models on the next request |
 | `GPU_WORKER_START_TIMEOUT_MS` | `90000` | How long `batch`/the broker waits for `WORKER_READY` from a GPU worker before falling back to one-shot scripts |
 | `TTS_DEVICE` | `cuda:0` | Default Qwen device when `qwen.device` is not set in the voice config |
 | `ALIGN_DEVICE` | Qwen device (`TTS_DEVICE` or `qwen.device`) | Default faster-whisper device when `align.device` is not set |

@@ -33,8 +33,10 @@ from tts_utils import RequestCancelled
 
 
 class GpuWorker:
-    def __init__(self, device: str, keep_whisper: str) -> None:
+    def __init__(self, device: str, keep_whisper: str, idle_timeout_sec: float = 60.0) -> None:
         self.device = device
+        self.idle_timeout_sec = max(0.0, float(idle_timeout_sec))
+        self.last_activity = time.monotonic()
         self.total_vram_gb = 0.0
         try:
             if device.startswith("cuda") and torch.cuda.is_available():
@@ -66,6 +68,28 @@ class GpuWorker:
         except Exception:  # noqa: BLE001
             pass
 
+    def touch(self) -> None:
+        self.last_activity = time.monotonic()
+
+    def maybe_unload_idle(self, now: float | None = None) -> bool:
+        """Free GPU memory when no /tts or /align request arrived for a while."""
+        if self.idle_timeout_sec <= 0 or (self.qwen is None and self.whisper is None):
+            return False
+        current = time.monotonic() if now is None else now
+        if current - self.last_activity < self.idle_timeout_sec:
+            return False
+        had_qwen = self.qwen is not None
+        had_whisper = self.whisper is not None
+        if had_qwen:
+            self.unload_qwen()
+        if had_whisper:
+            self.unload_whisper()
+        print(
+            f"GPU-WORKER idle unload after {self.idle_timeout_sec:g}s: qwen={int(had_qwen)} whisper={int(had_whisper)}",
+            flush=True,
+        )
+        return True
+
     def unload_whisper(self) -> None:
         self.whisper = None
         self.whisper_sig = None
@@ -79,6 +103,7 @@ class GpuWorker:
         self._empty_cuda_cache()
 
     def handle_tts(self, argv: list[str], cancel: Callable[[], bool] | None = None) -> None:
+        self.touch()
         args = tq.parse_args(argv)
         use_cuda, device_obj, device_name = tq.prepare_device(args)
         # Speaker/instruct/reference only change the per-request prompt, not the loaded weights, so
@@ -107,6 +132,7 @@ class GpuWorker:
                 self.unload_whisper()
                 tq.run_job(args, self.qwen, device_obj, device_name, use_cuda, load_s, cancel)
         finally:
+            self.touch()
             self._empty_cuda_cache()
 
     def _load_whisper(self, args):
@@ -138,6 +164,7 @@ class GpuWorker:
         return model, sig, (device_spec, compute_type)
 
     def handle_align(self, argv: list[str], cancel: Callable[[], bool] | None = None) -> None:
+        self.touch()
         args = aw.build_parser().parse_args(argv)
         model, _sig, (device_spec, compute_type) = self._load_whisper(args)
         job = json.loads(Path(args.job).read_text(encoding="utf-8"))
@@ -154,8 +181,16 @@ class GpuWorker:
             aw.write_result(result, args.out)
             print("DONE", flush=True)
         finally:
+            self.touch()
             if not self.keep_whisper and self.qwen is not None:
                 self.unload_whisper()
+
+
+class GpuWorkerHTTPServer(HTTPServer):
+    worker: GpuWorker
+
+    def service_actions(self) -> None:
+        self.worker.maybe_unload_idle()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -224,6 +259,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             done.set()
             watcher.join(timeout=1)
+            worker.touch()
 
 
 def main() -> None:
@@ -235,20 +271,26 @@ def main() -> None:
         default=os.environ.get("GPU_WORKER_KEEP_WHISPER", "auto"),
         help="keep Whisper model loaded alongside Qwen (auto: only on GPUs with >=15 GB VRAM)",
     )
+    ap.add_argument(
+        "--idle-timeout-sec",
+        type=float,
+        default=float(os.environ.get("GPU_WORKER_IDLE_TIMEOUT_SEC", "60")),
+        help="unload Qwen/Whisper models from VRAM after this many idle seconds (0 disables)",
+    )
     ap.add_argument("--port", type=int, default=0)
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    worker = GpuWorker(args.device, args.keep_whisper)
-    server = HTTPServer(("127.0.0.1", args.port), Handler)
+    worker = GpuWorker(args.device, args.keep_whisper, args.idle_timeout_sec)
+    server = GpuWorkerHTTPServer(("127.0.0.1", args.port), Handler)
     server.worker = worker  # type: ignore[attr-defined]
     port = server.server_address[1]
     print(
-        f"WORKER_READY port={port} device={args.device} keepWhisper={worker.keep_whisper} vramGb={worker.total_vram_gb:.1f}",
+        f"WORKER_READY port={port} device={args.device} keepWhisper={worker.keep_whisper} vramGb={worker.total_vram_gb:.1f} idleTimeoutSec={worker.idle_timeout_sec:g}",
         flush=True,
     )
     try:
-        server.serve_forever()
+        server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         pass
 
