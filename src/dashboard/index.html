@@ -602,6 +602,24 @@
     return name === "validate" ? 0.3 : 1;
   }
 
+  function jobTotalMs(job, now) {
+    var prevStage = job.previousStageMs || {};
+    var total = 0;
+    Object.keys(prevStage).forEach(function (name) {
+      var ms = Number(prevStage[name]);
+      if (isFinite(ms) && ms > 0) total += ms;
+    });
+    (job.stages || []).forEach(function (st) {
+      if (st.status === "running" && st.startedAt != null) {
+        total += Math.max(0, now - st.startedAt);
+      } else if (prevStage[st.stage] == null) {
+        var ms = st.ms != null ? st.ms : st.startedAt != null && st.finishedAt != null ? st.finishedAt - st.startedAt : 0;
+        if (ms > 0) total += ms;
+      }
+    });
+    return total;
+  }
+
   function rowHtml(job, steps, now) {
     var weights = steps.map(stepWeight);
     var glintDelay = "-" + (((now || Date.now()) % 10000) / 1000).toFixed(2) + "s";
@@ -624,7 +642,8 @@
     });
 
     var prog = progressText(job);
-    var elapsed = job.startedAt ? dur((job.finishedAt || now) - job.startedAt) : "";
+    var totalMs = job.status === "skipped" ? 0 : jobTotalMs(job, now);
+    var totalLabel = totalMs > 0 ? dur(totalMs) : "";
     var slugHtml = job.videoReady
       ? '<a class="slug-link" href="/video/' + encodeURIComponent(job.slug) + '" target="_blank" rel="noopener" title="Open video in a new tab">' + esc(job.slug) + "</a>"
       : esc(job.slug);
@@ -655,7 +674,7 @@
       (prog ? '<div class="prog">' + esc(prog) + "</div>" : "") +
       (job.error && job.status !== "cancelled" ? '<div class="prog err">' + esc(job.error) + "</div>" : "") +
       (reasonText ? '<div class="prog">' + esc(reasonText) + "</div>" : "") +
-      (elapsed ? '<div class="prog">⏱ ' + elapsed + "</div>" : "") +
+      (totalLabel ? '<div class="prog" title="Total time across all stages and attempts for this slug">⏱ total ' + esc(totalLabel) + "</div>" : "") +
       "</div>";
 
     var flow = '<div class="flow">' +
