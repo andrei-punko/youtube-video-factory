@@ -81,7 +81,9 @@ export const SolutionScene: React.FC<{ scene: SolutionSceneT; frame: number }> =
   const visualRows: { tokens: TokenLine; sourceLine: number; showLineNo: boolean }[] = [];
   lines.forEach((line, i) => {
     const wrapped = wrapSolutionLine(line);
-    wrapped.forEach((tokensRow, j) => visualRows.push({ tokens: tokensRow, sourceLine: i + 1, showLineNo: j === 0 }));
+    wrapped.forEach((tokensRow, j) => {
+      visualRows.push({ tokens: tokensRow, sourceLine: i + 1, showLineNo: j === 0 });
+    });
   });
   // Fit the whole solution both vertically and horizontally inside the 1160px code window.
   const lineH = Math.max(16, Math.min(LINE_H, Math.floor(600 / Math.max(1, visualRows.length))));
