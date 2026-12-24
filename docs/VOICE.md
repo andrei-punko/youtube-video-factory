@@ -90,7 +90,7 @@ Both layers map Latin `HashMap` to Russian (`хэш-мапа` in the common laye
 | `TDD` | `ти ди ди` | separate, three equally stressed syllables without emphasizing the final И; fused `тидиди` gives «тидидИ» |
 | `подстрока` | `подстрокА` | stress on the final А; forms: `подстрокИ`, `подстрокУ`, `подстрОки`, `подстрОк` |
 | `головы` / `с головы` | `гОловы` / `с головЫ` | plural stress on the first О; genitive singular «с головы» gets stress on Ы |
-| `связный/связных` | unchanged | Qwen stresses Я itself; uppercase `свЯзных` breaks the stress |
+| `связный/связных` | `свЯзный/свЯзных` | stress on Я |
 | `индекс` | unchanged | Qwen stresses the first syllable itself (`индэкс`/acute variants gave «индэ́кс»/«иундекс»); for Silero — override `+индэкс` |
 | `нуле / нулю / нуля / нули / нулей / нулям / нулями / нулях` | `нулЕ / нулЮ / нулЯ / нулИ / нулЕй / нулЯм / нулЯми / нулЯх` | stress on the ending in oblique forms of «ноль/нуль» (for example, «на нулЕ», not «на нУле») |
 
@@ -351,6 +351,7 @@ The audio cache key (`cacheHash`, `cacheRev` 3) is computed from normalized text
 | `/([сС])овп(а)(сть\|л\|ла\|ло\|ли\|вш[а-яё]*\|в)/g` | `$1овпА$3` |
 | `/([сС])овпад(а)(ет\|ют\|ешь\|ем\|ете\|ть\|я\|л\|ла\|ло\|ли\|вш[а-яё]*\|в)/g` | `$1овпадА$3` |
 | `/([сС])овпад(е)(ни[а-яё]*)/g` | `$1овпадЕ$3` |
+| `/(?<![А-Яа-яЁё])([сС])вязн([а-яё]*)(?![А-Яа-яЁё])/g` | `$1вЯзн$2` |
 | `/([сС]ортир)у/g` | `$1У` |
 | `/(?<![А-Яа-яЁё])все\s+([пП])одстроки(?![А-Яа-яЁё])/g` | `все $1одстрОки` |
 | `/([пП])одстрока(?![А-Яа-яЁё])/g` | `$1одстрокА` |
