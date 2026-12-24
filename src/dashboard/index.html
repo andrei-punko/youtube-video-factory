@@ -34,9 +34,9 @@
   .row { display: flex; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: none; }
   .side { width: var(--side-w); flex: none; padding: 5px 10px; border-right: 1px solid var(--line); }
-  .slug-row { display: flex; align-items: center; justify-content: space-between; gap: 4px 6px; flex-wrap: wrap; }
-  .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; word-break: break-all; line-height: 1.2; }
-  .side-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .slug-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .slug { font-family: Consolas, "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; word-break: break-all; line-height: 1.2; max-width: 100%; }
+  .side-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .slug-row .state { margin-top: 0; }
   .side-actions .cancel-btn, .side-actions .delete-btn, .side-actions .pause-btn, .side-actions .resume-btn { margin-top: 0; white-space: nowrap; }
   a.slug-link { color: var(--voice); text-decoration: none; border-bottom: 1px dashed rgba(74,222,128,.55); cursor: pointer; }
