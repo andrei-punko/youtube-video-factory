@@ -76,7 +76,9 @@ class GpuWorker:
     def handle_tts(self, argv: list[str]) -> None:
         args = tq.parse_args(argv)
         use_cuda, device_obj, device_name = tq.prepare_device(args)
-        sig = (args.mode, args.model, args.device, args.dtype, args.speaker, args.instruct, args.ref_audio, args.ref_text_file)
+        # Speaker/instruct/reference only change the per-request prompt, not the loaded weights, so
+        # switching voices between tasks does not reload Qwen. Reload only when the model setup changes.
+        sig = (args.mode, args.model, args.device, args.dtype)
         if self.whisper is not None and not self.keep_whisper:
             self.unload_whisper()
         if self.qwen is None or sig != self.qwen_sig:

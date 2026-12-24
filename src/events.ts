@@ -12,6 +12,7 @@ export type PipelineEvent = {
   ts: number;
   type: string;
   batchId?: string;
+  taskId?: string;
   slug?: string;
   stage?: string;
   [key: string]: unknown;
@@ -36,6 +37,10 @@ export function currentBatchId(): string | undefined {
   return process.env.PIPELINE_BATCH_ID || undefined;
 }
 
+export function currentTaskId(): string | undefined {
+  return process.env.PIPELINE_TASK_ID || undefined;
+}
+
 /** Emit a structured progress update for the currently running stage. */
 export function emitProgress(
   slug: string,
@@ -43,9 +48,11 @@ export function emitProgress(
   fields: { phase: string; done?: number; total?: number; unit?: string; detail?: string; [key: string]: unknown },
 ): void {
   const batchId = currentBatchId();
+  const taskId = currentTaskId();
   emitEvent({
     type: "stage_progress",
     ...(batchId ? { batchId } : {}),
+    ...(taskId ? { taskId } : {}),
     slug,
     stage,
     ...fields,

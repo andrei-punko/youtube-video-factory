@@ -35,6 +35,7 @@ export type JobValidation = {
 };
 
 export type JobState = {
+  taskId?: string;
   slug: string;
   status: JobStatus;
   stages: StageState[];
@@ -121,12 +122,14 @@ export function reduceEvents(events: PipelineEvent[]): StatusSnapshot {
     }
     const slug = ev.slug;
     if (!slug) continue;
+    const evTaskId = typeof ev.taskId === "string" && ev.taskId ? ev.taskId : undefined;
     const jobs = batch.jobs as MutableJob[];
-    const findJob = (): MutableJob | undefined => jobs.find((j) => j.slug === slug);
+    const findJob = (): MutableJob | undefined =>
+      evTaskId ? jobs.find((j) => j.taskId === evTaskId) : jobs.find((j) => j.slug === slug);
     const ensureJob = (): MutableJob => {
       let job = findJob();
       if (!job) {
-        job = { slug, status: "queued", stages: [], order: maxOrder++ };
+        job = { ...(evTaskId ? { taskId: evTaskId } : {}), slug, status: "queued", stages: [], order: maxOrder++ };
         jobs.push(job);
       }
       return job;
@@ -312,6 +315,26 @@ function batchText(batch: BatchState, now: number): string {
     }
   }
   return lines.join("\n");
+}
+
+/**
+ * Dashboard/list order: actively running jobs first (the more completed stages, the higher),
+ * then queued jobs, then failed/cancelled/skipped/stale jobs, and finally completed jobs.
+ */
+export function sortJobsForDisplay<T extends JobState>(jobs: T[]): T[] {
+  const key = (job: T): { group: number; progress: number } => {
+    if (job.status === "running" || job.stages.some((st) => st.status === "running")) {
+      const done = job.stages.filter((st) => st.status === "done").length;
+      return { group: 0, progress: -done };
+    }
+    if (job.status === "queued") return { group: 1, progress: 0 };
+    if (job.status === "done") return { group: 3, progress: 0 };
+    return { group: 2, progress: 0 };
+  };
+  return jobs
+    .map((job, index) => ({ job, index, ...key(job) }))
+    .sort((a, b) => a.group - b.group || a.progress - b.progress || a.index - b.index)
+    .map((entry) => entry.job);
 }
 
 export function statusText(snapshot: StatusSnapshot): string {

@@ -1,9 +1,19 @@
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { getTaskStatus, queueDir, queueSnapshot } from "../broker/queue.js";
 import { readEvents } from "../events.js";
 import { isProcessAlive, SLUG_RE, slugPaths } from "../paths.js";
-import { annotateLiveness, reduceEvents, type StatusSnapshot } from "../status.js";
+import { annotateLiveness, reduceEvents, sortJobsForDisplay, type StatusSnapshot } from "../status.js";
+
+export type DashboardBrokerApi = {
+  enqueue(input: unknown): Promise<{ status: number; body: unknown }>;
+  taskStatus(id: string): Promise<{ status: number; body: unknown }>;
+  cancelTask(id: string): Promise<{ status: number; body: unknown }>;
+  queueInfo(): Promise<unknown>;
+};
+
+export type DashboardOptions = { port?: number; host?: string; broker?: DashboardBrokerApi };
 
 function readValidation(slug: string): { ok: boolean; tests?: number; redFailed?: number; greenFailed?: number } | undefined {
   try {
@@ -35,6 +45,7 @@ export function currentSnapshot(): StatusSnapshot {
       if (validation) job.validation = validation;
       job.videoReady = existsSync(path.join(slugPaths(job.slug).outDir, "video.mp4"));
     }
+    batch.jobs = sortJobsForDisplay(batch.jobs);
   }
   return snapshot;
 }
@@ -83,23 +94,129 @@ export function dashboardHtml(): string {
   return readFileSync(new URL("./index.html", import.meta.url), "utf8");
 }
 
-export function startDashboard(opts: { port?: number; host?: string } = {}): Promise<{ url: string; server: Server }> {
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+function readJsonBody(req: IncomingMessage, maxBytes = 64 * 1024): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error("request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const text = Buffer.concat(chunks).toString("utf8").trim();
+        resolve(text ? JSON.parse(text) : undefined);
+      } catch {
+        reject(new Error("invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function pathId(raw: string): string | undefined {
+  try {
+    const id = decodeURIComponent(raw);
+    return id && id.includes("/") === false ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function startDashboard(opts: DashboardOptions = {}): Promise<{ url: string; server: Server }> {
   const host = opts.host ?? "127.0.0.1";
   const port = opts.port ?? 8787;
+  const broker = opts.broker;
   const server = createServer((req, res) => {
-    const url = req.url ?? "/";
-    if (url === "/" || url.startsWith("/?")) {
+    void handleRequest(req, res).catch((e) => {
+      if (!res.headersSent) sendJson(res, 500, { error: (e as Error).message });
+      else res.end();
+    });
+  });
+
+  async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
+    if (req.method === "GET" && (urlPath === "/" || urlPath === "")) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(dashboardHtml());
       return;
     }
-    if (url === "/api/status") {
-      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-      res.end(JSON.stringify(currentSnapshot()));
+    if (req.method === "GET" && urlPath === "/health") {
+      sendJson(res, 200, { ok: true, broker: Boolean(broker) });
       return;
     }
-    if (url.startsWith("/video/")) {
-      const raw = url.slice("/video/".length).split("?")[0] ?? "";
+    if (req.method === "GET" && urlPath === "/api/status") {
+      sendJson(res, 200, currentSnapshot());
+      return;
+    }
+    if (req.method === "GET" && urlPath === "/api/queue") {
+      if (broker) {
+        sendJson(res, 200, await broker.queueInfo());
+      } else {
+        sendJson(res, 200, { broker: null, ...(await queueSnapshot()) });
+      }
+      return;
+    }
+    if (req.method === "POST" && urlPath === "/api/tasks") {
+      if (!broker) {
+        sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
+        return;
+      }
+      let body: unknown;
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        sendJson(res, 400, { error: (e as Error).message });
+        return;
+      }
+      const result = await broker.enqueue(body);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "GET" && urlPath.startsWith("/api/tasks/")) {
+      const raw = urlPath.slice("/api/tasks/".length);
+      const id = pathId(raw);
+      if (!id) {
+        sendJson(res, 404, { error: "task not found" });
+        return;
+      }
+      if (broker) {
+        const result = await broker.taskStatus(id);
+        sendJson(res, result.status, result.body);
+      } else {
+        const status = await getTaskStatus(queueDir(), id);
+        if (status.state === "unknown") sendJson(res, 404, { error: "task not found", id });
+        else sendJson(res, 200, status);
+      }
+      return;
+    }
+    if (req.method === "POST" && urlPath.startsWith("/api/tasks/") && urlPath.endsWith("/cancel")) {
+      const raw = urlPath.slice("/api/tasks/".length, -"/cancel".length);
+      const id = pathId(raw);
+      if (!id) {
+        sendJson(res, 404, { error: "task not found" });
+        return;
+      }
+      if (!broker) {
+        sendJson(res, 503, { error: "broker is not running (use: cli broker)" });
+        return;
+      }
+      const result = await broker.cancelTask(id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    if (urlPath.startsWith("/video/")) {
+      const raw = urlPath.slice("/video/".length);
       let slug = raw;
       try {
         slug = decodeURIComponent(raw);
@@ -111,7 +228,8 @@ export function startDashboard(opts: { port?: number; host?: string } = {}): Pro
     }
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("not found");
-  });
+  }
+
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, host, () => {

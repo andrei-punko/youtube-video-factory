@@ -28,6 +28,7 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `WHISPER_MODEL` | `models/whisper-large-v3` | faster-whisper model directory used for alignment |
 | `ALIGN_MODE` | `auto` | `auto` — batched alignment with per-segment fallback; `batched` or `per-segment` force a mode |
 | `ALIGN_BATCH_SIZE` | `8` | Clips per batched decode call in `scripts/align_whisper.py` |
+| `PIPELINE_QUEUE_DIR` | `logs/queue` | Broker queue root (`pending`, `active`, `cancel`, `done`, `failed`, `cancelled`, `broker.lock`); also settable with `--queue-dir` |
 
 ## Timeline
 

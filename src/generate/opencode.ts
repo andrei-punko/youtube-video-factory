@@ -154,6 +154,7 @@ export function runOpenCode(opts: {
   // from its environment so nested helper runs cannot append phantom stage events to the journal.
   const childEnv: NodeJS.ProcessEnv = { ...process.env, PWD: opts.projectRoot };
   delete childEnv.PIPELINE_BATCH_ID;
+  delete childEnv.PIPELINE_TASK_ID;
   delete childEnv.PIPELINE_EVENTS_FILE;
   const res = spawnSync(opencodeBin(opts.projectRoot), args, {
     cwd: opts.projectRoot,

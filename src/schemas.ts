@@ -342,6 +342,29 @@ export type ProblemJson = {
   fetchedAt: string;
 };
 
+// ---------- Broker / task queue ----------
+
+export const TaskRequestSchema = z
+  .object({
+    id: z
+      .string()
+      .min(1)
+      .regex(/^[A-Za-z0-9_.-]+$/, "id may contain only letters, digits, dot, underscore and hyphen")
+      .optional(),
+    slug: z.string().min(1),
+    options: z
+      .object({
+        force: z.boolean().optional(),
+        generate: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+    priority: z.number().int().optional(),
+    submittedAt: z.string().optional(),
+  })
+  .strict();
+export type TaskRequest = z.infer<typeof TaskRequestSchema>;
+
 // ---------- Voice config ----------
 
 export const VoiceConfigSchema = z

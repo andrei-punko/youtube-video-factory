@@ -35,7 +35,11 @@ Commands:
   stress <slug>      accentize narration (Silero Stress) + flag stress homographs → content/<slug>/stress/
   status             print current pipeline state from logs/events.jsonl
   dashboard          local swimlane dashboard (--port 8787) over logs/events.jsonl
-  batch <slug...>    process multiple slugs in resource lanes (voice/render/generate), see batch --help`);
+  batch <slug...>    process multiple slugs in resource lanes (voice/render/generate), see batch --help
+  broker             persistent queue broker + dashboard/API (--port 8787, --gpus, --render, --queue-dir)
+  submit <slug>      enqueue a task for the broker (--force, --generate, --priority, --id)
+  queue              show broker queue counts and pending/active tasks
+  cancel <taskId>    request cancellation of a pending/active task`);
 }
 
 const REMOTION_CLI = path.join("node_modules", "@remotion", "cli", "remotion-cli.js");
@@ -333,6 +337,10 @@ async function main() {
     "status",
     "dashboard",
     "batch",
+    "broker",
+    "submit",
+    "queue",
+    "cancel",
   ]);
   const MUTATING_COMMANDS = new Set(["fetch", "generate", "validate", "voice", "timeline", "render", "stress", "build", "variant"]);
   if (!cmd || !KNOWN_COMMANDS.has(cmd)) {
@@ -347,6 +355,20 @@ async function main() {
   if (cmd === "batch") {
     const { runBatch } = await import("./batch.js");
     const code = await runBatch(rest);
+    if (code) process.exitCode = code;
+    return;
+  }
+  if (cmd === "broker" || cmd === "submit" || cmd === "queue" || cmd === "cancel") {
+    const broker = await import("./broker/index.js");
+    const fn =
+      cmd === "broker"
+        ? broker.runBroker
+        : cmd === "submit"
+          ? broker.runSubmit
+          : cmd === "queue"
+            ? broker.runQueue
+            : broker.runCancel;
+    const code = await fn(rest);
     if (code) process.exitCode = code;
     return;
   }

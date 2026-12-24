@@ -107,6 +107,16 @@ Several tasks in a batch (voice for one slug overlaps with rendering another; se
 npx tsx src/cli.ts batch two-sum valid-parentheses
 ```
 
+Persistent broker + dashboard/API for new tasks without restarting (see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run), queue in `logs/queue/`):
+
+```bash
+npx tsx src/cli.ts broker --port 8787      # starts queue, scheduler, GPU workers, dashboard/API
+npx tsx src/cli.ts submit two-sum          # enqueue a task (--force, --generate)
+npx tsx src/cli.ts queue                   # queue counts and pending/active tasks
+npx tsx src/cli.ts cancel <taskId>         # cancel a pending/active task
+# HTTP: POST http://127.0.0.1:8787/api/tasks {"slug":"two-sum"}
+```
+
 Voice variants, debugging commands, and details of each step are in [`docs/PIPELINE.md`](docs/PIPELINE.md) and [`docs/VOICE.md`](docs/VOICE.md).
 
 ## Documentation

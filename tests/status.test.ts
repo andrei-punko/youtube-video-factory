@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { annotateLiveness, formatProgress, reduceEvents, statusText } from "../src/status.js";
+import { annotateLiveness, formatProgress, reduceEvents, sortJobsForDisplay, statusText, type JobState } from "../src/status.js";
 import type { PipelineEvent } from "../src/events.js";
 
 const batchId = "b-test";
@@ -98,6 +98,59 @@ test("stray progress for an unplanned stage is ignored", () => {
   );
   assert.equal(job.currentStage, "generate");
   assert.equal(job.stages[0]!.progress?.phase, "authoring");
+});
+
+test("reduceEvents separates sequential broker tasks with the same slug by taskId", () => {
+  const e = (ts: number, type: string, rest: Partial<PipelineEvent> = {}): PipelineEvent =>
+    ev(ts, type, { batchId: "broker-1", ...rest });
+  const events: PipelineEvent[] = [
+    e(1, "batch_started", { pid: 10 }),
+    e(2, "job_planned", { slug: "two-sum", taskId: "t1", stages: ["voice"] }),
+    e(3, "stage_started", { slug: "two-sum", taskId: "t1", stage: "voice", pid: 11 }),
+    e(4, "stage_finished", { slug: "two-sum", taskId: "t1", stage: "voice", ok: true, ms: 1 }),
+    e(5, "job_done", { slug: "two-sum", taskId: "t1", status: "done" }),
+    e(6, "job_planned", { slug: "two-sum", taskId: "t2", stages: ["voice"] }),
+    e(7, "stage_started", { slug: "two-sum", taskId: "t2", stage: "voice", pid: 12 }),
+    e(8, "stage_progress", { slug: "two-sum", taskId: "t2", stage: "voice", phase: "tts", done: 1, total: 5 }),
+  ];
+  const snap = reduceEvents(events);
+  const jobs = snap.batch!.jobs;
+  assert.equal(jobs.length, 2);
+  assert.deepEqual(
+    jobs.map((j) => ({ taskId: j.taskId, status: j.status })),
+    [
+      { taskId: "t1", status: "done" },
+      { taskId: "t2", status: "running" },
+    ],
+  );
+  assert.equal(jobs[1]!.stages[0]!.progress?.done, 1);
+});
+
+test("sortJobsForDisplay puts active progress first, queued next, terminal and done last", () => {
+  const mk = (slug: string, status: JobState["status"], done = 0): JobState => ({
+    slug,
+    status,
+    stages: Array.from({ length: 3 }, (_, i) => ({
+      stage: `s${i}`,
+      status: i < done ? "done" : status === "running" && i === done ? "running" : "pending",
+      phases: [],
+    })),
+  });
+  const input: JobState[] = [
+    mk("done-1", "done", 3),
+    mk("queued-1", "queued"),
+    mk("failed-1", "failed", 1),
+    mk("run-1", "running", 1),
+    mk("run-3", "running", 3),
+    mk("run-2", "running", 2),
+    mk("skipped-1", "skipped"),
+    mk("cancelled-1", "cancelled"),
+    mk("done-2", "done", 3),
+  ];
+  assert.deepEqual(
+    sortJobsForDisplay(input).map((j) => j.slug),
+    ["run-3", "run-2", "run-1", "queued-1", "failed-1", "skipped-1", "cancelled-1", "done-1", "done-2"],
+  );
 });
 
 test("annotateLiveness marks crashed jobs stale, finished jobs untouched", () => {

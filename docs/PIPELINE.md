@@ -92,6 +92,28 @@ npx tsx src/cli.ts batch two-sum --force --render 1  # rebuild even if video.mp4
 
 Rules: if `out/<slug>/video.mp4` already exists, the slug is skipped (use `--force` to rebuild); without `--generate`, a task without `content/<slug>/script.json` is skipped with a hint; if `validation.json` is missing or stale (hash of `Solution.java`/`SolutionTest.java`/`problem.json` changed; legacy files without `inputsHash` use mtime), `batch` runs `validate` before voice/timeline/render. An error in one slug does not abort the others (`--fail-fast` stops scheduling new stages). Stage logs live in `logs/<slug>/batch-<stage>-<stamp>.log`; a status and timing summary is printed at the end. When running `batch` on multiple GPUs, do not pin a hard `qwen.device`/`align.device` in `voice.json` (other than `cuda:0`): each slot sees a single GPU through `CUDA_VISIBLE_DEVICES`. Benchmarks: [`BENCHMARKS.md#batch`](BENCHMARKS.md#batch).
 
+## Broker run
+
+`broker` is a persistent process that owns the queue, scheduler, GPU workers, and dashboard/API. New tasks arrive through the queue and are picked up without restarting the process:
+
+```bash
+npx tsx src/cli.ts broker --port 8787 --render 1
+npx tsx src/cli.ts submit two-sum
+npx tsx src/cli.ts submit new-task --generate --force
+npx tsx src/cli.ts queue
+npx tsx src/cli.ts cancel <taskId>
+```
+
+- **Dashboard/API** starts together with the broker on `127.0.0.1:8787` (`--port`, `0` picks a random port): `GET /` swimlane, `GET /api/status`, `GET /api/queue`, `POST /api/tasks`, `GET /api/tasks/<id>`, `POST /api/tasks/<id>/cancel`, `GET /health`. `cli dashboard` remains a read-only viewer and returns `503` for task mutations.
+- **Queue** lives in `logs/queue/` (override with `--queue-dir` or `PIPELINE_QUEUE_DIR`): `pending/`, `active/`, `cancel/`, `done/`, `failed/`, `cancelled/`. A pending task can also be dropped directly as `pending/<taskId>.json`.
+- **Task JSON:** `{ "slug": "two-sum", "options": { "force": false, "generate": false }, "priority": 0 }` (`id`/`submittedAt` optional; `priority` is reserved in the schema, scheduling is FIFO). At most one pending/active task per slug; finished tasks can be resubmitted.
+- **Scheduling** uses the same lanes as `batch`: content 1, one GPU slot per visible GPU (persistent `gpu_worker.py` stays loaded across tasks; speaker/instruction changes do not reload the model), timeline up to 2, render `--render N`. A skipped task (existing `video.mp4` without `force`, or missing `script.json` without `generate`) is archived in `done/` with `result.status: "skipped"`.
+- **Stop and recovery:** SIGINT/SIGTERM stops scheduling, kills active stage trees, and moves `active/*.json` back to `pending/` (nothing is lost; caches and slug locks are reused). On an abrupt crash, the next broker start recovers active tasks the same way, kills orphan processes recorded in runtime/lock metadata, honors pending cancel markers, and fails malformed queue files. A single `broker.lock` prevents two brokers from sharing a queue.
+- **Cancel:** a pending task moves straight to `cancelled/`; an active task gets a cancel marker, its stage tree is killed, and it is archived in `cancelled/` (`reason: "cancelled by user"`). Finished tasks return `409` on cancel.
+- **Events/status:** one long-lived `broker-<timestamp>` batch appears in `logs/events.jsonl`; jobs are added via `job_planned` as tasks arrive and keyed by `taskId`. The dashboard sorts running jobs with more completed stages first, then queued jobs, then `failed`/`skipped`/`cancelled`/`stale`, and `done` at the bottom under «Законченные».
+
+`batch` remains the one-shot adapter over the same scheduler engine (`voice → timeline → render` plus optional `validate`/`generate`), useful for scripts and one-off runs.
+
 ## Script schema
 
 `script.json` is described by the zod schema in `src/schemas.ts`; authoring rules are in [`RULES.md`](RULES.md) and [`AUTHORING.md`](AUTHORING.md), and a complete example is in `docs/example-script.json`.

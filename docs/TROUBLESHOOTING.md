@@ -56,6 +56,16 @@ Run `npm run models:check` to see which folders/files are missing and `npm run m
 
 Mutating commands take a lock at `content/<slug>/.lock`: a second run for the same slug fails with a clear error, while a stale lock from a dead process is reclaimed automatically. Different slugs are isolated and can run in parallel.
 
+## Broker
+
+### Broker does not start
+
+- `broker is already running (pid …)` — one broker owns `logs/queue/broker.lock`; stop the other process. A lock left by a dead process is reclaimed automatically.
+- `EADDRINUSE` — the dashboard/API port is busy (default 8787, or standalone `cli dashboard` is still running). Pick another `--port`; the broker refuses to start without its dashboard/API.
+- Tasks queued while the broker was stopped stay in `logs/queue/pending/` (or `--queue-dir`/`PIPELINE_QUEUE_DIR`) and are picked up on the next start. Active tasks from a stopped/crashed broker return to `pending`; orphan stage processes are killed and malformed queue JSON moves to `failed/`.
+
+Run `npx tsx src/cli.ts queue` to inspect pending/active tasks and counts; `--queue-dir <dir>` must match the broker's queue if it is not the default.
+
 ## YouTube
 
 - **Linux OAuth fails with `EACCES` / cannot bind port 80:** set `YOUTUBE_OAUTH_PORT=8080` in `.env` and re-run `npm run youtube-auth`; on headless machines open the printed `AUTH_URL` manually. See [`YOUTUBE.md#connection-setup-env`](YOUTUBE.md#connection-setup-env).

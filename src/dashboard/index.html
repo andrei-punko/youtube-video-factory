@@ -65,6 +65,10 @@
   .rail-line { position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 2px; background: var(--line); }
   .marker { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; border: 2px solid var(--c, var(--voice)); box-shadow: 0 0 10px var(--c, var(--voice)); transition: left .9s linear, border-color .3s; z-index: 2; }
   .empty { padding: 28px; color: var(--muted); text-align: center; }
+  .section-row { padding: 8px 14px; background: var(--panel2); color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+  .cancel-btn { margin-top: 6px; padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(248,113,113,.55); background: rgba(248,113,113,.12); color: var(--fail); font-size: 10.5px; cursor: pointer; }
+  .cancel-btn:hover { background: rgba(248,113,113,.25); color: #fff; }
+  #broker-bar { margin-top: -4px; }
   #error { color: var(--fail); font-size: 12px; margin-top: 8px; }
   .lane-row { display: flex; border-bottom: 1px solid var(--line); min-height: 48px; }
   .lane-row:last-child { border-bottom: none; }
@@ -95,6 +99,7 @@
   <span><i class="dot" style="background:var(--render)"></i>render</span>
   <span><i class="dot" style="background:var(--fail)"></i>ошибка</span>
 </div>
+<div id="broker-bar" class="legend"></div>
 <div id="root"></div>
 <div id="error"></div>
 <script>
@@ -106,6 +111,30 @@
   var subtitle = document.getElementById("subtitle");
   var clock = document.getElementById("clock");
   var errBox = document.getElementById("error");
+  var brokerBar = document.getElementById("broker-bar");
+
+  function isTerminal(job) {
+    return ["done", "failed", "skipped", "cancelled", "stale"].indexOf(job.status) !== -1;
+  }
+  function cancelTask(id) {
+    fetch("/api/tasks/" + encodeURIComponent(id) + "/cancel", { method: "POST" })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) throw new Error(body && body.error ? body.error : "HTTP " + res.status);
+          return body;
+        });
+      })
+      .then(function () { poll(); })
+      .catch(function (e) { errBox.textContent = "отмена: " + (e.message || e); });
+  }
+  window.cancelTask = cancelTask;
+  function renderQueue(queue) {
+    if (!queue) { brokerBar.textContent = ""; return; }
+    var b = queue.broker;
+    if (!b || !b.running) { brokerBar.textContent = "брокер: не запущен · queue: pending " + ((queue.counts && queue.counts.pending) || 0) + " · active " + ((queue.counts && queue.counts.active) || 0); return; }
+    var c = queue.counts || {};
+    brokerBar.textContent = "брокер: работает · pid " + b.pid + " · задач: pending " + (c.pending || 0) + " · active " + (c.active || 0) + " · done " + (c.done || 0) + " · failed " + (c.failed || 0) + " · cancelled " + (c.cancelled || 0) + " · uptime " + dur(b.uptimeMs || 0);
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -369,13 +398,16 @@
     var slugHtml = job.videoReady
       ? '<a class="slug-link" href="/video/' + encodeURIComponent(job.slug) + '" target="_blank" rel="noopener" title="Открыть видео в новой вкладке">' + esc(job.slug) + "</a>"
       : esc(job.slug);
+    var canCancel = job.taskId && (job.status === "queued" || job.status === "running");
     var side = '<div class="side">' +
       '<div class="slug">' + slugHtml + "</div>" +
+      (job.taskId ? '<div class="prog" style="font-family:Consolas,monospace">' + esc(job.taskId) + "</div>" : "") +
       '<span class="state st-' + esc(job.status) + '">' + esc(job.status) + "</span>" +
       (prog ? '<div class="prog">' + esc(prog) + "</div>" : "") +
       (job.error ? '<div class="prog err">' + esc(job.error) + "</div>" : "") +
       (job.reason ? '<div class="prog">' + esc(job.reason) + "</div>" : "") +
       (elapsed ? '<div class="prog">⏱ ' + elapsed + "</div>" : "") +
+      (canCancel ? '<button class="cancel-btn" data-id="' + esc(job.taskId) + '" onclick="cancelTask(this.dataset.id)">отменить</button>' : "") +
       "</div>";
 
     var flow = '<div class="flow">' +
@@ -454,7 +486,15 @@
     var steps = batchSteps(batch);
     var statusLabel = batch.active ? "выполняется" : batch.interrupted ? "прерван" : "завершён";
     var head = '<h2 class="batch-head">' + esc(batch.batchId) + " · " + statusLabel + " · " + batch.jobs.length + " задач · " + dur((batch.finishedAt || now) - batch.startedAt) + "</h2>";
-    var rows = batch.jobs.map(function (job) { return rowHtml(job, steps, now); }).join("");
+    var rows = "";
+    var terminalShown = false;
+    batch.jobs.forEach(function (job) {
+      if (!terminalShown && isTerminal(job)) {
+        rows += '<div class="section-row">Законченные</div>';
+        terminalShown = true;
+      }
+      rows += rowHtml(job, steps, now);
+    });
     var card = '<div class="card">' +
       '<div class="card-head"><div class="side-h">задача / статус</div><div class="flow-h">шаги: ' + steps.map(esc).join(" → ") + "</div></div>" +
       (rows || '<div class="empty">нет задач</div>') + "</div>";
@@ -483,9 +523,17 @@
 
   async function poll() {
     try {
-      var res = await fetch("/api/status", { cache: "no-store" });
-      var snap = await res.json();
+      var responses = await Promise.all([
+        fetch("/api/status", { cache: "no-store" }),
+        fetch("/api/queue", { cache: "no-store" }),
+      ]);
+      var snap = await responses[0].json();
+      var queue = null;
+      if (responses[1].ok) {
+        try { queue = await responses[1].json(); } catch (ignore) {}
+      }
       errBox.textContent = "";
+      renderQueue(queue);
       render(snap);
     } catch (e) {
       errBox.textContent = "нет связи с сервером дашборда: " + e;
