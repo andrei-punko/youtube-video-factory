@@ -105,13 +105,23 @@ Several tasks in a batch (voice for one slug overlaps with rendering another; se
 npx tsx src/cli.ts batch two-sum valid-parentheses
 ```
 
-Persistent broker + dashboard/API for new tasks without restarting (see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run), queue in `logs/queue/`):
+Persistent broker + dashboard/API for new tasks without restarting (see [`docs/PIPELINE.md`](docs/PIPELINE.md#broker-run), queue in `logs/queue/`). Start the broker in one terminal, then submit new LeetCode tasks from another (`--generate` runs `fetch → generate → validate → voice → timeline → render`):
 
 ```bash
-npm start                                  # root launcher: broker --port 8787 --render 3 (concurrency auto)
+# terminal 1
+npm start                                  # broker --port 8787 --render 3 (concurrency auto)
+
+# terminal 2: <slug> is a LeetCode title slug (URL tail)
+# --generate allows fetch/generate if script.json is missing; --force rebuilds an existing video
+npx tsx src/cli.ts submit two-sum --generate
+npx tsx src/cli.ts submit valid-parentheses --generate
+npx tsx src/cli.ts submit zigzag-conversion --generate
+```
+
+Other broker commands:
+
+```bash
 npx tsx src/cli.ts broker --port 8787      # direct broker start (default render 1, concurrency auto)
-npx tsx src/cli.ts submit two-sum          # enqueue a task (--force, --generate)
-npx tsx src/cli.ts submit valid-parentheses --generate --force  # new task from LeetCode slug: fetch+generate+validate+voice+timeline+render
 npx tsx src/cli.ts queue                   # queue counts and pending/active/paused tasks
 npx tsx src/cli.ts pause <taskId>          # pause a pending/active/queued task
 npx tsx src/cli.ts resume <taskId>         # resume a paused task from cached progress
