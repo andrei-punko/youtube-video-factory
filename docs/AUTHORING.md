@@ -91,7 +91,7 @@ Cards appear one by one as their `atSegment` starts. `formula` and `footnote` ar
 ### `diagram`
 Theory diagram (no `code`) or trace (with `code`):
 ```jsonc
-{ "id": "idea", "type": "diagram", "title": "Идея за один проход",
+{ "id": "idea", "type": "diagram", "stateTiming": "after", "title": "Идея за один проход",
   "subtitle": "nums = [2, 7, 11, 15], target = 9", "arrayLabel": "nums",
   "states": [{
     "atSegment": "idea1",
@@ -108,7 +108,7 @@ Theory diagram (no `code`) or trace (with `code`):
   "segments": [ ... ] }
 ```
 - The active state is the last one whose `atSegment` has started. Each state replaces the previous one; make each state self-contained (include all map entries/vars/highlights that are still valid).
-- Focus frame, timing (`stateTiming: "after"`, check→change splitting, instant snaps), and tracing rules: [`RULES.md#visuals-timing-and-tracing`](RULES.md#visuals-timing-and-tracing). By default each state is shown during its own `atSegment` narration.
+- Focus frame, timing (`stateTiming: "after"`, check→change splitting, instant snaps), and tracing rules: [`RULES.md#visuals-timing-and-tracing`](RULES.md#visuals-timing-and-tracing). Every `idea`/`walkthrough` diagram scene must set `"stateTiming": "after"`: the previous state stays visible during its narration segment and the result appears when that segment ends.
 - Theory (`idea`): 5–7 states walking through the non-trivial example. Use `array`, `map`, `vars`, `caption`; each state must fully describe the current array/highlights/pointers/map/vars/caption.
 - Trace (`walkthrough`): same example as `idea`; include `code` with the full `Solution.java` text; one state per segment including the initial state; `activeLines` highlights line ranges (1-based, inclusive) for the current segment. Multiple entries may share an `atSegment` — list them **in execution order**: the timeline aligns each group to a sentence of the narration (`wt2`: line 6 → lines 7–9 → line 14). A multi-line range (`from`..`to`) is automatically expanded into sequential single-line intermediate frames spread over its time slot.
 

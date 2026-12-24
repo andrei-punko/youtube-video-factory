@@ -141,6 +141,7 @@
     {
       "id": "idea",
       "type": "diagram",
+      "stateTiming": "after",
       "title": "Идея за один проход",
       "subtitle": "nums = [3, 2, 4], target = 6",
       "arrayLabel": "nums",
@@ -680,6 +681,7 @@
     {
       "id": "walkthrough",
       "type": "diagram",
+      "stateTiming": "after",
       "title": "Проследим на примере",
       "subtitle": "nums = [3, 2, 4], target = 6",
       "arrayLabel": "nums",
