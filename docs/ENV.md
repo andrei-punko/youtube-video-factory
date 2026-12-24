@@ -29,14 +29,14 @@ Reference for environment variables read by the pipeline and scripts. In bash se
 | `WHISPER_MODEL` | `models/whisper-large-v3` | faster-whisper model directory used for alignment |
 | `ALIGN_MODE` | `auto` | `auto` — batched alignment with per-segment fallback; `batched` or `per-segment` force a mode |
 | `ALIGN_BATCH_SIZE` | `8` | Clips per batched decode call in `scripts/align_whisper.py` |
-| `PIPELINE_QUEUE_DIR` | `logs/queue` | Broker queue root (`pending`, `active`, `paused`, `cancel`, `done`, `failed`, `cancelled`, `broker.lock`); also settable with `--queue-dir` |
 
 ## Rendering and broker
 
 | Variable | Default | Where / effect |
 |---|---|---|
 | `RENDER_CONCURRENCY` | auto in broker: `min(8, max(1, floor((cpus - 1) / renderSlots)))`; `8` for direct `cli render` | Remotion frame workers per render. Broker precedence: `--render-concurrency` → env → auto; direct `cli render` precedence: `--concurrency` → env → 8. The broker passes the resolved value to render stages |
-| `PIPELINE_BROKER_PORT` | `8787` | Default HTTP port used by `cli submit`/`queue`/`pause`/`resume`/`cancel` when `--port` is not passed |
+| `PIPELINE_QUEUE_DIR` | `logs/queue` | Broker queue root (`pending`, `active`, `paused`, `cancel`, `done`, `failed`, `cancelled`, `broker.lock`); also settable with `--queue-dir` |
+| `PIPELINE_BROKER_PORT` | `8787` | Default HTTP port used by `cli pause`/`resume` when `--port` is not passed |
 
 Internal event-journal variables (`PIPELINE_BATCH_ID`, `PIPELINE_TASK_ID`, `PIPELINE_EVENTS_FILE`) are set by the orchestrator for stage subprocesses and normally should not be set manually.
 

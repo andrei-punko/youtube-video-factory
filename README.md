@@ -144,6 +144,7 @@ Voice variants, debugging commands, and details of each step are in [`docs/PIPEL
 | [`docs/PIPELINE.md`](docs/PIPELINE.md) | pipeline steps, OpenCode CLI integration, `script.json` schema, project mode, post-render checks, debugging commands |
 | [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) | render, batch, and voice benchmarks and tuning measurements |
 | [`docs/VOICE.md`](docs/VOICE.md) | engines and voices, voice variants, pronunciation dictionary, accent checks, models and VRAM |
+| [`docs/VOICE_BAKEOFF.md`](docs/VOICE_BAKEOFF.md) | voice bakeoff: tested configurations, approved/rejected voices, fixes and audio-chain notes |
 | [`docs/RULES.md`](docs/RULES.md) | normative rules for tests, visuals and timing, text, audio, and descriptions |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | script authoring guide: `script.json`, scene types, Java code and tests |
 | [`docs/YOUTUBE.md`](docs/YOUTUBE.md) | YouTube upload guide: OAuth, commands, quotas, pitfalls |
