@@ -143,7 +143,10 @@ def run_job(
     def synth(batch: list[dict]):
         """Generate a batch; on CUDA OOM split it in half and retry recursively."""
         check_cancel()
-        texts = [boundary_guard_text(seg["text"]) if seg.get("boundaryGuard") else seg["text"].strip() for seg in batch]
+        texts = [
+            boundary_guard_text(seg["text"], with_tail=bool(seg.get("guardTail", True))) if seg.get("boundaryGuard") else seg["text"].strip()
+            for seg in batch
+        ]
         if use_cuda:
             torch.cuda.reset_peak_memory_stats(device_obj)
         t1 = time.time()
@@ -219,6 +222,7 @@ def run_job(
                     "batchMs": round(gen_s * 1000),
                     "batchSize": n,
                     "boundaryGuard": bool(seg.get("boundaryGuard")),
+                    "guardTail": bool(seg.get("guardTail", True)),
                     "peakVramGb": round(peak, 2),
                 }
                 print(

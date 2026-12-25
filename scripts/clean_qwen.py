@@ -33,7 +33,8 @@ def clean_segment(seg: dict, clean_rev: int = CLEAN_REV) -> dict:
     wav, sr = sf.read(audio_path, dtype="float32")
     source_duration_ms = round(len(wav) / sr * 1000)
     words = alignment.get("words") or []
-    start_ms, end_ms, first_i, last_i = guarded_cut_bounds(words, source_duration_ms)
+    tail_guard = bool(seg.get("tailGuard", True))
+    start_ms, end_ms, first_i, last_i = guarded_cut_bounds(words, source_duration_ms, require_tail=tail_guard)
 
     def rms_window(from_ms: int, to_ms: int) -> list[float]:
         frame = max(1, round(sr * 0.01))
@@ -54,11 +55,15 @@ def clean_segment(seg: dict, clean_rev: int = CLEAN_REV) -> dict:
     start_ms = min(head_limit_ms, start_ms + head_trim_ms)
 
     # Likewise, the tail guard's start can be inside the narration's final syllable. Extend the
-    # cut into the first real quiet run, but never into audible guard speech.
+    # cut into the first real quiet run, but never into audible guard speech. The head-only final
+    # segment has no tail guard and keeps its natural ending (clip end, with fade below).
     timing_end_ms = end_ms
-    tail_limit_ms = min(source_duration_ms, int(words[last_i]["startMs"]) + 1000)
-    tail_extension_ms = silence_boundary_offset(rms_window(end_ms, tail_limit_ms))
-    end_ms = min(tail_limit_ms, end_ms + tail_extension_ms)
+    if tail_guard:
+        tail_limit_ms = min(source_duration_ms, int(words[last_i]["startMs"]) + 1000)
+        tail_extension_ms = silence_boundary_offset(rms_window(end_ms, tail_limit_ms))
+        end_ms = min(tail_limit_ms, end_ms + tail_extension_ms)
+    else:
+        tail_extension_ms = 0
 
     start = round(start_ms * sr / 1000)
     end = round(end_ms * sr / 1000)
@@ -101,6 +106,7 @@ def clean_segment(seg: dict, clean_rev: int = CLEAN_REV) -> dict:
         "wer": wer(seg["text"], recognized),
         "boundaryGuard": {
             "cleanRev": clean_rev,
+            "guardMode": "full" if tail_guard else "head-only",
             "sourceDurationMs": source_duration_ms,
             "cutStartMs": start_ms,
             "cutEndMs": end_ms,

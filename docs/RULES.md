@@ -41,6 +41,6 @@ Normative rules accumulated after reviews and video walkthroughs. This is the si
 
 ## Audio and descriptions
 
-- **Pronunciation.** Terms, stress, and Latin words are handled automatically by the `ttsPronounce()` dictionary (see [`VOICE.md#pronunciation-tts-dictionary`](VOICE.md#pronunciation-tts-dictionary) for details). Numbers are written out as words with the correct gender and case.
+- **Pronunciation.** Terms, stress, and Latin words are handled automatically by the `ttsPronounce()` dictionary (see [`VOICE.md#pronunciation-tts-dictionary`](VOICE.md#pronunciation-tts-dictionary) for details). Numbers are written out as words with the correct gender and case; common prepositional phrases with digits (for example `на 9 тестах`) are also declined automatically (`на девяти тестах`).
 - **Audio master and checks.** After a full render, audio mastering and the flicker check run as described in [`PIPELINE.md#post-render-checks`](PIPELINE.md#post-render-checks) (two-pass loudnorm to −16 LUFS / TP ≤ −1.5 dBTP, video not re-encoded, AAC 192k 48k stereo, `+faststart`; transitions must snap).
 - **Subtitles and descriptions.** `description.md` and `subtitles.srt` are generated from the current props: accurate durations, neutral chapter titles, and relative file links. After a re-render use the updated `description.md` and `subtitles.srt` together with the new `video.mp4`.

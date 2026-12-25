@@ -23,7 +23,7 @@ import torch
 
 from silero import silero_tts
 
-from tts_numbers import cardinal, dative, genitive, genitive_after_iz
+from tts_numbers import cardinal, dative, genitive, genitive_after_iz, prepositional
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -186,6 +186,13 @@ def normalize_for_silero(text: str) -> str:
     s = re.sub(r"\bоколо\s+(\d+)", lambda m: "около " + genitive(int(m.group(1))), s)
     s = re.sub(r"\bравен\s+(\d+)", lambda m: "равен " + dative(int(m.group(1))), s)
     s = re.sub(r"\bравно\s+(\d+)", lambda m: "равно " + dative(int(m.group(1))), s)
+    s = re.sub(
+        r"(?<![А-Яа-яЁё])(на|в|во|при|о|об|обо)\s+(\d+)\s+([А-Яа-яЁё-]+)",
+        lambda m: f"{m.group(1)} {prepositional(int(m.group(2)))} {m.group(3)}"
+        if re.search(r"(?:ах|ях|е|ии)$", m.group(3), re.IGNORECASE)
+        else m.group(0),
+        s,
+    )
     # remaining numbers: nominative cardinal (lists, indices, counts)
     s = re.sub(r"\d+", lambda m: cardinal(int(m.group(0))), s)
     return s

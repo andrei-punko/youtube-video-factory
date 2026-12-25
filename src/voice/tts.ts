@@ -176,41 +176,45 @@ export function spreadWords(text: string, durationMs: number): WordTiming[] {
   });
 }
 
-type NumForm = "nom" | "gen" | "dat";
+type NumForm = "nom" | "gen" | "dat" | "prep";
 
 const UNITS: Record<NumForm, string[]> = {
   nom: ["", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"],
   gen: ["", "одного", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
   dat: ["", "одному", "двум", "трём", "четырём", "пяти", "шести", "семи", "восьми", "девяти"],
+  prep: ["", "одном", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
 };
 const UNITS_FEM: Record<NumForm, string[]> = {
   nom: ["", "одна", "две", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"],
   gen: ["", "одной", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
   dat: ["", "одной", "двум", "трём", "четырём", "пяти", "шести", "семи", "восьми", "девяти"],
+  prep: ["", "одной", "двух", "трёх", "четырёх", "пяти", "шести", "семи", "восьми", "девяти"],
 };
+const TEENS_OBL = [
+  "десяти", "одиннадцати", "двенадцати", "тринадцати", "четырнадцати", "пятнадцати",
+  "шестнадцати", "семнадцати", "восемнадцати", "девятнадцати",
+];
 const TEENS: Record<NumForm, string[]> = {
   nom: [
     "десять", "одиннадцать", "двенадцать", "тринадцать", "четырнадцать", "пятнадцать",
     "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать",
   ],
-  gen: [
-    "десяти", "одиннадцати", "двенадцати", "тринадцати", "четырнадцати", "пятнадцати",
-    "шестнадцати", "семнадцати", "восемнадцати", "девятнадцати",
-  ],
-  dat: [
-    "десяти", "одиннадцати", "двенадцати", "тринадцати", "четырнадцати", "пятнадцати",
-    "шестнадцати", "семнадцати", "восемнадцати", "девятнадцати",
-  ],
+  gen: TEENS_OBL,
+  dat: TEENS_OBL,
+  prep: TEENS_OBL,
 };
+const TENS_OBL = ["", "", "двадцати", "тридцати", "сорока", "пятидесяти", "шестидесяти", "семидесяти", "восьмидесяти", "девяноста"];
 const TENS: Record<NumForm, string[]> = {
   nom: ["", "", "двадцать", "тридцать", "сорок", "пятьдесят", "шестьдесят", "семьдесят", "восемьдесят", "девяносто"],
-  gen: ["", "", "двадцати", "тридцати", "сорока", "пятидесяти", "шестидесяти", "семидесяти", "восьмидесяти", "девяноста"],
-  dat: ["", "", "двадцати", "тридцати", "сорока", "пятидесяти", "шестидесяти", "семидесяти", "восьмидесяти", "девяноста"],
+  gen: TENS_OBL,
+  dat: TENS_OBL,
+  prep: TENS_OBL,
 };
 const HUNDREDS: Record<NumForm, string[]> = {
   nom: ["", "сто", "двести", "триста", "четыреста", "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот"],
   gen: ["", "ста", "двухсот", "трёхсот", "четырёхсот", "пятисот", "шестисот", "семисот", "восьмисот", "девятисот"],
   dat: ["", "ста", "двумстам", "трёмстам", "четырёмстам", "пятистам", "шестистам", "семистам", "восьмистам", "девятистам"],
+  prep: ["", "ста", "двухстах", "трёхстах", "четырёхстах", "пятистах", "шестистах", "семистах", "восьмистах", "девятистах"],
 };
 
 function under1000(n: number, form: NumForm, feminine = false): string {
@@ -243,6 +247,7 @@ const SCALES: { value: number; feminine: boolean; forms: Record<NumForm, [string
       nom: ["миллиард", "миллиарда", "миллиардов"],
       gen: ["миллиарда", "миллиардов", "миллиардов"],
       dat: ["миллиарду", "миллиардам", "миллиардам"],
+      prep: ["миллиарде", "миллиардах", "миллиардах"],
     },
   },
   {
@@ -252,6 +257,7 @@ const SCALES: { value: number; feminine: boolean; forms: Record<NumForm, [string
       nom: ["миллион", "миллиона", "миллионов"],
       gen: ["миллиона", "миллионов", "миллионов"],
       dat: ["миллиону", "миллионам", "миллионам"],
+      prep: ["миллионе", "миллионах", "миллионах"],
     },
   },
   {
@@ -261,12 +267,13 @@ const SCALES: { value: number; feminine: boolean; forms: Record<NumForm, [string
       nom: ["тысяча", "тысячи", "тысяч"],
       gen: ["тысячи", "тысяч", "тысяч"],
       dat: ["тысяче", "тысячам", "тысячам"],
+      prep: ["тысяче", "тысячах", "тысячах"],
     },
   },
 ];
 
 function declineRu(n: number, form: NumForm): string {
-  if (n === 0) return form === "nom" ? "ноль" : form === "gen" ? "нулЯ" : "нулЮ";
+  if (n === 0) return form === "nom" ? "ноль" : form === "gen" ? "нулЯ" : form === "dat" ? "нулЮ" : "нулЕ";
   if (n >= 1_000_000_000_000) return String(n);
   const parts: string[] = [];
   let rest = n;
@@ -292,6 +299,10 @@ function genitiveRu(n: number): string {
   return declineRu(n, "gen");
 }
 
+function prepositionalRu(n: number): string {
+  return declineRu(n, "prep");
+}
+
 function genitiveAfterIz(n: number): string {
   if (n === 1000 || n === 1_000_000 || n === 1_000_000_000) {
     // «из тысячи», «из миллиона», «из миллиарда» — drop the leading «одной/одного».
@@ -313,6 +324,15 @@ export function ttsNormalizeNumbers(text: string): string {
   s = s.replace(/около (\d+)/g, (_m, d: string) => `около ${genitiveRu(Number(d))}`);
   s = s.replace(/равен (\d+)/g, (_m, d: string) => `равен ${dativeRu(Number(d))}`);
   s = s.replace(/равно (\d+)/g, (_m, d: string) => `равно ${dativeRu(Number(d))}`);
+  // Prepositional case after «на/в/при/о/об» when the following noun is in a prepositional form
+  // (plural -ах/-ях or singular -е/-ии): «на 9 тестах» → «на девяти тестах».
+  s = s.replace(
+    /(?<![А-Яа-яЁё])(на|в|во|при|о|об|обо)\s+(\d+)\s+([А-Яа-яЁё-]+)/g,
+    (m: string, prep: string, d: string, noun: string) => {
+      if (!/(?:ах|ях|е|ии)$/i.test(noun)) return m;
+      return `${prep} ${prepositionalRu(Number(d))} ${noun}`;
+    },
+  );
   // Do not touch digits glued to Latin letters (e.g. "A1b2b1a") — those tokens are read as characters.
   s = s.replace(/(?<![A-Za-z0-9])\d+(?![A-Za-z0-9])/g, (d) => cardinalRu(Number(d)));
   return s;
@@ -358,12 +378,12 @@ export function ttsPronounce(text: string, engine: TtsEngine = "qwen-clone"): st
 
 const SILERO_WORKER_REV = 12;
 const QWEN_CLONE_GUARD_REV = 2;
-const QWEN_CLEAN_REV = 3;
+const QWEN_CLEAN_REV = 4;
 
 /** Bump when the cache key formula changes (old cached files no longer match). */
 const CACHE_SCHEMA_REV = 3;
 
-export function cacheHash(cfg: VoiceConfig, text: string): string {
+export function cacheHash(cfg: VoiceConfig, text: string, guardTail = true): string {
   // The device only selects which GPU runs the model and does not change the audio, so keep it out of the cache key
   // to avoid re-synthesizing segments after moving to another card. batchSize does affect the audio (batched Qwen
   // synthesis can shift prosody/stress), so it is part of the key (omitted and 1 are equivalent).
@@ -389,7 +409,13 @@ export function cacheHash(cfg: VoiceConfig, text: string): string {
         ...(cloneGuard === undefined ? {} : { boundaryGuard: cloneGuard, guardRev: QWEN_CLONE_GUARD_REV }),
       };
     }
-    material = { cacheRev: CACHE_SCHEMA_REV, engine: cfg.engine, qwen, text };
+    material = {
+      cacheRev: CACHE_SCHEMA_REV,
+      engine: cfg.engine,
+      qwen,
+      text,
+      ...(cfg.engine === "qwen-clone" && (cfg.qwen?.boundaryGuard ?? true) && !guardTail ? { guardTail: false } : {}),
+    };
   }
   return createHash("sha1").update(JSON.stringify(material)).digest("hex").slice(0, 16);
 }
@@ -460,9 +486,12 @@ export async function runVoice(opts: {
   await mkdir(paths.audioJobsDir, { recursive: true });
 
   // TTS gets the pronunciation-normalized text; alignment/QA keeps the original spelling as the expected transcript.
-  const items = segments.map((seg) => {
+  // The final narration segment keeps only the head guard so its closing intonation falls naturally
+  // (no trailing guard sentence to continue the prosody or leave residue after the last word).
+  const items = segments.map((seg, index) => {
     const ttsText = ttsPronounce(seg.text, cfg.engine);
-    return { ...seg, ttsText, hash: cacheHash(cfg, ttsText) };
+    const guardTail = index < segments.length - 1;
+    return { ...seg, ttsText, hash: cacheHash(cfg, ttsText, guardTail), guardTail };
   });
   const rawPath = (hash: string) => path.join(rawDir, `${hash}.wav`);
   const cleanRawPath = (hash: string) => path.join(rawDir, `${hash}.clean.wav`);
@@ -500,7 +529,7 @@ export async function runVoice(opts: {
     await writeFileAtomic(
       jobPath,
       JSON.stringify(
-        { segments: missingRaw.map((m) => ({ id: m.hash, text: m.ttsText, ...(useBoundaryGuard ? { boundaryGuard: true } : {}) })) },
+        { segments: missingRaw.map((m) => ({ id: m.hash, text: m.ttsText, ...(useBoundaryGuard ? { boundaryGuard: true, guardTail: m.guardTail } : {}) })) },
         null,
         2,
       ),
@@ -679,6 +708,7 @@ export async function runVoice(opts: {
               output: cleanRawPath(m.hash),
               outAlignment: alignPath(m.hash),
               text: m.text,
+              tailGuard: m.guardTail,
             })),
           },
           null,

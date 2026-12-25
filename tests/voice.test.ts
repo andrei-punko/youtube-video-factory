@@ -59,6 +59,13 @@ test("ttsNormalizeNumbers handles grammar-sensitive numbers", () => {
   assert.equal(ttsNormalizeNumbers("равно 3"), "равно трём");
   assert.equal(ttsNormalizeNumbers("равен 9"), "равен девяти");
   assert.equal(ttsNormalizeNumbers("равен 0"), "равен нулЮ");
+  assert.equal(ttsNormalizeNumbers("на 9 тестах"), "на девяти тестах");
+  assert.equal(ttsNormalizeNumbers("на 21 тесте"), "на двадцати одном тесте");
+  assert.equal(ttsNormalizeNumbers("в 2 примерах"), "в двух примерах");
+  assert.equal(ttsNormalizeNumbers("в 200 строках"), "в двухстах строках");
+  assert.equal(ttsNormalizeNumbers("на 2 строки"), "на два строки");
+  assert.equal(ttsPronounce("зелёная фаза на 9 тестах", "qwen-clone"), "зелёная фаза на девяти тэстах");
+  assert.equal(ttsPronounce("зелёная фаза на 9 тестах", "silero"), "зелёная фаза на девяти тестах");
   assert.equal(ttsNormalizeNumbers("2"), "два");
   assert.equal(ttsNormalizeNumbers("1000000"), "один миллион");
   assert.equal(ttsNormalizeNumbers("2500"), "две тысячи пятьсот");
@@ -115,6 +122,8 @@ test("cacheHash uses only engine-relevant fields", () => {
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, batchSize: 8 } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, refAudio: "other.wav" } }, "привет"));
   assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash({ ...qwenBase, qwen: { ...qwenBase.qwen, model: "models/Other" } }, "привет"));
+  // The final segment uses a head-only boundary guard, so its cache key differs from a full-guard segment.
+  assert.notEqual(cacheHash(qwenBase, "привет"), cacheHash(qwenBase, "привет", false));
   // CustomVoice instruction affects delivery; omitted and explicitly empty (no instruction) are distinct.
   const customBase = { label: "c", engine: "qwen-custom" as const, qwen: { model: "models/QwenCustom", speaker: "Ryan", language: "Russian" } };
   assert.notEqual(

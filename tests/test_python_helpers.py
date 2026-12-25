@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from align_utils import monotonic, norm_tokens, resolve_device, wer  # noqa: E402
 from flicker_window import collect_events, frame_window  # noqa: E402
-from tts_numbers import cardinal, dative, genitive, genitive_after_iz  # noqa: E402
+from tts_numbers import cardinal, dative, genitive, genitive_after_iz, prepositional  # noqa: E402
 from tts_utils import boundary_guard_text, group_batches, guarded_cut_bounds, safe_id, silence_boundary_offset  # noqa: E402
 
 
@@ -27,6 +27,7 @@ class HelperTests(unittest.TestCase):
 
     def test_boundary_guard_text(self):
         self.assertEqual(boundary_guard_text(" Здравствуйте. "), "Проверка звука. … Здравствуйте. … Запись окончена.")
+        self.assertEqual(boundary_guard_text(" Здравствуйте! ", with_tail=False), "Проверка звука. … Здравствуйте!")
         with self.assertRaises(ValueError):
             boundary_guard_text("  ")
 
@@ -40,6 +41,15 @@ class HelperTests(unittest.TestCase):
             {"text": "окончена.", "startMs": 2000, "endMs": 2200},
         ]
         self.assertEqual(guarded_cut_bounds(words, 2400), (480, 1780, 1, 4))
+
+    def test_guarded_cut_bounds_head_only_keeps_natural_ending(self):
+        words = [
+            {"text": "Проверка", "startMs": 0, "endMs": 200},
+            {"text": "звука.", "startMs": 200, "endMs": 400},
+            {"text": "Последняя", "startMs": 600, "endMs": 900},
+            {"text": "фраза!", "startMs": 900, "endMs": 1500},
+        ]
+        self.assertEqual(guarded_cut_bounds(words, 1800, require_tail=False), (480, 1800, 1, 4))
 
     def test_guarded_cut_bounds_requires_both_outer_guards(self):
         words = [
@@ -90,6 +100,10 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(genitive(2), "двух")
         self.assertEqual(genitive(50), "пятидесяти")
         self.assertEqual(genitive(0), "нулЯ")
+        self.assertEqual(prepositional(9), "девяти")
+        self.assertEqual(prepositional(2), "двух")
+        self.assertEqual(prepositional(200), "двухстах")
+        self.assertEqual(prepositional(21), "двадцати одном")
         self.assertEqual(genitive_after_iz(1000), "тысячи")
         self.assertEqual(genitive_after_iz(10000), "десяти тысяч")
 
