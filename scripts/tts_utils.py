@@ -102,6 +102,19 @@ def silence_boundary_offset(
     return 0
 
 
+def fix_nebukvennykh_stress(marked: str) -> str:
+    """Keep the stress on «у» in «небуквенных» (Silero Stress wrongly puts it on «е»)."""
+    pattern = re.compile(
+        r"(?<![А-Яа-яЁё])\+?[нН]\+?[еЕ]\+?[бБ]\+?[уУ]\+?[кК]\+?[вВ]\+?[еЕ]\+?[нН]\+?[нН](?:\+?[а-яА-ЯЁё])*(?![А-Яа-яЁё])"
+    )
+
+    def repl(m: re.Match[str]) -> str:
+        word = m.group(0).replace("+", "")
+        return f"{word[:3]}+{word[3:]}"
+
+    return pattern.sub(repl, marked)
+
+
 def safe_id(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]", "_", s)
 

@@ -24,6 +24,7 @@ import torch
 from silero import silero_tts
 
 from tts_numbers import cardinal, dative, genitive, genitive_after_iz, prepositional
+from tts_utils import fix_nebukvennykh_stress
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -78,6 +79,7 @@ def fix_overrides(marked: str) -> str:
         return ("Х" if word[:1].isupper() else "х") + "эштабл+иц" + word[9:]
 
     s = HASH_TABLE_RE.sub(hash_table_repl, s)
+    s = fix_nebukvennykh_stress(s)
     return s
 
 

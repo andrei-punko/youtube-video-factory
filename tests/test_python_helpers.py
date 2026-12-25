@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from align_utils import monotonic, norm_tokens, resolve_device, wer  # noqa: E402
 from flicker_window import collect_events, frame_window  # noqa: E402
 from tts_numbers import cardinal, dative, genitive, genitive_after_iz, prepositional  # noqa: E402
-from tts_utils import boundary_guard_text, group_batches, guarded_cut_bounds, safe_id, silence_boundary_offset  # noqa: E402
+from tts_utils import boundary_guard_text, fix_nebukvennykh_stress, group_batches, guarded_cut_bounds, safe_id, silence_boundary_offset  # noqa: E402
 
 
 class HelperTests(unittest.TestCase):
@@ -24,6 +24,11 @@ class HelperTests(unittest.TestCase):
 
     def test_safe_id(self):
         self.assertEqual(safe_id("a/b c"), "a_b_c")
+
+    def test_silero_stress_override_nebukvennykh(self):
+        self.assertEqual(fix_nebukvennykh_stress("небукв+енных"), "неб+уквенных")
+        self.assertEqual(fix_nebukvennykh_stress("Небукв+енных символов"), "Неб+уквенных символов")
+        self.assertEqual(fix_nebukvennykh_stress("небуквенных"), "неб+уквенных")
 
     def test_boundary_guard_text(self):
         self.assertEqual(boundary_guard_text(" Здравствуйте. "), "Проверка звука. … Здравствуйте. … Запись окончена.")
